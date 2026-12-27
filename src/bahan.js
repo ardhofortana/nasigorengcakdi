@@ -1,0 +1,90 @@
+// Semua bahan (material) dan tekstur yang dipakai bersama.
+import * as THREE from 'three';
+
+export const T = {};
+export const ukuran = { anisotropi: 4 };
+const derau = /* glsl */`
+float h31(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+float nz(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float fb(vec3 p){return nz(p)*.5+nz(p*2.03+7.1)*.25+nz(p*4.1+3.7)*.125+nz(p*8.3)*.0625;}
+`;
+// Tambah variasi warna, kekasaran, dan tonjolan halus dari derau 3D di ruang benda
+export function permukaan(mat, { warna = '', kasar = '', tonjol = '', kuat = 1 }) {
+  mat.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vO;\n${derau}\nfloat tj(vec3 p){${tonjol ? `return ${tonjol};` : 'return 0.;'}}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\n{vec3 p=vO;${warna}}`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n{vec3 p=vO;${kasar}}`);
+    if (tonjol) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      {vec3 dx=dFdx(vO),dy=dFdy(vO);float b0=tj(vO),bx=tj(vO+dx)-b0,by=tj(vO+dy)-b0;
+      vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float det=dot(sx,r1);
+      vec3 gr=sign(det)*(bx*r1+by*r2);normal=normalize(abs(det)*normal-gr*${kuat.toFixed(5)});}`);
+  };
+  mat.customProgramCacheKey = () => warna + kasar + tonjol + kuat;
+  return mat;
+}
+const simpan = {};
+const sekali = (k, f) => (simpan[k] ??= f());
+
+export const bahanKulit = () => sekali('kulit', () => permukaan(new THREE.MeshPhysicalMaterial({ color: 0xa27453, vertexColors: true, roughness: 0.5, sheen: 0.25, sheenColor: new THREE.Color(0xd98a64), sheenRoughness: 0.5, specularIntensity: 0.6 }), {
+  warna: `float a=fb(p*38.),b=nz(p*420.);diffuseColor.rgb*=mix(vec3(.84,.78,.74),vec3(1.1,1.08,1.05),a*1.05);diffuseColor.rgb*=.93+.11*b;`,
+  kasar: `roughnessFactor*=.85+.4*fb(p*60.);`,
+  tonjol: `nz(p*vec3(900.,900.,700.))*.00012+nz(p*330.)*.00022+abs(nz(p*vec3(170.,170.,60.))-.5)*.0006`, kuat: 1,
+}));
+export const bahanKuku = () => sekali('kuku', () => new THREE.MeshPhysicalMaterial({ color: 0xc99478, roughness: 0.32, clearcoat: 0.4, clearcoatRoughness: 0.35 }));
+export const bahanKain = () => sekali('kain', () => permukaan(new THREE.MeshStandardMaterial({ color: 0x1d2536, roughness: 0.95, side: THREE.DoubleSide }), {
+  warna: `diffuseColor.rgb*=.75+.5*fb(p*30.);diffuseColor.rgb*=.9+.2*nz(p*900.);`, tonjol: `nz(p*vec3(1200.,1200.,1200.))*.0003+fb(p*22.)*.004`,
+}));
+
+// ---------- tekstur ----------
+export async function muatTekstur(maju = () => {}) {
+  const L = new THREE.TextureLoader(), f = ['kayu_kuning', 'kayu_normal', 'kayu_kasar', 'aspal', 'aspal_normal', 'rolling', 'rolling_normal', 'gagang'];
+  await Promise.all(f.map(async (n) => {
+    const t = await L.loadAsync(`./assets/${n}.jpg`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = ukuran.anisotropi;
+    if (!/normal|kasar/.test(n)) t.colorSpace = THREE.SRGBColorSpace; T[n] = t; maju(1 / f.length);
+  }));
+}
+export function kanvas(w, h, gambar, srgb = true) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; gambar(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.anisotropy = ukuran.anisotropi; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+// Kotak dengan UV sesuai ukuran asli, supaya serat kayu tidak melar
+export function kotak(w, h, d, skala = 0.6, putar = false) {
+  const g = new THREE.BoxGeometry(w, h, d), U = g.attributes.uv, N = g.attributes.normal, P = g.attributes.position, geser = Math.random();
+  for (let i = 0; i < U.count; i++) {
+    const nx = Math.abs(N.getX(i)), ny = Math.abs(N.getY(i)); let u, v;
+    if (nx > 0.5) { u = P.getZ(i); v = P.getY(i); } else if (ny > 0.5) { u = P.getX(i); v = P.getZ(i); } else { u = P.getX(i); v = P.getY(i); }
+    if (putar) [u, v] = [v, u]; U.setXY(i, u / skala + geser, v / skala + geser * 0.7);
+  }
+  return g;
+}
+
+// ---------- bahan benda ----------
+export const kayuKuning = () => sekali('kk', () => new THREE.MeshStandardMaterial({ map: T.kayu_kuning, normalMap: T.kayu_normal, roughnessMap: T.kayu_kasar, roughness: 0.95, normalScale: new THREE.Vector2(0.9, 0.9) }));
+export const kayuGagang = () => sekali('kg', () => new THREE.MeshStandardMaterial({ map: T.gagang, color: 0xd8a878, roughness: 0.55 }));
+export const kayuPeti = () => sekali('kp', () => new THREE.MeshStandardMaterial({ map: T.gagang, color: 0x7d5a40, roughness: 0.85, normalMap: T.kayu_normal, normalScale: new THREE.Vector2(0.5, 0.5) }));
+// Meja seng: goresan, noda, dan bercak minyak
+export const mejaSeng = () => sekali('ms', () => permukaan(new THREE.MeshStandardMaterial({ color: 0xb2b0aa, metalness: 0.7, roughness: 0.42 }), {
+  warna: `float a=fb(p*7.),b=smoothstep(.52,.72,fb(p*vec3(16.,1.,13.)+4.));diffuseColor.rgb*=mix(.62,1.12,a);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.115,.07),b*.55);float s=smoothstep(.93,1.,nz(vec3(p.x*18.,p.y,p.z*900.)))+smoothstep(.94,1.,nz(vec3(p.x*700.,p.y,p.z*14.)));diffuseColor.rgb*=1.+s*.35;`,
+  kasar: `roughnessFactor=clamp(.24+.5*fb(p*11.)+.25*smoothstep(.5,.7,fb(p*vec3(16.,1.,13.)+4.)),.12,.95);metalnessFactor_=1.;`.replace('metalnessFactor_=1.;', ''),
+  tonjol: `fb(p*9.)*.004+nz(p*vec3(18.,1.,900.))*.00012`, kuat: 0.8,
+}));
+export const bajaWajan = () => sekali('bw', () => permukaan(new THREE.MeshStandardMaterial({ color: 0x77716a, metalness: 1, roughness: 0.4, side: THREE.DoubleSide }), {
+  warna: `float rr=length(p.xz)/.3,n=fb(p*14.);vec3 gosong=vec3(.085,.06,.045),kuning=vec3(.46,.34,.2);diffuseColor.rgb*=.72+.5*fb(p*24.);diffuseColor.rgb=mix(diffuseColor.rgb,kuning,smoothstep(.95,.5,rr+n*.35)*.55);diffuseColor.rgb=mix(diffuseColor.rgb,gosong,smoothstep(1.02,.35,rr+(n-.4)*.7)*.8);float s=smoothstep(.9,1.,nz(vec3(atan(p.z,p.x)*70.,rr*5.,1.)))+smoothstep(.93,1.,nz(vec3(p.x*220.,2.,p.z*30.)));diffuseColor.rgb*=1.+.3*s;diffuseColor.rgb*=.9+.2*nz(vec3(rr*160.,0.,1.));`,
+  kasar: `float rr=length(p.xz)/.3;roughnessFactor=clamp(.25+.26*fb(p*20.)+.08*rr,.16,.9);`,
+  tonjol: `nz(p*26.)*.0022+nz(p*60.)*.0005`, kuat: 0.7,
+}));
+export const bajaSutil = () => sekali('bs', () => permukaan(new THREE.MeshStandardMaterial({ color: 0x8f8b84, metalness: 1, roughness: 0.45, side: THREE.DoubleSide }), {
+  warna: `diffuseColor.rgb*=.8+.35*fb(p*40.);`, kasar: `roughnessFactor=.36+.3*fb(p*vec3(200.,60.,24.));`, tonjol: `nz(p*90.)*.0002`,
+}));
+export const aluminium = () => sekali('al', () => permukaan(new THREE.MeshStandardMaterial({ color: 0x9d9d9a, metalness: 1, roughness: 0.36, side: THREE.DoubleSide }), {
+  warna: `diffuseColor.rgb*=.75+.45*fb(p*18.);`, kasar: `roughnessFactor=.26+.36*fb(p*vec3(9.,240.,9.));`, tonjol: `nz(p*32.)*.0016`, kuat: 0.7,
+}));
+export const besiKompor = () => sekali('bk', () => permukaan(new THREE.MeshStandardMaterial({ color: 0x2b2624, metalness: 0.6, roughness: 0.75 }), {
+  warna: `diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.07,.035),smoothstep(.45,.75,fb(p*40.))*.7);`, tonjol: `fb(p*120.)*.0012`,
+}));
+export const plastikBening = (warna = 0xdfe9e6, o = 0.3) => new THREE.MeshPhysicalMaterial({ color: warna, transparent: true, opacity: o, roughness: 0.28, side: THREE.DoubleSide, depthWrite: false, specularIntensity: 1 });
+export const plastik = (warna, r = 0.4) => new THREE.MeshPhysicalMaterial({ color: warna, roughness: r, clearcoat: 0.15 });
+export const kertas = () => sekali('kt', () => permukaan(new THREE.MeshStandardMaterial({ color: 0xb48a5c, roughness: 0.9, side: THREE.DoubleSide }), {
+  warna: `diffuseColor.rgb*=.86+.25*fb(p*vec3(14.,14.,60.));diffuseColor.rgb*=.94+.12*nz(p*vec3(300.,1.,1400.));`, tonjol: `fb(p*16.)*.003`,
+}));
