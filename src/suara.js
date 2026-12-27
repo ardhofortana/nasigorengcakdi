@@ -1,12 +1,12 @@
 // Suara berlapis: putaran yang volumenya mengikuti wajan (kompor, desis, letupan, gesekan sutil, kucuran, jalan)
 // dan suara sekali bunyi (dentingan, botol, telur, siraman). Bahan mentahnya dari ElevenLabs, lihat alat/suara.
-const PUTAR = ['kompor', 'desis', 'desis_basah', 'letup', 'gesek', 'kerisik', 'kucur', 'jalan'], SEKALI = ['pukul1', 'pukul2', 'pukul3', 'pukul4', 'pukul5', 'dentang', 'botol_ambil', 'botol_taruh', 'telur_ketuk', 'telur_buka', 'siram', 'nasi', 'sambar', 'lempar', 'motor'];
+const PUTAR = ['kompor', 'desis', 'desis_basah', 'letup', 'gesek', 'kerisik', 'kucur', 'jalan'], SEKALI = ['pukul1', 'pukul2', 'pukul3', 'pukul4', 'pukul5', 'dentang', 'botol_ambil', 'botol_taruh', 'telur_ketuk', 'telur_buka', 'siram', 'nasi', 'sambar', 'lempar', 'motor', 'keran'];
 const jepit = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), acak = (a, b) => a + Math.random() * (b - a), PINGGIR = 0.15;
 // nama kejadian -> [berkas, volume, kecepatan putar, sebaran kecepatan, kiri-kanan]
 const KEJADIAN = {
   ambil_botol: ['botol_ambil', 0.5, 1, 0.06, 0.45], taruh_botol: ['botol_taruh', 0.55, 1, 0.06, 0.45], ambil_plastik: ['kerisik', 0.5, 0.7, 0.05, 0.4, 0.14], taruh_plastik: ['botol_taruh', 0.22, 0.62, 0.05, 0.4],
   ambil_telur: ['telur_ketuk', 0.12, 1.5, 0.1, -0.5], jumput: ['kerisik', 0.7, 1.25, 0.12, -0.35, 0.22], sendok: ['kerisik', 0.8, 0.8, 0.1, -0.4, 0.3], sutil_angkat: ['pukul', 0.16, 1.1, 0.1, 0.2], sutil_letak: ['dentang', 0.2, 1.1, 0.05, 0.2],
-  telur_ketuk: ['telur_ketuk', 0.75, 1, 0.07, -0.25], telur_buka: ['telur_buka', 0.7, 1, 0.07, -0.1], telur_jatuh: ['siram', 0.34, 1.18, 0.06, 0], siram: ['siram', 0.42, 1, 0.08, 0.05], sayur: ['siram', 0.4, 1.32, 0.08, 0], nasi: ['nasi', 0.62, 1, 0.06, 0], lempar: ['lempar', 0.6, 1, 0.07, 0], sambar: ['sambar', 0.6, 1, 0.1, 0.1], dentang: ['dentang', 0.3, 1, 0.08, 0], kompor_putar: ['pukul', 0.1, 2.2, 0.1, 0],
+  telur_ketuk: ['telur_ketuk', 0.75, 1, 0.07, -0.25], telur_buka: ['telur_buka', 0.7, 1, 0.07, -0.1], telur_jatuh: ['siram', 0.34, 1.18, 0.06, 0], siram: ['siram', 0.42, 1, 0.08, 0.05], sayur: ['siram', 0.4, 1.32, 0.08, 0], nasi: ['nasi', 0.62, 1, 0.06, 0], lempar: ['lempar', 0.6, 1, 0.07, 0], sambar: ['sambar', 0.6, 1, 0.1, 0.1], dentang: ['dentang', 0.3, 1, 0.08, 0], kompor_putar: ['keran', 0.5, 1, 0.09, -0.3],
 };
 
 export class Suara {

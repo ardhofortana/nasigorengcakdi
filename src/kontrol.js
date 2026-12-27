@@ -14,7 +14,7 @@ export class Kontrol {
       this.sentuh = e.pointerType !== 'mouse'; if (jari !== null) return;
       jari = e.pointerId; lx = e.clientX; ly = e.clientY; t0 = performance.now(); jarak = 0; if (!this.sentuh) keNdc(e); this.padaMulai(); this.padaTekan?.();
       // menekan sebuah benda berarti mengambilnya; di layar sentuh ditunggu dulu apakah jarinya menggeser
-      const b = this.cari(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2)); calon = null; if (b && !this.sentuh) { this.kunci = false; this.padaBenda(b); t0 = -1e9; this.tekan = true; } else if (b) { calon = b; this.tekan = false; } else this.tekan = true; if (this.sentuh) this.diWajan = !b;
+      const b = this.cari(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2)); calon = null; if (b && !this.sentuh) { this.kunci = false; this.padaBenda(b); t0 = -1e9; this.tekan = b !== 'keran'; } else if (b) { calon = b; this.tekan = false; } else this.tekan = true; if (this.sentuh) this.diWajan = !b;
       try { el.setPointerCapture(jari); } catch {}
     });
     el.addEventListener('pointermove', (e) => {

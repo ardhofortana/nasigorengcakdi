@@ -37,7 +37,7 @@ export class Api {
     this.lampuApi = new THREE.PointLight(0xff8a30, 0, 2.4, 2); this.lampuApi.position.set(0.1, 0.3, -0.27);
     this.grup.add(this.lampuBawah, this.lampuApi); this.k = 0; this.target = 0.5;
   }
-  set tingkat(i) { this.target = [0.12, 0.5, 1][i]; }
+  set tingkat(x) { this.target = x < 1 ? 0.12 + 0.38 * x : 0.5 + 0.5 * (x - 1); } // 0 kecil, 1 sedang, 2 besar; boleh di antaranya
   sambarkan(kuat) { this.k = Math.max(this.k, kuat); }
   maju(dt, t) {
     this.waktu.value = t; this.besar.value += (this.target - this.besar.value) * Math.min(1, dt * 5); this.k *= Math.exp(-dt * 1.7);

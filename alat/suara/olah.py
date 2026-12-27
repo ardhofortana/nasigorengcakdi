@@ -48,4 +48,5 @@ b=baca('botol');t=awal(b,.8);print('botol',np.round(t,2));potong('botol_ambil',b
 e=baca('telur');t=awal(e,.25);print('telur',np.round(t,2));potong('telur_ketuk',e,t[0]-.03,t[0]+.28,-4,keluar=.1);potong('telur_buka',e,t[1]-.02,t[1]+1.2,-4,keluar=.6)
 potong('siram',saring(baca('siram'),lo=90),0,2.9,-5,masuk=.03,keluar=1.4,mono=False);potong('nasi',baca('nasi'),.75,2.6,-6,masuk=.12,keluar=.9)
 potong('sambar',baca('sambar'),.05,2.7,-3,masuk=.05,keluar=1,mono=False);potong('lempar',baca('lempar'),.1,2.3,-4,keluar=.6)
+potong('keran',saring(baca('keran'),lo=160),.38,.93,-6,masuk=.01,keluar=.12)
 potong('motor',baca('motor'),0,7,-6,masuk=.8,keluar=1.5,mono=False)

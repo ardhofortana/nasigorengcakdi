@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import * as B from './bahan.js';
 import { bahanIsi, geoIsi } from './nasi.js';
-const V = THREE.Vector3, V2 = THREE.Vector2, acak = Math.random, Y = new V(0, 1, 0);
+const campur = THREE.MathUtils.lerp, V = THREE.Vector3, V2 = THREE.Vector2, acak = Math.random, Y = new V(0, 1, 0);
 
 const pusatkan = (m) => { m.castShadow = m.receiveShadow = true; return m; };
 const lathe = (p, s = 32) => new THREE.LatheGeometry(p.map(([a, b]) => new V2(Math.max(a, 1e-4), b)), s);
@@ -14,10 +14,15 @@ function gumpalan(jenis, n, ringan, letak, warna) {
 }
 const rgb = (r, g, b, v = 0.12) => (c) => { const k = 1 - v + acak() * 2 * v; return c.setRGB(r * k, g * k, b * k, THREE.LinearSRGBColorSpace); };
 
-function sendok() { // sendok kayu bumbu: cekungan di titik asal, gagang ke +Y, isi menghadap +Z
-  const g = new THREE.Group(), k = B.kayuGagang(), m = new THREE.SphereGeometry(0.026, 28, 14, 0, 6.2832, Math.PI / 2, Math.PI / 2).rotateX(-Math.PI / 2).scale(0.92, 1.18, 0.55); m.rotateX(Math.PI);
-  const cek = pusatkan(new THREE.Mesh(m, k.clone())); cek.material.side = THREE.DoubleSide; g.add(cek); g.add(pusatkan(new THREE.Mesh(lathe([[0, 0.02], [0.0062, 0.024], [0.0075, 0.08], [0.0125, 0.13], [0.0145, 0.19], [0.0125, 0.25], [0, 0.262]]), k)));
-  const isi = new THREE.SphereGeometry(0.024, 36, 24), P = isi.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), u = 1 + 0.12 * Math.sin(x * 310 + y * 130) * Math.cos(z * 260 + y * 90); P.setXYZ(i, x * u * 0.9, y * u * 1.12, z * u * 0.62); } isi.computeVertexNormals();
+function sendok() { // sendok teh: cekungan di titik asal, gagang ke +Y, isi menghadap +Z; panjang sekitar 14 cm
+  const g = new THREE.Group(), nx = 18, ny = 70, pos = [], idx = [], A = 0.0148, C = 0.0225, halus = THREE.MathUtils.smoothstep;
+  const lebar = (y) => { const c = Math.abs(y) < C ? A * Math.sqrt(1 - (y / C) ** 2) * (1 - 0.1 * y / C) : 0, l = y > 0 ? campur(0.0021, 0.0056, halus(y, 0.05, 0.112)) * Math.sqrt(Math.max(0, 1 - Math.max(0, (y - 0.108) / 0.007) ** 2)) : 0; return Math.max(c, l, 1e-5); };
+  const tinggi = (x, y) => { const r = (x / A) ** 2 + (y / C) ** 2; return -0.0078 * Math.max(0, 1 - r) ** 0.8 + 0.0062 * halus(y, 0.018, 0.045) - 0.0075 * halus(y, 0.05, 0.115) + (y > 0.03 ? 8 * x * x : 0); };
+  for (let k = 0; k < 2; k++) for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const f = j / ny, y = f < 0.5 ? -C * Math.cos(f * 2 * Math.PI) * 1 : campur(C, 0.115, (f - 0.5) * 2), u = i / nx * 2 - 1, x = u * lebar(y), tb = 0.0011 * (1 - u ** 8 * 0.7); pos.push(x, y, tinggi(x, y) - k * tb); }
+  const m = (nx + 1) * (ny + 1); for (let k = 0; k < 2; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = k * m + j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; k ? idx.push(a, c, b, b, c, d) : idx.push(a, b, c, b, d, c); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+  g.add(pusatkan(new THREE.Mesh(geo, B.permukaan(new THREE.MeshStandardMaterial({ color: 0xe4e2da, metalness: 0.4, roughness: 0.3, side: THREE.DoubleSide }), { warna: 'diffuseColor.rgb*=.8+.3*fb(p*60.);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.28,.1),smoothstep(.035,.012,p.y)*smoothstep(.42,.6,fb(p*190.))*.7);', kasar: 'roughnessFactor=.2+.28*fb(p*vec3(260.,40.,60.));' }))));
+  const isi = new THREE.SphereGeometry(1, 36, 24), P = isi.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), u = 1 + 0.1 * Math.sin(x * 7 + y * 4) * Math.cos(z * 6 + y * 3); P.setXYZ(i, x * u * 0.0128, y * u * 0.019, z * u * 0.0088 + 0.0005); } isi.computeVertexNormals();
   const b = pusatkan(new THREE.Mesh(isi, B.permukaan(new THREE.MeshStandardMaterial({ color: 0xa88b52, roughness: 0.5 }), { warna: 'diffuseColor.rgb*=.7+.6*fb(p*160.);', tonjol: 'fb(p*210.)*.0016' }))); g.add(b); g.userData.muatan = (t) => { b.visible = t > 0.03; b.scale.setScalar(Math.cbrt(Math.max(0.001, t))); }; return g;
 }
 function centong(ringan) {
@@ -41,7 +46,7 @@ export function buatBenda(rombong, ringan) {
   botol('kecap', 'Kecap manis', 'kecap', 8, 1, kuah(0x120603, 0.99, 0.0031, 0.1)); botol('asin', 'Kecap asin', 'kecap', 6, 0.45, kuah(0x2a0f04, 0.9, 0.0022, 0.08)); botol('ikan', 'Minyak ikan', 'kecap', 6, 0.22, kuah(0x8a4208, 0.7, 0.0022, 0.08));
   // ---- kiri: sendok bumbu, centong nasi, telur, dan segenggam sayur
   const alat = (id, nama, obj, rumah, u, o) => { obj.position.copy(rumah); luar.add(obj); obj.userData.muatan(0); D[id] = { id, nama, sisi: 'kiri', jenis: 'sendok', obj, rumah, u: u.normalize(), pegang: 0.195, pose: 'dasar', ...o }; };
-  alat('bumbu', 'Bumbu halus', sendok(), new V(-0.45, 0.07, 0.03), new V(-0.2, 0.8, 0.5), { kotak: kotak(-0.455, 0, 0.02, 0.13, 0.13, 0.13), tanda: new V(-0.455, 0.13, 0.02), kucur: kuah(0xa8884c, 1, 0.012, 0.4), waktu: 0.4 });
+  alat('bumbu', 'Bumbu halus', sendok(), new V(-0.452, 0.072, 0.024), new V(-0.32, 0.8, 0.5), { kecil: true, pegang: 0.066, pose: 'sendok', kotak: kotak(-0.455, 0, 0.02, 0.13, 0.13, 0.13), tanda: new V(-0.455, 0.13, 0.02), kucur: kuah(0xa8884c, 1, 0.0068, 0.4), waktu: 0.4 });
   alat('nasi', 'Nasi putih', centong(ringan), new V(-0.665, 0.112, 0.075), new V(0.1, 0.55, 0.8), { kotak: kotak(-0.7, 0, 0.04, 0.31, 0.15, 0.31), tanda: new V(-0.7, 0.17, 0.0), butir: 320, waktu: 1.05 });
   const jumput = (id, nama, x, z, w, d, n, ukur, warna, sebar) => { const obj = gumpalan(id, n, ringan, (p) => { const a = acak() * 6.283, r = Math.sqrt(acak()); p.set(Math.cos(a) * r * sebar, (acak() - 0.72) * sebar * 1.25, Math.sin(a) * r * sebar); return ukur * (0.8 + acak() * 0.4); }, warna); luar.add(obj); obj.visible = false; obj.userData.muatan(0); D[id] = { id, nama, sisi: 'kiri', jenis: 'jumput', obj, rumah: new V(x, 0.082, z), pose: 'telur', kotak: kotak(x, 0, z, w, 0.12, d), tanda: new V(x, 0.125, z), waktu: 0.42 }; };
   jumput('sawi', 'Sawi', -0.475, -0.27, 0.135, 0.125, 14, 1.75, rgb(0.05, 0.17, 0.014, 0.25), 0.032); D.sawi.butir = 60;
