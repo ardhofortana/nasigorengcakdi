@@ -22,3 +22,4 @@ kbd{font:inherit;border:2px solid #fff8ea;border-radius:6px;padding:0 8px;margin
 #muat{transition:opacity .5s}.siap #muat{opacity:0;pointer-events:none}
 @media (orientation:portrait) and (pointer:coarse){#putar{display:flex}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (max-width:900px){.petunjuk{bottom:78px}}
