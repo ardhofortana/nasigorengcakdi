@@ -1,4 +1,4 @@
-# Gumpalan nasi dan potongan bahan, dengan bayangan sela (AO) dari Cycles sebagai warna titik
+# Potongan telur, sawi, kol, dan ayam (butir nasi dibuat di src/makanan.js), dengan bayangan sela (AO) dari Cycles sebagai warna titik
 import bpy,sys,json,base64,numpy as np
 out=sys.argv[1];rng=np.random.default_rng(11);mm=.001
 bpy.ops.wm.read_factory_settings(use_empty=True);S=bpy.context.scene;S.render.engine='CYCLES';S.cycles.device='CPU';S.cycles.samples=48;w=bpy.data.worlds.new('w');S.world=w;w.light_settings.distance=.006
@@ -7,30 +7,6 @@ def acakR():
     return np.array([[1-2*(c*c+d*d),2*(b*c-a*d),2*(b*d+a*c)],[2*(b*c+a*d),1-2*(b*b+d*d),2*(c*d-a*b)],[2*(b*d-a*c),2*(c*d+a*b),1-2*(b*b+c*c)]])
 def ico(sub):
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=sub,radius=1);o=bpy.context.object;me=o.data;V=np.empty(len(me.vertices)*3);me.vertices.foreach_get('co',V);F=np.array([list(p.vertices) for p in me.polygons]);bpy.data.objects.remove(o);return V.reshape(-1,3),F
-def butir(ns,nr):
-    V=[];F=[];pj,lb=2.75*mm*rng.uniform(.8,1.15),1.32*mm*rng.uniform(.88,1.15);lk=rng.uniform(.0,.5)*mm
-    V.append([0,0,-pj])
-    for j in range(1,nr):
-        t=np.pi*j/nr;z=-np.cos(t);r=np.sin(t)**.72
-        for i in range(ns):a=2*np.pi*(i+.5*(j%2))/ns;V.append([np.cos(a)*r*lb+lk*(1-z*z)*1.0,np.sin(a)*r*lb*.92,z*pj])
-    V.append([0,0,pj]);n=len(V)-1
-    for i in range(ns):F.append([0,1+(i+1)%ns,1+i]);F.append([n,n-ns+i,n-ns+(i+1)%ns])
-    for j in range(nr-2):
-        for i in range(ns):a=1+j*ns+i;b=1+j*ns+(i+1)%ns;F+= [[a,b,b+ns],[a,b+ns,a+ns]]
-    return np.array(V),np.array(F)
-def gumpal(k,ns,nr,R,seed):
-    # inti lunak berbenjol + butir yang setengah tenggelam; sisi yang tenggelam dibuang
-    r=np.random.default_rng(seed);iv,iF=ico(2);dr=r.normal(size=(5,3));dr/=np.linalg.norm(dr,axis=1)[:,None];amp=r.uniform(.12,.34,5);sq=r.uniform(.82,1.12,3)
-    jari=lambda u:R*(.80+(amp*np.maximum(0,u@dr.T)**3).sum(1)+.05*np.sin(u@np.array([7.,5,9])+seed))
-    core=iv*jari(iv)[:,None]*sq*.90;Vs=[core];Fs=[iF];C=[np.full(len(core),.35)];n=len(core)
-    pts=[]
-    while len(pts)<k:
-        best=max((r.normal(size=3) for _ in range(14)),key=lambda c:min([np.linalg.norm(c/np.linalg.norm(c)-p) for p in pts] or [9]));pts.append(best/np.linalg.norm(best))
-    for u in pts:
-        v,f=butir(ns,nr);z=np.cross(u,r.normal(size=3));z/=np.linalg.norm(z);z=z+u*r.uniform(-.38,.38);z/=np.linalg.norm(z);x=np.cross(u,z);x/=np.linalg.norm(x);y=np.cross(z,x);M=np.stack([x,y,z],1)
-        c=u*jari(u[None])[0]*sq*r.uniform(.94,1.05);p=v@M.T+c;l=np.linalg.norm(p/sq,axis=1);dalam=l-jari(p/sq/l[:,None])*.95
-        f=f[dalam[f].mean(1)>0];pakai=np.unique(f);peta=-np.ones(len(p),int);peta[pakai]=np.arange(len(pakai));Vs.append(p[pakai]);Fs.append(peta[f]+n);n+=len(pakai);C.append(np.full(len(pakai),r.uniform()))
-    return np.concatenate(Vs),np.concatenate(Fs),np.concatenate(C)
 def simpan(V,F,id_,halus=True,ao_jarak=.006,extra=None):
     me=bpy.data.meshes.new('m');me.from_pydata(V.tolist(),[],F.tolist());me.polygons.foreach_set('use_smooth',[halus]*len(F));ca=me.color_attributes.new('ao','FLOAT_COLOR','POINT');me.color_attributes.active_color=ca;o=bpy.data.objects.new('m',me);S.collection.objects.link(o)
     m=bpy.data.materials.new('m');me.materials.append(m);w.light_settings.distance=ao_jarak;bpy.ops.object.select_all(action='DESELECT');o.select_set(True);bpy.context.view_layer.objects.active=o;bpy.ops.object.bake(type='AO',target='VERTEX_COLORS')
@@ -68,9 +44,7 @@ def ayam(s):
     for j in range(m-1):
         for i in range(n):a=j*n+i;b=j*n+(i+1)%n;F+=[[a,b,b+n],[a,b+n,a+n]]
     V=np.array(V)*mm;return V,np.array(F),r.uniform(0,1,len(V))
-H=dict(gumpal=[],gumpalR=[],telur=[],sawi=[],kol=[],ayam=[])
-for i in range(6):H['gumpal'].append(simpan(*gumpal(46,5,3,8.0*mm,i+1),ao_jarak=.004))
-for i in range(4):H['gumpalR'].append(simpan(*gumpal(32,4,3,8.0*mm,i+11),ao_jarak=.004))
+H=dict(telur=[],sawi=[],kol=[],ayam=[])
 for i in range(4):V,F,e=telur(i*7+1);H['telur'].append(simpan(V,F,e,ao_jarak=.008))
 for i in range(4):V,F,e=sawi(i*5+2);H['sawi'].append(simpan(V,F,e))
 for i in range(3):V,F,e=strip(i+3,13,2.0,2.2);H['kol'].append(simpan(V,F,e))

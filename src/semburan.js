@@ -30,7 +30,7 @@ const seragam = (d) => ({ warna: { value: d.warna }, gerak: { value: d.gerak }, 
 
 export class Semburan {
   constructor(ringan) {
-    this.grup = new THREE.Group(); this.grup.position.y = 0.06; const R = 0.3, bibir = (r) => (x) => Math.sqrt(Math.max(0, r * r - x * x)); this.kobar = 0; this.jeda = 6;
+    this.grup = new THREE.Group(); this.grup.position.y = DASAR.y + WAJAN.D; const R = 0.3, bibir = (r) => (x) => Math.sqrt(Math.max(0, r * r - x * x)); this.kobar = 0; this.jeda = 6;
     // versi tinggi mencampur warna sebelum koreksi layar, jadi asap tampak lebih pekat dan api lebih redup; keduanya diseimbangkan di sini
     const TERANG = ringan ? { sambar: 1.05, lidah: 1.7 } : { sambar: 1.5, lidah: 2.3 }; this.pekat = ringan ? 1 : 0.42;
     // api: menambah cahaya sekaligus sedikit menutupi latarnya, supaya tetap jingga di depan kayu yang terang

@@ -2,7 +2,7 @@
 // didorong bilah sutil, dan dilempar oleh gerakan wajan.
 // Tidak bergantung pada grafis, jadi bisa diuji sendiri (uji/fisika.mjs).
 
-export const WAJAN = { R: 0.3, D: 0.105 };
+export const WAJAN = { R: 0.3, D: 0.14 }; // jari-jari bibir dan kedalaman
 WAJAN.Rs = (WAJAN.R ** 2 + WAJAN.D ** 2) / (2 * WAJAN.D);
 export const BILAH = { lebar: 0.05, tebal: 0.003, panjang: 0.056 }; // setengah ukuran
 
@@ -157,15 +157,15 @@ export class Butiran {
     }
   }
 
-  // Lempar: nasi di wajan dihempas ke atas lalu berbalik ke arah penjual
+  // Lempar: wajan diangkat lalu berhenti, jadi nasi terus melayang ke atas; yang di tengah paling tinggi, dan butirnya merenggang
   lempar(W, kuat = 1) {
     const { n, x, v, w, acak } = this, U = putar(W.q, 0, 1, 0, [0, 0, 0]);
     for (let i = 0, j = 0; i < n; i++, j += 3) {
       const dx = x[j] - W.p[0], dy = x[j + 1] - W.p[1], dz = x[j + 2] - W.p[2]; if (dx * dx + dz * dz > 0.1 || dy > 0.16 || dy < -0.02) continue;
-      const depan = Math.min(1, Math.max(0, 0.5 - dz / 0.3)), a = acak();
+      const tengah = Math.max(0, 1 - (dx * dx + dz * dz) / 0.034), a = acak();
       if (a < 0.1) continue; // sebagian kecil tertinggal
-      const vy = (1.45 + 0.75 * depan + 0.4 * (a - 0.5)) * kuat, T = 2 * vy / 9.81;
-      v[j] = -dx * 0.35 / T + (acak() - 0.5) * 0.16; v[j + 1] = vy; v[j + 2] = (0.02 - dz * 0.75 - dz) / T * 0.62 + (acak() - 0.5) * 0.16;
+      const vy = (1.3 + 0.42 * tengah + 0.85 * (a - 0.45)) * kuat, T = 2 * vy / 9.81;
+      v[j] = -dx * 0.3 / T + (acak() - 0.5) * 0.3; v[j + 1] = vy; v[j + 2] = -dz * 0.3 / T + (acak() - 0.5) * 0.3;
       w[j] = 9 + acak() * 14; w[j + 1] = (acak() - 0.5) * 12; w[j + 2] = (acak() - 0.5) * 12;
     }
     return U;

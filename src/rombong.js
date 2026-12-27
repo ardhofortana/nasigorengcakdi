@@ -59,8 +59,8 @@ export function buatRombong(ringan) {
   const bas = new THREE.Group(); bas.add(mesh(lingkar([[0, 0.002], [0.1, 0], [0.13, 0.03], [0.162, 0.085], [0.168, 0.088], [0.167, 0.084], [0.159, 0.082], [0.127, 0.029], [0.098, 0.004], [0, 0.005]], 64), B.aluminium()));
   const kubah = (r) => 0.066 + 0.036 * (1 - (r / 0.15) ** 2) + 0.007 * Math.sin(r * 90);
   const alas = lingkar(Array.from({ length: 12 }, (_, i) => [0.15 * (1 - i / 11), kubah(0.15 * (1 - i / 11)) - 0.004]), 48); bas.add(mesh(alas, new THREE.MeshStandardMaterial({ color: 0xbdb5a6, roughness: 0.9, side: THREE.DoubleSide }), 0, 0, 0, false));
-  // nasi putih pulen: gumpalan yang sama dengan di wajan, tanpa saus
-  { const G = bentuk.gumpalR, bahan = bahanMakanan({ warna: 'diffuseColor.rgb *= .93 + .1 * s.y;', roughness: 0.42, sela: [0.42, 0.47, 0.55], tembus: [0.5, 0.45, 0.4] }), per = Math.round((ringan ? 400 : 720) / G.length);
+  // nasi putih: butir lepas yang sama dengan di wajan, tanpa saus
+  { const G = bentuk.butirR, bahan = bahanMakanan({ butir: true, warna: 'diffuseColor.rgb *= .93 + .1 * s.y;', roughness: 0.42, sela: [0.42, 0.47, 0.55], tembus: [0.5, 0.45, 0.4] }), per = Math.round((ringan ? 400 : 720) / G.length);
     G.forEach((geo) => { const m = tumpuk(geo, bahan, per, (p, e, s) => { const r = 0.137 * Math.sqrt(acak()), a = acak() * 6.28; p.set(Math.cos(a) * r, kubah(r) + (acak() - 0.35) * 0.008 + 0.009 * Math.sin(a * 3 + r * 45) * Math.sin(a * 2 - r * 30), Math.sin(a) * r); e.set(acak() * 6, acak() * 6, acak() * 6); s.setScalar((ringan ? 1.35 : 1.1) * (0.95 + acak() * 0.45)); }, (c) => c.setHSL(0.1, 0.2, 0.6 + acak() * 0.09)); m.castShadow = false; bas.add(m); }); }
   bas.position.set(0.558, 0, 0.135); g.add(bas);
 

@@ -4,25 +4,39 @@ import { WAJAN, BILAH } from './fisika.js';
 import { bajaWajan, bajaSutil, besiKompor, kayuGagang } from './bahan.js';
 
 const V = THREE.Vector3;
-export const DASAR = new V(0, -0.045, -0.02);
-const ARAH = new V(-0.78, 0.26, 0.57).normalize(); // gagang menuju tangan kiri
+export const DASAR = new V(0, -0.058, -0.02);
+// Gagang tegak di bibir kiri, condong sedikit keluar; tangan kiri menggenggamnya seperti memegang botol
+const SISI = new V(-0.86, 0, 0.51).normalize(), ARAH = SISI.clone().multiplyScalar(0.19).setY(1).normalize();
+
+// Batang yang penampangnya berubah sepanjang jalur: `lebar` searah `sumbu`, `tebal` tegak lurusnya
+function batang(jalur, lebar, tebal, sumbu, n = 40, m = 28) {
+  const pos = [], uv = [], idx = [], T = new V(), A = new V(), B = new V(), C = new V();
+  for (let j = 0; j <= n; j++) { const t = j / n; jalur.getPointAt(t, C); jalur.getTangentAt(t, T); sumbu(t, A); A.addScaledVector(T, -A.dot(T)).normalize(); B.crossVectors(T, A); const a = lebar(t), b = tebal(t);
+    for (let i = 0; i <= m; i++) { const f = i / m * Math.PI * 2, c = Math.cos(f), s = Math.sin(f), e = 0.8; pos.push(...C.clone().addScaledVector(A, a * Math.sign(c) * Math.abs(c) ** e).addScaledVector(B, b * Math.sign(s) * Math.abs(s) ** e).toArray()); uv.push(i / m, t); } }
+  for (let j = 0; j < n; j++) for (let i = 0; i < m; i++) { const a = j * (m + 1) + i, b = a + 1, c = a + m + 1, d = c + 1; idx.push(a, b, c, b, d, c); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
 
 export function buatWajan() {
-  const grup = new THREE.Group(), { R, D, Rs } = WAJAN, dalam = [], luar = [], n = 40, tebal = 0.0024;
+  const grup = new THREE.Group(), { R, D, Rs } = WAJAN, dalam = [], luar = [], n = 48, tebal = 0.0024, lunak = THREE.MathUtils.smoothstep, campur = THREE.MathUtils.lerp;
   for (let i = 0; i <= n; i++) { const x = R * i / n; dalam.push(new THREE.Vector2(Math.max(x, 1e-4), Rs - Math.sqrt(Rs * Rs - x * x))); }
-  luar.push(new THREE.Vector2(R + 0.003, D + 0.0012), new THREE.Vector2(R + 0.0045, D - 0.0012), new THREE.Vector2(R + 0.002, D - 0.003));
+  luar.push(new THREE.Vector2(R + 0.0026, D + 0.0016), new THREE.Vector2(R + 0.0044, D - 0.0004), new THREE.Vector2(R + 0.0028, D - 0.0032));
   for (let i = n; i >= 0; i--) { const x = R * i / n; luar.push(new THREE.Vector2(Math.max(x, 1e-4), Rs - Math.sqrt(Rs * Rs - x * x) - tebal)); }
-  const m = new THREE.Mesh(new THREE.LatheGeometry([...dalam, ...luar], 96), bajaWajan()); m.castShadow = m.receiveShadow = true; grup.add(m);
-  const q = new THREE.Quaternion().setFromUnitVectors(new V(0, 1, 0), ARAH), pangkal = new V(ARAH.x, 0, ARAH.z).normalize().multiplyScalar(R - 0.012).setY(D - 0.02);
-  const taruh = (geo, mat, jarak) => { const x = new THREE.Mesh(geo, mat); x.quaternion.copy(q); x.position.copy(pangkal).addScaledVector(ARAH, jarak); x.castShadow = x.receiveShadow = true; grup.add(x); return x; };
-  taruh(new THREE.CylinderGeometry(0.0175, 0.026, 0.085, 28), bajaSutil(), 0.035);
-  taruh(new THREE.TorusGeometry(0.0185, 0.0028, 10, 28).rotateX(Math.PI / 2), bajaSutil(), 0.078);
-  const pr = [[0, 0], [0.0165, 0.002], [0.0172, 0.03], [0.0185, 0.09], [0.0195, 0.15], [0.0188, 0.176], [0.014, 0.187], [0, 0.19]].map(([a, b]) => new THREE.Vector2(a, b));
-  const kayu = new THREE.LatheGeometry(pr, 32); { const U = kayu.attributes.uv; for (let i = 0; i < U.count; i++) U.setXY(i, U.getY(i) * 0.6, U.getX(i) * 0.5); }
-  taruh(kayu, kayuGagang(), 0.075);
-  [[-0.35, 0], [Math.PI - 0.35, 0]].slice(0, 0);
-  for (const a of [0.42, -0.42]) { const p = new THREE.Mesh(new THREE.SphereGeometry(0.006, 12, 8), bajaSutil()); const t = Math.atan2(ARAH.z, ARAH.x) + a * 0.18; p.position.set(Math.cos(t) * (R - 0.02), D - 0.012, Math.sin(t) * (R - 0.02)); grup.add(p); }
-  return { grup, genggam: pangkal.clone().addScaledVector(ARAH, 0.158), arah: ARAH.clone() };
+  const pasang = (geo, mat) => { const x = new THREE.Mesh(geo, mat); x.castShadow = x.receiveShadow = true; grup.add(x); return x; }; pasang(new THREE.LatheGeometry([...dalam, ...luar], 128), bajaWajan());
+  // titik di sekeliling wajan: sudut dari arah gagang, jarak dari dinding luar, tinggi dari dasar
+  const dinding = (y) => Math.sqrt(Math.max(0, Rs * Rs - (Rs - y) ** 2)) + tebal, a0 = Math.atan2(SISI.z, SISI.x), di = (sudut, jari, y) => new V(Math.cos(a0 + sudut) * jari, y, Math.sin(a0 + sudut) * jari), baja = bajaSutil();
+  const paku = (sudut, y, keluar) => { const p = pasang(new THREE.SphereGeometry(0.0052, 16, 10).scale(1, 0.42, 1), baja), jari = keluar ? dinding(y) + keluar : dinding(y) - tebal * 1.5; p.position.copy(di(sudut, jari, y)); p.quaternion.setFromUnitVectors(new V(0, 1, 0), di(sudut, 1, 0).multiplyScalar(dinding(y) / Rs).setY((y - Rs) / Rs).normalize().multiplyScalar(keluar ? 1 : -1)); };
+  // selongsong gagang: pelat pipih yang dipaku di dinding luar, membulat menjadi pipa ke atas
+  const pipa = 0.092, ujung = di(0, R + 0.0165, D + 0.02), arahS = new V(-SISI.z, 0, SISI.x), jalur = new THREE.CatmullRomCurve3([di(0, dinding(D - 0.04) + 0.0026, D - 0.04), di(0, dinding(D - 0.02) + 0.0032, D - 0.02), di(0, R + 0.0095, D + 0.001), ujung, ujung.clone().addScaledVector(ARAH, 0.035), ujung.clone().addScaledVector(ARAH, pipa - 0.02)]);
+  pasang(batang(jalur, (t) => (t < 0.06 ? campur(0.016, 0.027, Math.sqrt(t / 0.06)) : campur(0.027, 0.0176, lunak(t, 0.12, 0.62))), (t) => campur(0.0019, 0.0176, lunak(t, 0.24, 0.66)), (t, v) => v.copy(arahS), 56, 36), baja); for (const s of [-0.052, 0.052]) { paku(s, D - 0.024, 0.0052); paku(s, D - 0.024, 0); }
+  // gagang kayu lurus, sebesar leher botol, ujungnya tumpul
+  const q = new THREE.Quaternion().setFromUnitVectors(new V(0, 1, 0), ARAH), r = 0.0192, h = 0.148, pr = [[0, 0], [r - 0.0014, 0], [r, 0.0016], [r, 0.05], [r + 0.0004, 0.09], [r, h - 0.007], [r - 0.0022, h - 0.002], [r - 0.006, h], [0, h + 0.0004]].map(([a, b]) => new THREE.Vector2(a, b));
+  const kayu = new THREE.LatheGeometry(pr, 40); { const U = kayu.attributes.uv; for (let i = 0; i < U.count; i++) U.setXY(i, U.getY(i) * 0.6, U.getX(i) * 0.5); }
+  const k = pasang(kayu, kayuGagang()), bawah = ujung.clone().addScaledVector(ARAH, pipa - 0.024); k.quaternion.copy(q); k.position.copy(bawah);
+  // kuping kecil di seberang gagang: pelat dilipat, kedua kakinya dipaku ke dinding luar
+  const K = Math.PI, kuping = new THREE.CatmullRomCurve3([[-0.226, dinding(D - 0.044) + 0.0062, D - 0.044], [-0.216, dinding(D - 0.024) + 0.0068, D - 0.024], [-0.165, R + 0.02, D + 0.004], [-0.085, R + 0.041, D + 0.021], [0, R + 0.047, D + 0.026], [0.085, R + 0.041, D + 0.021], [0.165, R + 0.02, D + 0.004], [0.216, dinding(D - 0.024) + 0.0068, D - 0.024], [0.226, dinding(D - 0.044) + 0.0062, D - 0.044]].map(([s, j, y]) => di(K + s, j, y)));
+  pasang(batang(kuping, (t) => 0.0125 + 0.0035 * Math.sin(t * Math.PI), (t) => campur(0.0021, 0.0052, Math.sin(t * Math.PI) ** 1.5), (t, v) => { kuping.getPointAt(t, v); const j = Math.hypot(v.x, v.z), m = new V(v.x / j * 0.75, -0.66, v.z / j * 0.75); return kuping.getTangentAt(t, v).cross(m); }, 72, 24), baja); for (const s of [-0.222, 0.222]) { paku(K + s, D - 0.031, 0.0096); paku(K + s, D - 0.031, 0); }
+  return { grup, genggam: bawah.clone().addScaledVector(ARAH, 0.077), arah: ARAH.clone(), sisi: SISI.clone() };
 }
 
 export function buatKompor() {
@@ -38,7 +52,7 @@ export function buatKompor() {
 }
 
 // Ruang sutil: bilah di titik asal, menghadap +Y, ujung ke -Z, gagang naik ke +Z
-export const GAGANG = { naik: 0.44, panjang: 0.3 };
+export const GAGANG = { naik: 0.55, panjang: 0.335 }; // cukup tegak dan panjang untuk melewati bibir wajan yang tinggi
 export function buatSutil() {
   const g = new THREE.Group(), { lebar: L, panjang: P } = BILAH, baja = bajaSutil(), nx = 16, nz = 16;
   const pos = [], idx = [];
