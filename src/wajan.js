@@ -5,7 +5,7 @@ import { bajaWajan, bajaSutil, besiKompor, kayuGagang } from './bahan.js';
 
 const V = THREE.Vector3;
 export const DASAR = new V(0, -0.045, -0.02);
-const ARAH = new V(-0.5, 0.3, 0.8).normalize(); // gagang menuju tangan kiri
+const ARAH = new V(-0.78, 0.26, 0.57).normalize(); // gagang menuju tangan kiri
 
 export function buatWajan() {
   const grup = new THREE.Group(), { R, D, Rs } = WAJAN, dalam = [], luar = [], n = 40, tebal = 0.0024;

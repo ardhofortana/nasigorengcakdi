@@ -25,6 +25,8 @@ npm run build
 - `fisika.js`: butiran nasi, wajan, dan sutil
 - `nasi.js`: gambar butir nasi dan potongan bahan
 - `wajan.js`, `rombong.js`, `api.js`, `tangan.js`, `bahan.js`: benda, api, tangan, dan bahannya
+- `makanan.js`, `botol.js`: bentuk nasi dan bahan, serta botol kecap, saus, dan minyak ikan
+- `alat/`: skrip pembuat aset (tangan, makanan, label botol), lihat `alat/README.md`
 - `kontrol.js`: mouse, trackpad, sentuhan, dan papan tombol
 - `main.js`: menyatukan semuanya
 

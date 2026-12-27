@@ -26,13 +26,17 @@ export function permukaan(mat, { warna = '', kasar = '', tonjol = '', kuat = 1 }
 const simpan = {};
 const sekali = (k, f) => (simpan[k] ??= f());
 
-export const bahanKulit = () => sekali('kulit', () => permukaan(new THREE.MeshPhysicalMaterial({ color: 0xa27453, vertexColors: true, roughness: 0.5, sheen: 0.25, sheenColor: new THREE.Color(0xd98a64), sheenRoughness: 0.5, specularIntensity: 0.6 }), {
-  warna: `float a=fb(p*38.),b=nz(p*420.);diffuseColor.rgb*=mix(vec3(.84,.78,.74),vec3(1.1,1.08,1.05),a*1.05);diffuseColor.rgb*=.93+.11*b;`,
-  kasar: `roughnessFactor*=.85+.4*fb(p*60.);`,
-  tonjol: `nz(p*vec3(900.,900.,700.))*.00012+nz(p*330.)*.00022+abs(nz(p*vec3(170.,170.,60.))-.5)*.0006`, kuat: 1,
-}));
-export const bahanKuku = () => sekali('kuku', () => new THREE.MeshPhysicalMaterial({ color: 0xc99478, roughness: 0.32, clearcoat: 0.4, clearcoatRoughness: 0.35 }));
-export const bahanKain = () => sekali('kain', () => permukaan(new THREE.MeshStandardMaterial({ color: 0x1d2536, roughness: 0.95, side: THREE.DoubleSide }), {
+// Kulit: cahaya sedikit merembes ke sisi gelap dan kemerahan, meniru tembus cahaya kulit asli
+export const bahanKulit = (d, kiri) => {
+  const m = new THREE.MeshPhysicalMaterial({ map: d.warna, color: new THREE.Color(0.8, 0.9, 0.98), normalMap: d.normal, roughnessMap: d.orm, aoMap: d.orm, aoMapIntensity: 0.9, normalScale: new THREE.Vector2(kiri ? -1 : 1, 1), specularIntensity: 0.75, ior: 1.42 });
+  m.onBeforeCompile = (h) => {
+    h.fragmentShader = h.fragmentShader.replace('#include <lights_physical_pars_fragment>', THREE.ShaderChunk.lights_physical_pars_fragment.replace(
+      'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseContribution );',
+      'vec3 rembes = vec3( .30, .10, .045 ); vec3 lembut = clamp( ( dot( geometryNormal, directLight.direction ) + rembes ) / ( 1. + rembes ), 0., 1. ); reflectedLight.directDiffuse += lembut * lembut * ( 3. - 2. * lembut ) * .35 * directLight.color * BRDF_Lambert( material.diffuseContribution ) + lembut * .68 * directLight.color * BRDF_Lambert( material.diffuseContribution );'));
+  };
+  return m;
+};
+export const bahanKain = () => sekali('kain', () => permukaan(new THREE.MeshStandardMaterial({ color: 0x2f3c5c, roughness: 0.95, side: THREE.DoubleSide }), {
   warna: `diffuseColor.rgb*=.75+.5*fb(p*30.);diffuseColor.rgb*=.9+.2*nz(p*900.);`, tonjol: `nz(p*vec3(1200.,1200.,1200.))*.0003+fb(p*22.)*.004`,
 }));
 
@@ -74,7 +78,7 @@ export const bajaWajan = () => sekali('bw', () => permukaan(new THREE.MeshStanda
   kasar: `float rr=length(p.xz)/.3;roughnessFactor=clamp(.25+.26*fb(p*20.)+.08*rr,.16,.9);`,
   tonjol: `nz(p*26.)*.0022+nz(p*60.)*.0005`, kuat: 0.7,
 }));
-export const bajaSutil = () => sekali('bs', () => permukaan(new THREE.MeshStandardMaterial({ color: 0x8f8b84, metalness: 1, roughness: 0.45, side: THREE.DoubleSide }), {
+export const bajaSutil = () => sekali('bs', () => permukaan(new THREE.MeshStandardMaterial({ color: 0xa8a49c, metalness: 0.62, roughness: 0.5, side: THREE.DoubleSide }), {
   warna: `diffuseColor.rgb*=.8+.35*fb(p*40.);`, kasar: `roughnessFactor=.36+.3*fb(p*vec3(200.,60.,24.));`, tonjol: `nz(p*90.)*.0002`,
 }));
 export const aluminium = () => sekali('al', () => permukaan(new THREE.MeshStandardMaterial({ color: 0x9d9d9a, metalness: 1, roughness: 0.36, side: THREE.DoubleSide }), {

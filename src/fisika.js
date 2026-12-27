@@ -9,7 +9,7 @@ export const BILAH = { lebar: 0.05, tebal: 0.003, panjang: 0.056 }; // setengah 
 const HASH = 8192;
 // Angka penentu rasa: gesekan antarbutir, ke wajan, ke bilah, batas diam (m/s), tegaknya bilah saat mendorong (rad),
 // dan jangkauan tambahan di tepi bilah (m)
-export const RASA = { butir: 0.55, wajan: 0.34, bilah: 0.6, diam: 0.035, tegak: 1.24, tepi: 0.017 };
+export const RASA = { butir: 0.55, wajan: 0.34, bilah: 0.6, diam: 0.035, tegak: 1.24, tepi: 0.027 };
 const putar = (q, x, y, z, o) => { // o = q * v
   const [a, b, c, w] = q, tx = 2 * (b * z - c * y), ty = 2 * (c * x - a * z), tz = 2 * (a * y - b * x);
   o[0] = x + w * tx + b * tz - c * ty; o[1] = y + w * ty + c * tx - a * tz; o[2] = z + w * tz + a * ty - b * tx; return o;
@@ -128,7 +128,8 @@ export class Butiran {
     const ih = 1 / h, q = this.q, w = this.w;
     for (let i = 0, j = 0, k = 0; i < n; i++, j += 3, k += 4) {
       let a = (x[j] - x0[j]) * ih, b = (x[j + 1] - x0[j + 1]) * ih, d = (x[j + 2] - x0[j + 2]) * ih; const sp = Math.sqrt(a * a + b * b + d * d);
-      const f = sp > 3.6 ? 3.6 / sp : sp < RASA.diam ? 0.55 : kena[i] ? 0.994 : 0.999; a *= f; b *= f; d *= f; v[j] = a; v[j + 1] = b; v[j + 2] = d;
+      const f = sp > 3.6 ? 3.6 / sp : sp < RASA.diam ? 0.55 : kena[i] ? 0.994 : 0.999; a *= f; b *= f; d *= f; if (S.aktif) { if (b > 0.6) b = 0.6; const m = a * a + d * d; if (m > 0.8) { const e = Math.sqrt(0.8 / m); a *= e; d *= e; } } v[j] = a; // saat diaduk nasi tidak terlontar keluar wajan
+      v[j + 1] = b; v[j + 2] = d;
       // putaran butir: menggelinding saat menyentuh, bebas saat di udara
       if (kena[i]) { const u = 0.35 / r, z = 0.25; w[j] += (d * u - w[j]) * z; w[j + 1] *= 1 - z; w[j + 2] += (-a * u - w[j + 2]) * z; }
       const wl = Math.abs(w[j]) + Math.abs(w[j + 1]) + Math.abs(w[j + 2]);
