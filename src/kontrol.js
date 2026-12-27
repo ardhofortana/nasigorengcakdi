@@ -6,23 +6,30 @@ export class Kontrol {
     this.ndc = new THREE.Vector2(-0.2, -0.3); this.sentuh = matchMedia('(pointer: coarse)').matches;
     this.bidik = new THREE.Vector2(0.03, 0.02); // titik sutil di wajan (x, z)
     this.tekan = false; this.kunci = false; this.api = 1; this.padaLempar = () => {}; this.padaApi = () => {}; this.padaAduk = () => {};
-    this.cari = () => null; this.padaBenda = () => {}; this.padaUlang = () => {}; this.padaMulai = () => {}; this.bolehKunci = () => true; this.sorot = null; this.diWajan = false; let calon = null;
-    let jari = null, lx = 0, ly = 0, t0 = 0, jarak = 0, tRoda = 0;
+    this.cari = () => null; this.padaBenda = () => {}; this.padaUlang = () => {}; this.padaMulai = () => {}; this.bolehKunci = () => true; this.sorot = null; this.diWajan = false; this.picu = this.membawa = false; let calon = null, dariBenda = false;
+    let jari = null, lx = 0, ly = 0, sx = 0, sy = 0, t0 = 0, jarak = 0, tRoda = 0;
+    // selama penunjuknya belum digeser sejak ditekan, titik yang dipilih di wajan tidak ikut bergeser walau kepala menoleh
+    addEventListener('pointermove', (e) => { if (this.digeser === false && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) this.digeser = true; }, true);
+    this.lepaskan = () => { jari = calon = null; this.tekan = this.kunci = this.picu = false; };
+    // sambil memegang bahan, titik yang disentuh di wajan = tempat bahannya dilempar
+    const keWajan = (e) => { if (!this.kamera) return false; this.sinar.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), this.kamera); if (!this.sinar.ray.intersectPlane(this.bidang, this._p)) return false; const x = this._p.x - this.pusat.x, z = this._p.z - this.pusat.z; if (Math.hypot(x, z) > (this.sentuh ? 0.34 : 0.3)) return false; this.bidik.set(x, z); this.batasi(); return this.diWajan = true; };
     const keNdc = (e) => this.ndc.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2);
     el.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       this.sentuh = e.pointerType !== 'mouse'; if (jari !== null) return;
-      jari = e.pointerId; lx = e.clientX; ly = e.clientY; t0 = performance.now(); jarak = 0; if (!this.sentuh) keNdc(e); this.padaMulai(); this.padaTekan?.();
+      jari = e.pointerId; lx = sx = e.clientX; ly = sy = e.clientY; this.digeser = false; t0 = performance.now(); jarak = 0; if (!this.sentuh) keNdc(e); this.padaMulai(); this.padaTekan?.();
       // menekan sebuah benda berarti mengambilnya; di layar sentuh ditunggu dulu apakah jarinya menggeser
-      const b = this.cari(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2)); calon = null; if (b && !this.sentuh) { this.kunci = false; this.padaBenda(b); t0 = -1e9; this.tekan = b !== 'keran'; } else if (b) { calon = b; this.tekan = false; } else this.tekan = true; if (this.sentuh) this.diWajan = !b;
+      // selagi memegang bahan, wajan didahulukan: kepala masih menoleh, jadi benda lain bisa kebetulan ada di depannya
+      const dw = this.membawa && keWajan(e), b = dw ? null : this.cari(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2)); calon = null; if (b && !this.sentuh) { this.kunci = false; this.padaBenda(b); t0 = -1e9; this.tekan = b !== 'keran'; } else if (b) { calon = b; this.tekan = false; } else if (this.sentuh && this.membawa) this.tekan = this.picu = dw; else { this.tekan = true; this.picu = dw; } dariBenda = !!b; if (this.sentuh && !this.membawa) this.diWajan = !b;
       try { el.setPointerCapture(jari); } catch {}
     });
     el.addEventListener('pointermove', (e) => {
       if (e.pointerType === 'mouse') { this.sentuh = false; keNdc(e); if (jari === null) { this.sorot = this.cari(this.ndc); el.style.cursor = this.sorot ? 'pointer' : ''; } }
       if (e.pointerId !== jari) return; const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY; jarak += Math.hypot(dx, dy); if (calon && jarak > 16) { calon = null; this.tekan = this.diWajan = true; } if (jarak > 40) this.padaAduk();
-      if (this.sentuh) { const m = 1.05 / innerHeight; this.bidik.x += dx * m * 1.15; this.bidik.y += dy * m * 1.6; this.batasi(); }
+      if (this.sentuh && this.membawa) { if (this.tekan) keWajan(e); } else if (this.sentuh) { const m = 1.05 / innerHeight; this.bidik.x += dx * m * 1.15; this.bidik.y += dy * m * 1.6; this.batasi(); }
     });
     const lepas = (e) => { if (e.pointerId !== jari) return; jari = null; if (calon) { this.padaBenda(calon); calon = null; this.tekan = this.kunci = false; return; }
+      if (!this.sentuh && dariBenda && jarak > 30 && this.membawa && this.diWajan) this.picu = true; // diseret dari rak lalu dilepas di atas wajan
       // ketuk singkat = sutil menempel terus (nyaman untuk trackpad), ketuk lagi = lepas
       if (!this.sentuh && this.bolehKunci() && performance.now() - t0 < 220 && jarak < 9) this.kunci = !this.kunci; else this.kunci = false; this.tekan = this.kunci; };
     el.addEventListener('pointerup', lepas); el.addEventListener('pointercancel', lepas); el.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -36,7 +43,7 @@ export class Kontrol {
   // Sutil selalu tepat di bawah kursor. Tapi selama menuang, kepala masih bergerak kembali dari rak,
   // jadi titik tuangnya hanya mengikuti gerakan mouse; kalau tidak, tuangan bergeser keluar wajan sendiri.
   perbarui(kamera, pusat, membawa = false) {
-    if (this.sentuh) return; const p = this._p, q = this._q ??= new THREE.Vector3(), lalu = this.ndcLalu ??= this.ndc.clone(), kena = (n, v) => { this.sinar.setFromCamera(n, kamera); return this.sinar.ray.intersectPlane(this.bidang, v); };
+    this.kamera = kamera; this.pusat = pusat; this.membawa = membawa; if (this.sentuh) return; const p = this._p, q = this._q ??= new THREE.Vector3(), lalu = this.ndcLalu ??= this.ndc.clone(), kena = (n, v) => { this.sinar.setFromCamera(n, kamera); return this.sinar.ray.intersectPlane(this.bidang, v); };
     if (kena(this.ndc, p)) { if (this.menuang && this.tekan && membawa) { if (kena(lalu, q)) { this.bidik.x += p.x - q.x; this.bidik.y += p.z - q.z; } } else { this.bidik.set(p.x - pusat.x, p.z - pusat.z); this.diWajan = this.bidik.length() < 0.3; this.menuang = this.tekan && this.diWajan && membawa; } this.batasi(); }
     lalu.copy(this.ndc);
   }

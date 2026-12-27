@@ -14,7 +14,7 @@ export class Masakan {
   constructor(f, petak = 64) {
     this.f = f; const n = f.kapasitas, N = this.N = petak, m = N * N; this.sel = LEBAR / N; this.lebar = LEBAR; this.luas = this.sel ** 2 * 1e6; // mm2
     this.jenis = new Uint8Array(n); this.saus = new Float32Array(n); this.kecap = new Float32Array(n); this.bumbu = new Float32Array(n); this.minyak = new Float32Array(n); this.panas = new Float32Array(n); this.matang = new Float32Array(n); this.umur = new Float32Array(n);
-    this.kap = 1.8 * (0.0059 / f.r) ** -3 * 39.06; // mm3 saus yang membuat satu butir oranye penuh
+    this.kap = 1.05 * (0.0059 / f.r) ** -3 * 39.06; // mm3 saus yang membuat satu butir oranye penuh
     for (const k of CAIR) this[`c_${k}`] = new Float32Array(m);
     this.setengah = new Float32Array(m); // kematangan telur di petak
     this.kuning = new Float32Array(m); // bagian kuning telur
