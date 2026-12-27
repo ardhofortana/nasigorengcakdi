@@ -8,3 +8,5 @@ Butuh Python 3 dengan `numpy`, `Pillow`, dan `bpy` (Blender sebagai modul).
   Urutan: `genggam.py` → `halus.py <nama> 1|2` → `kulit.py <nama> 2048` → `bake.py <nama> ao` → `jadi.py <nama> 2048` → `ekspor.py <nama>`.
 - `makanan/model.py <keluaran.json>`: gumpalan nasi, telur, sawi, kol, ayam, dengan bayangan sela dari Cycles.
 - `botol/`: `label.cjs` mencetak label, `usang.py` membuatnya tampak lama dipakai. Bentuk botolnya ada di `src/botol.js`.
+  Pose tambahan (menggenggam botol, telur, dan tangan terbuka) dibuat dengan `genggam.py` dan `pose_buka.py`, lalu ikut diekspor: `ekspor.py kanan botol`, `ekspor.py kiri telur buka`.
+- `suara/`: `daftar.tsv` berisi kalimat permintaan untuk ElevenLabs Sound Effects; `olah.py <folder mentah>` memotong, meratakan, dan membuat putarannya mulus.

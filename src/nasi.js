@@ -1,60 +1,75 @@
-// Tampilan nasi goreng: tiap bola fisika menggambar satu gumpalan nasi yang saling menempel,
-// sebagian menjadi potongan telur, sawi, kol, atau ayam.
+// Tampilan isi wajan: tiap bola fisika menggambar satu gumpalan nasi, telur, sayur, atau ayam.
+// Warnanya mengikuti proses masak: putih, lalu berbumbu, lalu oranye oleh saus dan cokelat oleh kecap.
 import * as THREE from 'three';
 import { Butiran } from './fisika.js';
+import { Masakan, JENIS } from './masak.js';
 import { bentuk, bahanMakanan } from './makanan.js';
+
+const NAMA = Object.keys(JENIS), jepit = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
+
+export function bentukTauge() {
+  const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-0.02, 0, 0], [-0.008, 0.005, 0.002], [0.007, 0.002, -0.003], [0.018, 0.006, 0.002]].map((p) => new THREE.Vector3(...p))), 9, 0.0015, 6), P = g.attributes.position, s = new Float32Array(P.count * 3);
+  for (let i = 0; i < P.count; i++) { const t = Math.floor(i / 7) / 9; s.set([1, 0.5, t], i * 3); const k = t > 0.85 ? 1.7 : t < 0.12 ? 0.5 : 1, c = new THREE.Vector3(); g.parameters.path.getPointAt(t, c); P.setXYZ(i, c.x + (P.getX(i) - c.x) * k, c.y + (P.getY(i) - c.y) * k, c.z + (P.getZ(i) - c.z) * k); }
+  g.setAttribute('sifat', new THREE.BufferAttribute(s, 3)); return g;
+}
+const oranye = 'clamp(1. - diffuseColor.b / max(diffuseColor.r, .001) * 1.3, 0., 1.)', oranyeB = oranye.replaceAll('diffuseColor', 'material.diffuseContribution');
+// bahan makanan dipakai bersama: di wajan, di tangan, dan di centong
+let simpan; export const bahanIsi = () => simpan ??= {
+  // minyak dan saus: butir di puncak lebih mengilap; sela-selanya abu dingin saat putih, merah tua saat bersaus
+  nasi: bahanMakanan({ warna: `float t = s.y, or = ${oranye}; diffuseColor.rgb *= mix(vec3(.93), mix(vec3(.90,.82,.72), vec3(1.1,1.14,1.2), t), or); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.88,.50,.16), step(.94, t) * .5 * or);`, kasar: 'roughnessFactor *= mix(.75, 1.2, fract(s.y * 7.3));', sela: 'mix(vec3(.42,.47,.55), vec3(.5,.74,.88), or)', tembus: `mix(vec3(.5,.45,.4), vec3(.42,.26,.12), ${oranyeB})`, roughness: 0.45, specularIntensity: 0.42 }),
+  telur: bahanMakanan({ warna: 'diffuseColor.rgb = mix(diffuseColor.rgb * vec3(.86,.70,.55), diffuseColor.rgb * vec3(1.1,1.12,1.3), s.z);', roughness: 0.42, tembus: [0.4, 0.3, 0.16] }),
+  sawi: bahanMakanan({ warna: 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.34,.42,.13), s.z * .55);', roughness: 0.3, side: THREE.DoubleSide, sela: [0.6, 0.5, 0.6], tembus: [0.4, 0.5, 0.2] }),
+  kol: bahanMakanan({ warna: 'diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.15,1.05,.8), s.z * .4);', roughness: 0.32, side: THREE.DoubleSide, tembus: [0.5, 0.45, 0.3] }),
+  tauge: bahanMakanan({ warna: 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.72,.58,.16), smoothstep(.8, .9, s.z) * .7);', roughness: 0.28, tembus: [0.5, 0.48, 0.38] }),
+  ayam: bahanMakanan({ warna: 'diffuseColor.rgb *= .78 + .4 * s.y;', roughness: 0.5 }),
+};
+export const geoIsi = (j, ringan) => (j === 'nasi' ? bentuk[ringan ? 'gumpalR' : 'gumpal'] : j === 'tauge' ? (bentuk.tauge ??= [bentukTauge()]) : bentuk[j]);
 
 export class Nasi {
   constructor(ringan) {
-    const n = ringan ? 850 : 1700, r = ringan ? 0.0074 : 0.0059, g = r / 0.0059, acak = Math.random, warna = new THREE.Color();
-    this.f = new Butiran(n, r); this.grup = new THREE.Group(); this.lapis = []; this.hitung = 0;
-    const hsl = (h, s, l) => { warna.setHSL(h, s, l); return [warna.r, warna.g, warna.b]; };
-    const qAcak = () => { const q = [acak() - 0.5, acak() - 0.5, acak() - 0.5, acak() - 0.5], l = Math.hypot(...q); return q.map((v) => v / l); };
-    // daftar: {i, q, s, c}; `sembunyi` = tidak digambar bila tertimbun sedalam ini
-    const buat = (geo, mat, daftar, bayang, sembunyi = 9) => {
-      if (!daftar.length) return; const m = new THREE.InstancedMesh(geo, mat, daftar.length); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.castShadow = bayang; m.receiveShadow = true; m.frustumCulled = false;
-      m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(daftar.length * 3), 3); m.instanceColor.setUsage(THREE.DynamicDrawUsage);
-      const c = new Float32Array(daftar.length * 3), d = new Float32Array(daftar.length * 5), id = new Uint16Array(daftar.length);
-      daftar.forEach((e, k) => { id[k] = e.i; d.set([...e.q, e.s], k * 5); c.set(e.c, k * 3); }); this.lapis.push({ m, d, id, c, sembunyi }); this.grup.add(m);
-    };
-    const kelompok = { nasi: [], telur: [], sawi: [], kol: [], ayam: [] }, isi = [];
-    for (let i = 0; i < n; i++) {
-      const a = acak(), j = a < 0.075 ? 'telur' : a < 0.125 ? 'sawi' : a < 0.155 ? 'kol' : a < 0.19 ? 'ayam' : 'nasi', e = { i, q: qAcak() };
-      if (j === 'nasi') { const t = acak(); e.s = g * (0.92 + acak() * acak() * 0.62); e.c = hsl(0.053 + acak() * 0.013, 0.95 - t * 0.08, 0.36 + t * 0.09); }
-      if (j === 'telur') { e.s = g * (0.75 + acak() * 0.5); e.c = hsl(0.094 + acak() * 0.022, 0.88, 0.5 + acak() * 0.1); }
-      if (j === 'sawi') { e.s = g * (0.7 + acak() * 0.5); e.c = hsl(0.27 + acak() * 0.05, 0.85, 0.07 + acak() * 0.06); }
-      if (j === 'kol') { e.s = g * (0.7 + acak() * 0.4); e.c = hsl(0.1 + acak() * 0.035, 0.75, 0.52 + acak() * 0.12); }
-      if (j === 'ayam') { e.s = g * (0.7 + acak() * 0.4); e.c = hsl(0.07 + acak() * 0.012, 0.55, 0.5 + acak() * 0.14); }
-      kelompok[j].push(e); if (j === 'nasi') isi.push({ i, q: [0, 0, 0, 1], s: r * 1.02, c: hsl(0.045, 0.95, 0.2) });
-    }
-    // minyak dan saus: butir di puncak lebih mengilap, sela-selanya merah tua pekat
-    const saus = { warna: 'float t = s.y; diffuseColor.rgb *= mix(vec3(.90,.82,.72), vec3(1.1,1.14,1.2), t); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.88,.50,.16), step(.94, t) * .5);', kasar: 'roughnessFactor *= mix(.75, 1.2, fract(s.y * 7.3));', sela: [0.5, 0.74, 0.88], tembus: [0.42, 0.26, 0.12] };
-    const bahan = {
-      nasi: bahanMakanan({ ...saus, roughness: 0.46, specularIntensity: 0.4 }),
-      telur: bahanMakanan({ warna: 'diffuseColor.rgb = mix(diffuseColor.rgb * vec3(.86,.70,.55), diffuseColor.rgb * vec3(1.1,1.12,1.3), s.z);', roughness: 0.42, tembus: [0.4, 0.3, 0.16] }),
-      sawi: bahanMakanan({ warna: 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.34,.42,.13), s.z * .55);', roughness: 0.3, side: THREE.DoubleSide, sela: [0.6, 0.5, 0.6], tembus: [0.4, 0.5, 0.2] }),
-      kol: bahanMakanan({ warna: 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86,.72,.42), s.z * .4);', roughness: 0.32, side: THREE.DoubleSide, tembus: [0.5, 0.45, 0.3] }),
-      ayam: bahanMakanan({ warna: 'diffuseColor.rgb *= .78 + .4 * s.y;', roughness: 0.5 }),
-    };
-    for (const [j, daftar] of Object.entries(kelompok)) { const G = bentuk[j === 'nasi' ? (ringan ? 'gumpalR' : 'gumpal') : j]; G.forEach((geo, k) => buat(geo, bahan[j], daftar.filter((_, i) => i % G.length === k), j !== 'nasi', j === 'nasi' ? 0.88 : 9)); }
-    buat(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ roughness: 0.7, envMapIntensity: 0.4 }), isi, true); // pengisi sela dan pemberi bayangan
+    const n = ringan ? 850 : 1700, r = ringan ? 0.0074 : 0.0059, g = r / 0.0059, acak = Math.random, c = new THREE.Color();
+    this.f = new Butiran(n, r); this.masak = new Masakan(this.f, ringan ? 48 : 64); this.grup = new THREE.Group(); this.r = r; const bahan = bahanIsi();
+    const buat = (geo, mat, maks, bayang) => { const m = new THREE.InstancedMesh(geo, mat, maks); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.castShadow = bayang; m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(maks * 3), 3); m.instanceColor.setUsage(THREE.DynamicDrawUsage); this.grup.add(m); return { m, M: m.instanceMatrix.array, C: m.instanceColor.array, maks, k: 0 }; };
+    this.lapis = NAMA.map((j) => { const G = geoIsi(j, ringan), maks = j === 'nasi' ? Math.ceil(n / G.length) : Math.ceil(n * 0.32 / G.length) + 8; return G.map((geo) => buat(geo, bahan[j], maks, j !== 'nasi')); });
+    this.pengisi = buat(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ roughness: 0.7, envMapIntensity: 0.4 }), n, true); // pengisi sela dan pemberi bayangan
+    // sifat acak tiap butir, dipakai apa pun jenisnya nanti
+    this.d = new Float32Array(n * 4); this.a = new Float32Array(n); this.b = new Float32Array(n); this.or = new Float32Array(n * 3); this.g = g;
+    for (let i = 0; i < n; i++) { const q = [acak() - 0.5, acak() - 0.5, acak() - 0.5, acak() - 0.5], l = Math.hypot(...q); this.d.set(q.map((v) => v / l), i * 4); this.a[i] = acak(); const t = this.b[i] = acak(); c.setHSL(0.053 + this.a[i] * 0.013, 0.95 - t * 0.08, 0.36 + t * 0.09); c.toArray(this.or, i * 3); }
+  }
+
+  // warna dan ukuran butir ke-i -> this._c, this._s
+  rupa(i, y) {
+    const m = this.masak, a = this.a[i], b = this.b[i], s = m.saus[i], k = m.kecap[i], u = m.bumbu[i], t = m.matang[i], g = this.g; let R, G, B, z, serapan = 1;
+    if (y === 0) { const w = 0.9 + 0.14 * a, my = jepit(m.minyak[i]) * 0.5; R = 0.5 * w; G = (0.445 - 0.02 * my) * w; B = (0.345 - 0.11 * my) * w; z = g * (1.0 + a * b * 0.7); }
+    else if (y === 1) { const q = 0.5 + 0.5 * jepit(t * 1.4); R = 0.66 * q + 0.02; G = (0.375 + 0.06 * a) * q; B = (0.06 + 0.05 * b) * q; const c = jepit((t - 0.7) * 2.2) * b * 0.5; G *= 1 - 0.35 * c; B *= 1 - 0.6 * c; R *= 1 - 0.18 * c; z = g * (0.78 + a * 0.5); serapan = 0.42; }
+    else if (y === 2) { const l = jepit(t * 1.15); R = 0.035 - 0.012 * l + a * 0.03; G = 0.15 - 0.085 * l + a * 0.06; B = 0.012 - 0.008 * l + b * 0.008; z = g * (0.75 + b * 0.5) * (1.42 - 0.5 * l); serapan = 0.2; }
+    else if (y === 3) { const l = jepit(t); R = 0.44 + a * 0.1 - 0.03 * l; G = 0.47 + a * 0.06 - 0.13 * l; B = 0.24 + b * 0.08 - 0.14 * l; z = g * (0.75 + b * 0.4) * (1.4 - 0.4 * l); serapan = 0.5; }
+    else if (y === 4) { const l = jepit(t); R = 0.54 - 0.06 * l; G = 0.48 - 0.09 * l; B = 0.31 - 0.11 * l; z = g * (0.72 + b * 0.35) * (1.05 - 0.18 * l); serapan = 0.45; }
+    else { const q = 0.8 + 0.3 * b, l = jepit(t * 1.3); R = (0.5 - 0.08 * l) * q; G = (0.33 - 0.1 * l) * q; B = (0.18 - 0.09 * l) * q; z = g * (0.75 + a * 0.4); serapan = 0.55; }
+    let f = (1 - Math.exp(-u * 1.7)) * 0.55 * serapan; R += (0.56 - R) * f; G += (0.36 - G) * f; B += (0.11 - B) * f;
+    f = (1 - Math.exp(-s * 4.2)) * serapan; const p = s > 1.1 ? Math.min(0.35, (s - 1.1) * 0.35) : 0, o = this.or, j = i * 3; R += (o[j] * (1 - p * 0.5) - R) * f; G += (o[j + 1] * (1 - p) - G) * f; B += (o[j + 2] - B) * f;
+    f = (1 - Math.exp(-k * 1.35)) * 0.78 * (0.45 + 0.55 * serapan); R += (0.17 - R) * f; G += (0.05 - G) * f; B += (0.012 - B) * f;
+    const c = this._c ??= [0, 0, 0]; c[0] = R; c[1] = G; c[2] = B; const u2 = Math.min(1, m.umur[i] * 9); this._s = z * (0.6 + 0.4 * u2);
   }
 
   gambar() {
-    const { x, q, gelap } = this.f; this.hitung++;
-    for (const { m, d, id, c, sembunyi } of this.lapis) {
-      const M = m.instanceMatrix.array, C = m.instanceColor.array; let b = 0, w = 0, tampak = 0;
-      for (let k = 0; k < id.length; k++) {
-        const i = id[k], gl = gelap[i]; if (gl > sembunyi) continue;
-        const j = i * 3, h = i * 4, a = k * 5, X = q[h], Y = q[h + 1], Z = q[h + 2], W = q[h + 3], e = d[a], f = d[a + 1], g = d[a + 2], l = d[a + 3], s = d[a + 4];
-        const qx = W * e + X * l + Y * g - Z * f, qy = W * f - X * g + Y * l + Z * e, qz = W * g + X * f - Y * e + Z * l, qw = W * l - X * e - Y * f - Z * g;
-        const x2 = qx + qx, y2 = qy + qy, z2 = qz + qz, xx = qx * x2, xy = qx * y2, xz = qx * z2, yy = qy * y2, yz = qy * z2, zz = qz * z2, wx = qw * x2, wy = qw * y2, wz = qw * z2;
-        M[b] = (1 - yy - zz) * s; M[b + 1] = (xy + wz) * s; M[b + 2] = (xz - wy) * s; M[b + 4] = (xy - wz) * s; M[b + 5] = (1 - xx - zz) * s; M[b + 6] = (yz + wx) * s; M[b + 8] = (xz + wy) * s; M[b + 9] = (yz - wx) * s; M[b + 10] = (1 - xx - yy) * s;
-        M[b + 12] = x[j]; M[b + 13] = x[j + 1]; M[b + 14] = x[j + 2]; M[b + 15] = 1;
-        const t = 1 - 0.5 * gl, u = k * 3; C[w] = c[u] * t; C[w + 1] = c[u + 1] * t * (1 - 0.14 * gl); C[w + 2] = c[u + 2] * t;
-        b += 16; w += 3; tampak++;
-      }
-      m.count = tampak; m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true;
+    const { x, q, gelap, n } = this.f, { jenis } = this.masak, D = this.d, P = this.pengisi, rp = this.r * 1.02; for (const l of this.lapis) for (const e of l) e.k = 0; P.k = 0;
+    for (let i = 0; i < n; i++) {
+      const y = jenis[i], gl = gelap[i], j = i * 3, nasi = y === 0; this.rupa(i, y); const c = this._c;
+      if (nasi) { const b = P.k * 16, w = P.k++ * 3; const rk = rp * Math.min(1, 0.45 + gl * 1.6 + 0.35 * Math.min(1, this.masak.umur[i])); P.M[b] = P.M[b + 5] = P.M[b + 10] = rk; P.M[b + 12] = x[j]; P.M[b + 13] = x[j + 1]; P.M[b + 14] = x[j + 2]; P.M[b + 15] = 1; const t = 0.55 - 0.25 * gl; P.C[w] = c[0] * t; P.C[w + 1] = c[1] * t * 0.75; P.C[w + 2] = c[2] * t * 0.7; if (gl > 0.88) continue; }
+      const L = this.lapis[y], e_ = L[i % L.length]; if (e_.k >= e_.maks) continue; const b = e_.k * 16, w = e_.k++ * 3, { M, C } = e_, h = i * 4, s = this._s;
+      const X = q[h], Y = q[h + 1], Z = q[h + 2], W = q[h + 3], e = D[h], f = D[h + 1], g = D[h + 2], l = D[h + 3];
+      const qx = W * e + X * l + Y * g - Z * f, qy = W * f - X * g + Y * l + Z * e, qz = W * g + X * f - Y * e + Z * l, qw = W * l - X * e - Y * f - Z * g;
+      const x2 = qx + qx, y2 = qy + qy, z2 = qz + qz, xx = qx * x2, xy = qx * y2, xz = qx * z2, yy = qy * y2, yz = qy * z2, zz = qz * z2, wx = qw * x2, wy = qw * y2, wz = qw * z2;
+      M[b] = (1 - yy - zz) * s; M[b + 1] = (xy + wz) * s; M[b + 2] = (xz - wy) * s; M[b + 4] = (xy - wz) * s; M[b + 5] = (1 - xx - zz) * s; M[b + 6] = (yz + wx) * s; M[b + 8] = (xz + wy) * s; M[b + 9] = (yz - wx) * s; M[b + 10] = (1 - xx - yy) * s;
+      M[b + 12] = x[j]; M[b + 13] = x[j + 1]; M[b + 14] = x[j + 2]; M[b + 15] = 1;
+      const t = 1 - 0.5 * gl; C[w] = c[0] * t; C[w + 1] = c[1] * t * (1 - 0.14 * gl); C[w + 2] = c[2] * t;
     }
+    for (const l of [...this.lapis, [P]]) for (const e of l) { e.m.count = e.k; e.m.visible = e.k > 0; if (e.k) { e.m.instanceMatrix.needsUpdate = e.m.instanceColor.needsUpdate = true; } }
+  }
+
+  // Untuk uji: wajan langsung berisi nasi goreng jadi
+  siapSaji(W) {
+    const m = this.masak, k = this.f.kapasitas; m.kosongkan(); for (let i = 0; i < k; i++) { const a = Math.random() * 6.283, d = 0.14 * Math.sqrt(Math.random()), h = Math.random(), j = h < 0.075 ? 'telur' : h < 0.125 ? 'sawi' : h < 0.155 ? 'kol' : h < 0.19 ? 'ayam' : 'nasi'; m.tambah(j, [W[0] + Math.cos(a) * d, W[1] + 0.04 + Math.random() * 0.16, W[2] + Math.sin(a) * d], [0, 0, 0], { saus: 0.9 + Math.random() * 0.4, kecap: 0.12, bumbu: 0.3, matang: 0.8, panas: 0.6 }); }
   }
 }

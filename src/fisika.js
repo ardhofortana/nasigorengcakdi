@@ -23,7 +23,7 @@ const campur = (A, B, t) => {
 
 export class Butiran {
   constructor(n, r, acak = Math.random) {
-    this.n = n; this.r = r; this.acak = acak;
+    this.kapasitas = n; this.n = n; this.r = r; this.acak = acak; // n = butir yang sedang ada di permainan
     this.x = new Float32Array(n * 3); this.x0 = new Float32Array(n * 3); this.v = new Float32Array(n * 3);
     this.q = new Float32Array(n * 4); this.w = new Float32Array(n * 3); this.kena = new Uint8Array(n);
     this.gelap = new Float32Array(n); this._g = new Float32Array(n);
@@ -33,8 +33,18 @@ export class Butiran {
     this.kontakSutil = 0; this.sisa = 0;
   }
 
+  kosongkan() { this.n = 0; this.np = 0; this.kontakSutil = 0; }
+
+  // Satu butir baru masuk; hasilnya nomor butir, atau -1 bila wajan sudah penuh
+  tambah(px, py, pz, vx = 0, vy = 0, vz = 0) {
+    if (this.n >= this.kapasitas) return -1; const i = this.n++, j = i * 3, k = i * 4, { acak } = this;
+    this.x[j] = this.x0[j] = px; this.x[j + 1] = this.x0[j + 1] = py; this.x[j + 2] = this.x0[j + 2] = pz; this.v[j] = vx; this.v[j + 1] = vy; this.v[j + 2] = vz;
+    const q = [acak() - 0.5, acak() - 0.5, acak() - 0.5, acak() - 0.5], l = Math.hypot(...q); for (let m = 0; m < 4; m++) this.q[k + m] = q[m] / l;
+    this.w[j] = (acak() - 0.5) * 12; this.w[j + 1] = (acak() - 0.5) * 12; this.w[j + 2] = (acak() - 0.5) * 12; this.kena[i] = 0; this.gelap[i] = 0; this.jatuh[i] = 0; return i;
+  }
+
   isi(pusat) {
-    const { n, x, acak } = this;
+    this.n = this.kapasitas; const { n, x, acak } = this;
     for (let i = 0; i < n; i++) {
       const a = acak() * 6.283, d = 0.14 * Math.sqrt(acak());
       x[i * 3] = pusat[0] + Math.cos(a) * d; x[i * 3 + 1] = pusat[1] + 0.04 + acak() * 0.16; x[i * 3 + 2] = pusat[2] + Math.sin(a) * d;

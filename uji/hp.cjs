@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
   await p.goto('http://localhost:5199/#uji-ringan'); await p.waitForFunction(() => document.title === 'siap', null, { timeout: 60000 });
   const cek = (n, ok, d) => console.log(ok ? 'OK  ' : 'GAGAL', n, JSON.stringify(d ?? ''));
   const s = await c.newCDPSession(p), sentuh = (type, x, y) => s.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
-  const a = await p.evaluate(() => { game.maju(0.3); return [game.k.bidik.x, game.k.tekan]; });
+  const a = await p.evaluate(() => { game.isiSiap(); game.maju(0.3); return [game.k.bidik.x, game.k.tekan]; });
   await sentuh('touchStart', 600, 200); for (let i = 1; i <= 6; i++) await sentuh('touchMove', 600 - i * 10, 200 + i * 4);
   const d = await p.evaluate(() => { game.maju(0.5); return [game.k.bidik.x, game.k.tekan, game.nasi.f.kontakSutil]; }); cek('geser jari menggerakkan sutil dan menekan', d[0] < a[0] - 0.05 && d[1] && !a[1], { a, d });
   await p.evaluate(() => { document.body.classList.toggle('sentuh', game.k.sentuh); game.gambar(); }); await p.screenshot({ path: `${dir}/aduk.png` });

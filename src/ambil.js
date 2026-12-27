@@ -1,0 +1,136 @@
+// Dua tangan yang mengambil, membawa, menuang, lalu mengembalikan.
+// Kanan: meletakkan sutil dulu, lalu botol. Kiri: melepas gagang wajan, lalu bahan.
+//
+// Tahap tiap tangan: siap -> (letak) -> raih -> cekal -> bawa -> kembali -> pulang -> siap
+import * as THREE from 'three';
+import { WAJAN } from './fisika.js';
+import { putarSendok, putarBotol } from './benda.js';
+const V = THREE.Vector3, lunak = (t) => t * t * (3 - 2 * t), jepit = THREE.MathUtils.clamp, campur = THREE.MathUtils.lerp;
+
+class Tangan {
+  constructor(lengan, sisi) {
+    this.L = lengan; this.s = sisi === 'kiri' ? -1 : 1; this.sisi = sisi; this.tahap = 'siap'; this.t = 0; this.T = 1; this.item = null; this.antre = null; this.tuang = 0; this.muatan = 0;
+    for (const k of ['p', 'a', 'e', 'h', 'p0', 'a0', 'e0', 'h0', 'gp', 'ga', 'ge', 'gh']) this[k] = new V(); this.w = this.w0 = this.gw = 1.8; this.lengkung = 0; this.pose = 'dasar';
+  }
+  ke(tahap, T = 0.3, lengkung = 0) { this.tahap = tahap; this.t = 0; this.T = T; this.lengkung = lengkung; for (const k of ['p', 'a', 'e', 'h']) this[`${k}0`].copy(this[k]); this.w0 = this.w; }
+  // siku ditarik ke arah bahu, sedikit lebih tinggi dari meja
+  // `lebar` = siku melebar ke samping, supaya lengan tidak menutupi wajan
+  siku(bahu, lebar = 0) { const d = this.ge.subVectors(bahu, this.gp); d.x += this.s * lebar; d.y = d.y * 0.62 + 0.02; d.normalize().multiplyScalar(0.26).add(this.gp); }
+}
+
+export class Ambil {
+  constructor({ kanan, kiri, benda, masak, nasi, kucuran, suara, jumlah }) {
+    Object.assign(this, { benda, masak, nasi, kucuran, suara }); this.k = jumlah; this.H = { kanan: new Tangan(kanan, 'kanan'), kiri: new Tangan(kiri, 'kiri') }; this.letak = 0; this.pesan = () => {}; this.selesai = () => {}; this.q = new THREE.Quaternion(); this.u = new V(); this.M = new V(); this.v = new V(); this.c = new V(); this.condong = new V(); this.jatuh = null; this.mengucur = 0;
+  }
+  get aktif() { for (const h of [this.H.kanan, this.H.kiri]) if (h.tahap === 'letak' || h.tahap === 'raih' || h.tahap === 'cekal' || h.tahap === 'bawa') return h; return null; }
+  get kiriSiap() { return this.H.kiri.tahap === 'siap'; }
+
+  pilih(id) {
+    const it = this.benda.D[id]; if (!it) return; const h = this.H[it.sisi], l = this.H[it.sisi === 'kanan' ? 'kiri' : 'kanan'];
+    if (l.tahap === 'bawa') this.kembali(l); else if (l.tahap !== 'siap' && l.tahap !== 'pulang') l.antre = null, l.batal = l.tahap !== 'kembali' && l.tahap !== 'buang';
+    if (h.tahap === 'siap' || h.tahap === 'pulang') this.mulaiRaih(h, it); else if (h.item === it && h.tahap === 'bawa') this.kembali(h); else if (h.item !== it) { h.antre = it; if (h.tahap === 'bawa') this.kembali(h); else if (h.tahap === 'raih' || h.tahap === 'letak') { if (h.item.jenis === 'telur') h.item.taruh(); this.mulaiRaih(h, it); } }
+  }
+  mulaiRaih(h, it) {
+    h.item = it; h.batal = false; h.antre = null; h.urut = -1; h.pernah = false; h.diam = 0; h.tuang = 0; it.siapkan?.(); if (h.sisi === 'kanan' && this.letak < 0.5) { h.ke('letak', 0.2); return; }
+    h.ke('raih', 0.32 + 0.2 * h.p.distanceTo(it.rumah), 0.07);
+  }
+  kembali(h) { if (h.item?.jenis === 'telur' && h.urut >= 0) return; h.ke('kembali', 0.42, 0.06); h.tuang = 0; }
+  kosongkan() { for (const h of Object.values(this.H)) { h.antre = null; if (h.tahap === 'bawa') this.kembali(h); } this.benda.D.telur.penuhi(); this.jatuh = null; this.benda.D.telur.isi.visible = false; }
+
+  permukaan(x, z, W) { const { f } = this.nasi, X = W.p[0] + x, Z = W.p[2] + z, r2 = 0.013 ** 2; let y = W.p[1] + WAJAN.Rs - Math.sqrt(Math.max(0, WAJAN.Rs ** 2 - x * x - z * z)); for (let i = 0, j = 0; i < f.n; i++, j += 3) { const a = f.x[j] - X, b = f.x[j + 2] - Z; if (a * a + b * b < r2 && f.x[j + 1] + f.r > y && f.v[j + 1] > -0.4) y = f.x[j + 1] + f.r; } return Math.min(y, W.p[1] + 0.13); }
+
+  // letak yang dituju tangan pada tahapnya sekarang
+  tujuan(h, asal, k, W, bahu) {
+    const it = h.item, { gp, ga, gh } = h, s = h.s; gh.set(0.25 * s, 1, 0.3); h.gw = 1.8;
+    if (h.tahap === 'siap' || h.tahap === 'pulang' || h.tahap === 'letak') { gp.copy(asal.p); ga.copy(asal.a); h.ge.copy(asal.e); h.gPose = 'dasar'; return; }
+    if (h.tahap === 'buang') { gp.set(-0.62, 0.2, 0.6); ga.set(1, -0.1, -0.2).normalize(); h.gPose = 'telur'; h.siku(bahu); return; }
+    const bx = jepit(k.bidik.x, -0.17, 0.17), bz = jepit(k.bidik.y, -0.17, 0.17), X = W.p[0] + bx, Z = W.p[2] + bz, Yw = W.p[1], bawa = h.tahap === 'bawa', t = lunak(h.tuang); h.gPose = it.pose;
+    if (it.jenis === 'botol') {
+      gh.set(s, 0.35, 0.1); h.gw = 0.35;
+      if (bawa) { const o = campur(0.5, it.miring, t), n = it.mulut - it.pegang; ga.set(-Math.sin(o), Math.cos(o), -0.1).normalize(); gp.set(X + 0.012, Yw + campur(0.31, 0.225, t), Z).addScaledVector(ga, -n); }
+      else { ga.set(0, 1, 0); gp.copy(it.rumah); gp.y += it.pegang; }
+    } else if (it.jenis === 'sendok') {
+      if (bawa) { this.u.set(campur(-0.74, -0.52, t), campur(0.3, 0.82, t), campur(0.6, 0.24, t)).normalize(); gp.set(X - 0.012, Yw + campur(0.24, 0.165, t), Z + 0.01); }
+      else { this.u.copy(it.u); gp.copy(it.rumah); if (h.tahap === 'cekal') { const m = Math.sin(Math.min(1, h.t / h.T) * Math.PI); gp.y -= 0.022 * m; gp.x += 0.03 * m; } }
+      ga.copy(this.u).negate(); gp.addScaledVector(this.u, it.pegang);
+    } else { // jumput dan telur: telapak menghadap ke bawah
+      ga.set(1, -0.06, bawa ? 0.68 : -0.1).normalize(); h.gw = 1.2; if (bawa) gh.set(0, 0.9, -0.32); // punggung tangan sejajar lengan, isinya sedikit terlihat
+      if (bawa) {
+        gp.set(X - 0.015, Yw + campur(0.275, 0.215, t), Z + 0.005); if (it.jenis === 'jumput' && h.tuang > 0.6) h.gPose = 'buka';
+        if (it.jenis === 'telur' && h.urut >= 0) { const q = h.urut; if (q < 0.34) { const d = q < 0.2 ? 0 : 1 - Math.abs(q - 0.235) / 0.105; gp.set(W.p[0] - 0.262, Yw + 0.165 - 0.026 * jepit(d, 0, 1), W.p[2] + 0.055); } else gp.y = Yw + 0.2; if (q > 0.62) h.gPose = 'buka'; }
+      } else { gp.copy(it.rumah); gp.y += 0.012; if (h.tahap === 'raih' && h.t < h.T * 0.8) h.gPose = 'buka'; if (h.tahap === 'cekal') gp.y -= 0.014 * Math.sin(Math.min(1, h.t / h.T) * Math.PI); }
+    }
+    h.siku(bahu, !bawa ? 0.08 : it.jenis === 'jumput' || it.jenis === 'telur' ? 0.3 : 0.5);
+  }
+
+  maju(dt, { k, W, asal, bahu, waktu }) {
+    this.mengucur = 0; let ucur = false;
+    for (const h of [this.H.kanan, this.H.kiri]) {
+      const it = h.item, B = bahu[h.sisi]; h.t += dt; this.tujuan(h, asal[h.sisi], k, W, B);
+      const u = h.T > 0 ? lunak(jepit(h.t / h.T, 0, 1)) : 1; this.v.copy(h.p);
+      if (h.tahap === 'siap' || h.tahap === 'letak') { h.p.copy(h.gp); h.a.copy(h.ga); h.e.copy(h.ge); h.h.copy(h.gh); h.w = h.gw; }
+      else if (u < 1) { h.p.lerpVectors(h.p0, h.gp, u); h.p.y += h.lengkung * Math.sin(Math.PI * u); h.a.lerpVectors(h.a0, h.ga, u); if (h.a.lengthSq() < 0.05) h.a.y += 0.3; h.a.normalize(); h.e.lerpVectors(h.e0, h.ge, u); h.h.lerpVectors(h.h0, h.gh, u); h.w = campur(h.w0, h.gw, u); }
+      else { const c = 1 - Math.exp(-dt * (h.urut >= 0 && it?.jenis === 'telur' ? 24 : 17)); h.p.lerp(h.gp, c); h.a.lerp(h.ga, c).normalize(); h.e.lerp(h.ge, c); h.h.lerp(h.gh, c); h.w = h.gw; }
+      if (h.tahap !== 'siap' && h.tahap !== 'letak') { const j = h.p.distanceTo(this.v), m = 5 * dt; if (j > m) h.p.lerpVectors(this.v, h.p, m / j); } // secepat apa pun tujuannya berganti, tangan tidak meloncat
+      h.L.pose(h.gPose, 1 - Math.exp(-dt * (h.gPose === 'buka' ? 22 : 15)));
+      if (h.tahap === 'siap') h.L.atur(h.p, h.a, h.e, B); else h.L.atur(h.p, h.a, h.e, B, this.c.copy(h.h), h.w);
+      const sampai = h.t >= h.T;
+      switch (h.tahap) {
+        case 'letak': if (sampai) h.ke('raih', 0.32 + 0.2 * h.p.distanceTo(it.rumah), 0.07); break;
+        case 'raih': if (h.batal) { h.batal = false; if (it.jenis === 'telur') { it.taruh(); } h.ke('pulang', 0.34, 0.04); break; } if (sampai) { h.ke('cekal', it.jenis === 'sendok' ? 0.3 : it.jenis === 'botol' ? 0.07 : 0.15); h.muatan = 0; if (it.jenis === 'telur') { it.angkat(); this.suara.main('ambil_telur'); } else if (it.jenis === 'jumput') this.suara.main('jumput'); else if (it.jenis === 'botol') this.suara.main(it.id === 'minyak' ? 'ambil_plastik' : 'ambil_botol'); else this.suara.main('sendok'); } break;
+        case 'cekal': if (it.jenis !== 'botol') { h.muatan = it.jenis === 'telur' ? 1 : Math.min(1, h.t / h.T); it.obj.visible = true; } if (sampai) { h.muatan = 1; if (h.batal) { h.batal = false; this.kembali(h); } else h.ke('bawa', 0.44, 0.07); } break;
+        case 'bawa': ucur = this.menuang(h, it, dt, k, W, waktu) || ucur; break;
+        case 'kembali': if (sampai) { this.taruh(h, it); const a = h.antre; h.item = null; if (a) this.mulaiRaih(h, a); else h.ke('pulang', 0.36, 0.04); } break;
+        case 'buang': if (sampai) { it.obj.visible = false; const a = h.antre; h.item = null; h.urut = -1; if (a) this.mulaiRaih(h, a); else h.ke('pulang', 0.32, 0.03); } break;
+        case 'pulang': if (sampai) { h.ke('siap', 0); if (h.sisi === 'kanan') this.suara.main('sutil_angkat'); } break;
+      }
+      if (h.item && ['cekal', 'bawa', 'kembali', 'buang'].includes(h.tahap)) this.tempel(h, h.item);
+    }
+    if (!ucur) this.kucuran.maju(dt, false, null, null, this._dasar ?? 0, waktu);
+    const kn = this.H.kanan.tahap, lt = kn === 'siap' ? 0 : 1; this.letak += jepit(lt - this.letak, -dt * 6, dt * 7);
+    // telur jatuh
+    if (this.jatuh) { const j = this.jatuh; j.v += 9.8 * dt; j.p.y -= j.v * dt; const I = this.benda.D.telur.isi, d = this.permukaan(j.p.x - W.p[0], j.p.z - W.p[2], W); I.position.copy(j.p); I.scale.set(1 - Math.min(0.2, j.v * 0.1), 1 + Math.min(0.5, j.v * 0.25), 1 - Math.min(0.2, j.v * 0.1)); if (j.p.y < d + 0.012) { I.visible = false; this.jatuh = null; this.masak.telur(j.p.x - W.p[0], j.p.z - W.p[2]); this.suara.main('telur_jatuh', { kuat: this.masak.suhu }); this.selesai('telur'); } }
+    // badan condong ke arah benda yang diraih
+    let cx = 0, cz = 0; for (const h of Object.values(this.H)) if (h.item && ['raih', 'cekal', 'kembali'].includes(h.tahap)) { cx = h.item.rumah.x * 0.2; cz = -0.06 - 0.12 * jepit(0.1 - h.item.rumah.z, 0, 0.5); } this.condong.lerp(this.c.set(cx, 0, cz), 1 - Math.exp(-dt * 5));
+  }
+
+  tempel(h, it) {
+    const o = it.obj; if (it.jenis === 'botol') { putarBotol(o.quaternion, h.a); o.position.copy(h.p).addScaledVector(h.a, -it.pegang); }
+    else if (it.jenis === 'sendok') { this.u.copy(h.a).negate(); putarSendok(o.quaternion, this.u); o.position.copy(h.p).addScaledVector(this.u, -it.pegang); o.userData.muatan(h.muatan); }
+    else if (it.jenis === 'telur') { o.position.copy(h.p).addScaledVector(h.a, 0.03); o.position.y -= 0.01 + 0.01 * (h.urut > 0.62 ? 1 : 0); // di sela ibu jari dan telunjuk, supaya terlihat pemain
+      putarBotol(o.quaternion, h.a); o.userData.buka(jepit((h.urut - 0.6) * 9, 0, 1)); }
+    else { o.position.copy(h.p).addScaledVector(h.a, 0.024); o.position.y -= 0.014; o.userData.muatan(h.muatan); }
+  }
+  taruh(h, it) {
+    const o = it.obj; if (it.jenis === 'botol') { o.position.copy(it.rumah); o.quaternion.identity(); this.suara.main(it.id === 'minyak' ? 'taruh_plastik' : 'taruh_botol'); }
+    else if (it.jenis === 'sendok') { o.position.copy(it.rumah); putarSendok(o.quaternion, it.u); o.userData.muatan(0); } else if (it.jenis === 'telur') it.taruh(); else { o.userData.muatan(0); o.visible = false; }
+  }
+
+  // Menuang selama ditahan; hasilnya true bila kucuran sudah diurus di sini
+  menuang(h, it, dt, k, W, waktu) {
+    const tiba = h.t > h.T * 0.8, ingin = tiba && k.tekan && k.diWajan && h.muatan > 0; let ucur = false;
+    if (it.jenis === 'telur') { this.pecah(h, it, dt, ingin, W); return false; }
+    h.tuang += jepit((ingin ? 1 : 0) - h.tuang, -dt * 5.5, dt * (it.jenis === 'jumput' ? 9 : 5)); const { masak } = this;
+    if (it.jenis === 'botol' || it.id === 'bumbu') {
+      const buka = ingin && h.tuang > 0.7, M = this.M; if (it.jenis === 'botol') M.copy(h.p).addScaledVector(h.a, it.mulut - it.pegang + 0.002); else { this.u.copy(h.a); M.copy(h.p).addScaledVector(this.u, it.pegang + 0.02); }
+      this.v.copy(h.a).multiplyScalar(it.jenis === 'botol' ? 0.24 : 0.05); const x = M.x + this.v.x * 0.16 - W.p[0], z = M.z + this.v.z * 0.16 - W.p[2]; this._dasar = this.permukaan(x, z, W); if (buka) this.kucuran.atur(it.kucur);
+      const kena = this.kucuran.maju(dt, buka, M, this.v, this._dasar, waktu); ucur = true;
+      if (buka) { h.pernah = true; this.mengucur = 1; if (it.id === 'bumbu') h.muatan = Math.max(0, h.muatan - dt / it.waktu); }
+      if (kena && (buka || this.kucuran.nyala)) { const K = this.kucuran.kena, kx = K.x - W.p[0], kz = K.z - W.p[2]; if (Math.hypot(kx, kz) < 0.19) { if (it.id === 'bumbu') { masak.sebar('bumbu', kx, kz, 15000 * dt / it.waktu, 0.02); masak.basah = Math.min(1.5, masak.basah + dt * 0.6); } else masak.tuang(it.cair, kx, kz, it.laju * it.kuat * dt, W, 0.012); this.selesai(it.id); if (!this._siram && it.cair !== 'minyak') { this.suara.main('siram', { kuat: masak.suhu }); } this._siram = true; } }
+      if (!this.kucuran.nyala) this._siram = false;
+    } else if (ingin && h.tuang > (it.jenis === 'jumput' ? 0.55 : 0.6)) { // butir padat berjatuhan
+      const n0 = Math.round(it.butir * this.k); if (!h.pernah) this.suara.main(it.id === 'nasi' ? 'nasi' : 'sayur', { kuat: masak.suhu }); h.pernah = true; h.sisa = (h.sisa ?? 0) + n0 * dt / it.waktu;
+      while (h.sisa >= 1 && h.muatan > 0) {
+        h.sisa--; const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * (it.id === 'nasi' ? 0.036 : 0.034), c = this.c; if (it.id === 'nasi') c.copy(h.p).addScaledVector(h.a, it.pegang + 0.03); else { c.copy(h.p); c.y -= 0.02; }
+        const i = masak.tambah(it.id, [c.x + Math.cos(a) * r, c.y + (Math.random() - 0.5) * 0.02, c.z + Math.sin(a) * r], [h.a.x * 0.12 + (Math.random() - 0.5) * 0.2, -0.35, h.a.z * 0.12 + (Math.random() - 0.5) * 0.2]);
+        if (i < 0) { this.pesan('Wajan sudah penuh'); this.kembali(h); return ucur; } h.muatan = Math.max(0, h.muatan - 1 / n0); this.selesai(it.id);
+      }
+    }
+    h.diam = h.pernah && !ingin ? h.diam + dt : 0; if (h.diam > (h.muatan <= 0 ? 0.12 : 0.85)) this.kembali(h); return ucur;
+  }
+  pecah(h, it, dt, ingin, W) {
+    if (h.urut < 0) { if (ingin && h.t >= h.T) h.urut = 0; return; } const q0 = h.urut; h.urut += dt; const lewat = (t) => q0 < t && h.urut >= t;
+    if (lewat(0.23)) this.suara.main('telur_ketuk'); if (lewat(0.6)) { this.suara.main('telur_buka'); it.isi.visible = true; this.jatuh = { p: h.p.clone().addScaledVector(h.a, 0.03), v: 0.1 }; this.jatuh.p.y -= 0.025; it.isi.position.copy(this.jatuh.p); }
+    if (h.urut > 0.95) h.ke('buang', 0.34, 0.03);
+  }
+}

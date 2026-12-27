@@ -78,7 +78,7 @@ export const bajaWajan = () => sekali('bw', () => permukaan(new THREE.MeshStanda
   kasar: `float rr=length(p.xz)/.3;roughnessFactor=clamp(.25+.26*fb(p*20.)+.08*rr,.16,.9);`,
   tonjol: `nz(p*26.)*.0022+nz(p*60.)*.0005`, kuat: 0.7,
 }));
-export const bajaSutil = () => sekali('bs', () => permukaan(new THREE.MeshStandardMaterial({ color: 0xa8a49c, metalness: 0.62, roughness: 0.5, side: THREE.DoubleSide }), {
+export const bajaSutil = () => sekali('bs', () => permukaan(new THREE.MeshStandardMaterial({ color: 0x4b463e, metalness: 0.6, roughness: 0.6, side: THREE.DoubleSide }), {
   warna: `diffuseColor.rgb*=.8+.35*fb(p*40.);`, kasar: `roughnessFactor=.36+.3*fb(p*vec3(200.,60.,24.));`, tonjol: `nz(p*90.)*.0002`,
 }));
 export const aluminium = () => sekali('al', () => permukaan(new THREE.MeshStandardMaterial({ color: 0x9d9d9a, metalness: 1, roughness: 0.36, side: THREE.DoubleSide }), {

@@ -17,7 +17,7 @@ export async function muatMakanan() {
 // `warna` = potongan GLSL yang mengubah diffuseColor.rgb; `s` = sifat titik.
 // Cahaya dibuat sedikit tembus supaya makanan terlihat lembap dan lunak, bukan plastik.
 export function bahanMakanan({ warna = '', kasar = '', sela = [0.5, 0.75, 0.9], tembus = [0.3, 0.2, 0.1], ...o } = {}) {
-  const v = (a) => `vec3(${a.map((x) => x.toFixed(3)).join(',')})`, m = new THREE.MeshPhysicalMaterial({ roughness: 0.45, specularIntensity: 0.6, envMapIntensity: 0.7, ...o });
+  const v = (a) => (typeof a === 'string' ? a : `vec3(${a.map((x) => x.toFixed(3)).join(',')})`), m = new THREE.MeshPhysicalMaterial({ roughness: 0.45, specularIntensity: 0.6, envMapIntensity: 0.7, ...o });
   m.onBeforeCompile = (h) => {
     h.vertexShader = h.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 sifat; varying vec3 vSifat;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSifat = sifat;');
     h.fragmentShader = h.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSifat;')

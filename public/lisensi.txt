@@ -29,3 +29,6 @@ dilepas dengan lisensi CC0 1.0 (domain publik). Dipose, dihaluskan, dan kulitnya
 
 == Tekstur dan cahaya malam ==
 Poly Haven (polyhaven.com), lisensi CC0. Sebagian warnanya diubah.
+
+== Suara ==
+Dibuat untuk game ini dengan ElevenLabs Sound Effects, lalu dipotong dan diolah.
