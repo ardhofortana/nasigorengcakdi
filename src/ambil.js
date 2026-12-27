@@ -52,7 +52,7 @@ export class Ambil {
   }
   // tangan yang sudah kosong tidak perlu balik ke wadah sayur, langsung ke sutil atau bahan berikutnya
   kembali(h, paksa = false) { if (!paksa && (h.item?.jenis === 'telur' ? h.urut >= 0 : h.picu && h.item?.jenis !== 'botol' && h.muatan > 0)) return; h.picu = false; if (h.item?.jenis === 'jumput' && h.muatan <= 0) { h.tuang = 0; this.taruh(h, h.item); this.lanjut(h, 0.36, 0.04); return; } h.ke('kembali', 0.42, 0.06); h.tuang = 0; }
-  kosongkan() { for (const h of Object.values(this.H)) { h.antre = null; if (h.tahap === 'bawa') this.kembali(h); } this.benda.D.telur.penuhi(); this.jatuh = this.gumpal = null; this.benda.D.telur.isi.visible = this.benda.D.bumbu.gumpal.visible = false; }
+  kosongkan() { for (const h of Object.values(this.H)) { h.antre = null; if (h.tahap === 'bawa') this.kembali(h); else if (['letak', 'raih', 'cekal'].includes(h.tahap)) h.batal = true; } this.benda.D.telur.penuhi(); this.jatuh = this.gumpal = null; this.benda.D.telur.isi.visible = this.benda.D.bumbu.gumpal.visible = false; }
 
   permukaan(x, z, W) { const { f } = this.nasi, X = W.p[0] + x, Z = W.p[2] + z, r2 = 0.013 ** 2; let y = W.p[1] + WAJAN.Rs - Math.sqrt(Math.max(0, WAJAN.Rs ** 2 - x * x - z * z)); for (let i = 0, j = 0; i < f.n; i++, j += 3) { const a = f.x[j] - X, b = f.x[j + 2] - Z; if (a * a + b * b < r2 && f.x[j + 1] + f.r > y && f.v[j + 1] > -0.4) y = f.x[j + 1] + f.r; } return Math.min(y, W.p[1] + WAJAN.D + 0.02); }
 
@@ -106,7 +106,7 @@ export class Ambil {
       const sampai = h.t >= h.T;
       switch (h.tahap) {
         case 'letak': if (sampai) h.ke('raih', 0.36 + 0.22 * h.p.distanceTo(it.rumah), 0.07); break;
-        case 'raih': if (h.batal) { h.batal = false; if (it.jenis === 'telur') { it.taruh(); } h.ke('pulang', 0.34, 0.04); break; } if (sampai) { h.ke('cekal', it.jenis === 'sendok' ? 0.3 : it.jenis === 'botol' ? 0.07 : 0.15); h.muatan = 0; if (it.jenis === 'telur') { it.angkat(); this.suara.main('ambil_telur'); } else if (it.jenis === 'jumput') this.suara.main('jumput'); else if (it.jenis === 'botol') this.suara.main(it.id === 'minyak' ? 'ambil_plastik' : 'ambil_botol'); else this.suara.main('sendok'); } break;
+        case 'raih': if (h.batal) { h.batal = false; if (it.jenis === 'telur') it.taruh(); this.lanjut(h, 0.34, 0.04); break; } if (sampai) { h.ke('cekal', it.jenis === 'sendok' ? 0.3 : it.jenis === 'botol' ? 0.07 : 0.15); h.muatan = 0; if (it.jenis === 'telur') { it.angkat(); this.suara.main('ambil_telur'); } else if (it.jenis === 'jumput') this.suara.main('jumput'); else if (it.jenis === 'botol') this.suara.main(it.id === 'minyak' ? 'ambil_plastik' : 'ambil_botol'); else this.suara.main('sendok'); } break;
         case 'cekal': if (it.jenis !== 'botol') { h.muatan = it.jenis === 'telur' ? 1 : Math.min(1, h.t / h.T); it.obj.visible = true; } if (sampai) { h.muatan = 1; if (h.batal) { h.batal = false; this.kembali(h); } else h.ke('bawa', 0.44, 0.07); } break;
         case 'bawa': ucur = this.menuang(h, it, dt, k, W, waktu) || ucur; break;
         case 'kembali': if (sampai) { this.taruh(h, it); this.lanjut(h, 0.36, 0.04); } break;

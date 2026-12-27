@@ -1,4 +1,4 @@
-# Potong, ratakan, dan sambung suara mentah dari ElevenLabs (daftar.tsv) -> public/assets/suara/*.mp3
+# Potong, ratakan, dan sambung suara mentah dari ElevenLabs (daftar.tsv) -> public/assets/suara/*.mp3. Suara logam wajan: wajan.py
 # Pakai: python3 olah.py <folder mentah>
 import sys,os,subprocess,numpy as np
 M=sys.argv[1];K=os.path.dirname(os.path.abspath(__file__))+'/../../public/assets/suara/';SR=44100
@@ -38,12 +38,8 @@ r=baca('kompor');print('nada kompor',nada(r))
 putaran('desis',saring(baca('desis'),lo=180),-22);putaran('desis_basah',saring(baca('desis_basah'),lo=140),-20)
 q,k=nada(r);putaran('kompor',saring(r,lo=35,hi=9000,takik=[(q,q*.12,-9)] if k>2 else []),-21)
 putaran('jalan',saring(baca('jalan'),lo=60),-30,silang=1.5);putaran('letup',saring(baca('sayur'),lo=250),-34,mono=True)
-g=baca('gesek');putaran('gesek',saring(g[int(2.25*SR):int(4.4*SR)],lo=200),-20,silang=.35,mono=True)
 a=baca('aduk');putaran('kerisik',saring(a[int(.6*SR):int(5.2*SR)],lo=150),-22,mono=True)
 putaran('kucur',baca('kucur'),-24,silang=.2,mono=True)
-p=baca('pukul');t=awal(p);print('pukulan',np.round(t,2))
-for i,x in enumerate(t[:5]):potong(f'pukul{i+1}',p,max(0,x-.004),x+.42,-3,keluar=.2)
-potong('dentang',baca('sutil'),0,2.2,-3,keluar=1.2)
 b=baca('botol');t=awal(b,.8);print('botol',np.round(t,2));potong('botol_ambil',b,0,1.1,-4,keluar=.4);x=t[-1];potong('botol_taruh',b,x-.02,x+.8,-4,keluar=.4)
 e=baca('telur');t=awal(e,.25);print('telur',np.round(t,2));potong('telur_ketuk',e,t[0]-.03,t[0]+.28,-4,keluar=.1);potong('telur_buka',e,t[1]-.02,t[1]+1.2,-4,keluar=.6)
 potong('siram',saring(baca('siram'),lo=90),0,2.9,-5,masuk=.03,keluar=1.4,mono=False);potong('nasi',baca('nasi'),.75,2.6,-6,masuk=.12,keluar=.9)

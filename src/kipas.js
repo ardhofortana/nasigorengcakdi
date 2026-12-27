@@ -43,8 +43,9 @@ export class Kipas {
     const n = this.daftar.length, { x, y, r0, r1, step, huruf } = this, e = lunak(this.e), A = (i) => -58 + (this.derajat(i) + 58) * e, st = step * e; // mengembang dari arah tombolnya, di kanan bawah
     this.isi.style.opacity = Math.min(1, this.e * 1.6); this.alas.setAttribute('d', this.sektor(A(0) + st / 2, A(n - 1) - st / 2, r0 - 20, r1)); let g = '';
     for (let i = 1; i < n; i++) { const a = (A(i) + st / 2) * RAD; g += `M${(x - (r0 - 12) * Math.cos(a)).toFixed(1)} ${(y - (r0 - 12) * Math.sin(a)).toFixed(1)}L${(x - (r1 - 8) * Math.cos(a)).toFixed(1)} ${(y - (r1 - 8) * Math.sin(a)).toFixed(1)}`; } this.garis.setAttribute('d', g);
-    this.nyala.setAttribute('d', this.sorot < 0 ? '' : this.sektor(A(this.sorot) + st / 2 + 0.6, A(this.sorot) - st / 2 - 0.6, r0 - 20, r1 + 16));
-    this.teks.forEach((t, i) => { const d = this.daftar[i], isi = d.id === this.pegang ? 'Taruh lagi' : d.nama; if (t.textContent !== isi) t.textContent = isi; t.setAttribute('transform', `rotate(${A(i).toFixed(2)} ${x.toFixed(1)} ${y.toFixed(1)}) translate(${(x - r0).toFixed(1)} ${y.toFixed(1)})`); t.setAttribute('font-size', (i === this.sorot ? huruf * 1.12 : huruf).toFixed(1)); t.setAttribute('class', i === this.sorot ? 'kena' : d.id === this.saran ? 'saran' : this.boleh(i) ? '' : 'redup'); });
+    const pilih = this.sorot >= 0 || !this.hanya ? this.sorot : this.daftar.findIndex((d) => d.id === this.saran); // selama belajar, pilihan yang benar menyala penuh
+    this.nyala.setAttribute('d', pilih < 0 ? '' : this.sektor(A(pilih) + st / 2 + 0.6, A(pilih) - st / 2 - 0.6, r0 - 20, r1 + 16));
+    this.teks.forEach((t, i) => { const d = this.daftar[i], isi = d.id === this.pegang ? 'Taruh lagi' : d.nama; if (t.textContent !== isi) t.textContent = isi; t.setAttribute('transform', `rotate(${A(i).toFixed(2)} ${x.toFixed(1)} ${y.toFixed(1)}) translate(${(x - r0).toFixed(1)} ${y.toFixed(1)})`); t.setAttribute('font-size', (i === pilih ? huruf * 1.12 : huruf).toFixed(1)); t.setAttribute('class', i === pilih ? 'kena' : d.id === this.saran ? 'saran' : this.boleh(i) ? '' : 'redup'); });
   }
   boleh(i) { return !this.hanya || this.hanya.includes(this.daftar[i].id); }
   pilihan(i) { if (i >= 0 && !this.boleh(i)) i = -1; if (i === this.sorot) return; this.sorot = i; this.svg.style.cursor = i < 0 ? '' : 'pointer'; this.gambar(); }
@@ -54,7 +55,7 @@ export class Kipas {
     const maju = () => { if (no !== this.no) return; const u = Math.min(1, (performance.now() - t0) / ms); this.e = dari + (tuju - dari) * u; this.gambar(); if (u < 1) requestAnimationFrame(maju); else if (!tuju) this.svg.classList.remove('buka'); }; maju();
   }
   buka(id = this.pegang ?? this.saran) {
-    if (this.terbuka || this.beku) return; this.terbuka = true; this.sorot = -1; this.ukur(); const i = this.daftar.findIndex((d) => d.id === id); if (this.putar) this.geser = this.batas(i < 0 ? 0 : -((this.daftar.length - 1) / 2 - i) * this.step);
+    if (this.terbuka) return; this.terbuka = true; this.sorot = -1; this.ukur(); const i = this.daftar.findIndex((d) => d.id === id); if (this.putar) this.geser = this.batas(i < 0 ? 0 : -((this.daftar.length - 1) / 2 - i) * this.step);
     this.svg.classList.add('buka'); document.body.classList.add('memilih'); this.tombol.setAttribute('aria-expanded', 'true'); this.padaBuka(); this.gerak(1, 230);
   }
   tutup() { if (!this.terbuka) return; this.terbuka = false; document.body.classList.remove('memilih'); this.tombol.setAttribute('aria-expanded', 'false'); this.gerak(0, 140); }

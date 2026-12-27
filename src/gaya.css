@@ -1,21 +1,20 @@
-:root{color-scheme:dark}
+:root{color-scheme:dark;--ikon:88px;--tepi:max(20px,env(safe-area-inset-bottom))}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#07060a;color:#fff8ea;font:600 18px/1.2 'Barlow Condensed','Arial Narrow',sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
 #layar{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
 .papan{background:rgba(18,13,8,.78);border-radius:9px;padding:5px 6px 5px 14px;display:flex;align-items:center;gap:4px}
-#bawah{position:fixed;left:0;right:0;bottom:18px;display:flex;flex-direction:column-reverse;align-items:center;gap:8px;pointer-events:none}
-.api{pointer-events:auto;color:#e3d5bb}.api span{margin-right:6px}
-button{font:inherit;color:#fff8ea;border:0;background:none;cursor:pointer;touch-action:manipulation}
+#bawah{pointer-events:none}
+button{font:inherit;color:#fff8ea;border:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
-.api button{min-height:36px;padding:0 14px;border-radius:6px}.api button[aria-pressed=true]{background:#e8541e;color:#1b0a02;font-weight:700}
 .petunjuk{position:fixed;right:24px;bottom:126px;transition:opacity .15s;padding:11px 16px;gap:10px;flex-direction:column;align-items:flex-start}.petunjuk span{white-space:nowrap}
 kbd{font:inherit;border:2px solid #fff8ea;border-radius:6px;padding:0 8px;margin-right:5px}
 [data-petunjuk].sudah{display:none}.petunjuk:not(:has(span:not(.sudah))){display:none}
 .jempol{display:none;padding:8px 14px}
-/* dua ikon garis tipis yang sejajar: Lempar di kiri, bahan di kanan */
-.ikon{position:fixed;bottom:max(20px,env(safe-area-inset-bottom));width:88px;height:88px;padding:0;border-radius:50%;color:rgba(255,248,234,.88);background:rgba(18,13,8,.3);transition:color .15s,background .15s}
+/* ikon garis tipis, semuanya sejajar dan sama besar: Lempar di kiri, tiga besar api di tengah, bahan di kanan */
+.ikon{position:fixed;bottom:var(--tepi);width:var(--ikon);height:var(--ikon);padding:0;border-radius:50%;color:rgba(255,248,234,.88);background:rgba(18,13,8,.3);transition:color .15s,background .15s}
 .ikon svg{display:block;width:100%;height:100%}.ikon:hover{color:#fff}.ikon:active{color:#ffd23f}.ikon[aria-expanded=true]{color:#fff;background:rgba(18,13,8,.66)}
 #lempar{left:max(24px,env(safe-area-inset-left))}#bahan{right:max(24px,env(safe-area-inset-right))}
+.api{position:fixed;left:50%;bottom:var(--tepi);transform:translateX(-50%);display:flex;gap:12px;transition:opacity .15s}.api .ikon{position:static;flex:none;color:rgba(255,248,234,.66)}.api .ikon:hover{color:#fff}.api .ikon[aria-pressed=true]{color:#ff9f43;background:rgba(18,13,8,.62)}
 .ajak::after{content:'';position:absolute;inset:0;border-radius:50%;border:2px solid #fff8ea;animation:ajak 2.4s ease-out infinite;pointer-events:none}@keyframes ajak{0%{transform:scale(1);opacity:.7}60%,100%{transform:scale(1.32);opacity:0}}
 #kipas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;visibility:hidden;touch-action:none}#kipas.buka{visibility:visible}#kipas.putar g{mask:url(#tepi)}
 #kipas .alas{fill:rgba(20,14,9,.86)}.memilih #kipas .alas,.memilih #kipas .nyala{pointer-events:auto}#kipas .garis{stroke:rgba(255,236,200,.16);stroke-width:1.5;fill:none}#kipas .nyala{fill:#ffd23f}
@@ -25,8 +24,8 @@ kbd{font:inherit;border:2px solid #fff8ea;border-radius:6px;padding:0 8px;margin
 #tanda{position:fixed;inset:0;pointer-events:none;overflow:hidden}#tanda span{position:absolute;left:0;top:0;padding:4px 9px;border-radius:6px;background:rgba(18,13,8,.82);font-size:16px;white-space:nowrap;opacity:0;transition:opacity .18s}#tanda .tampil{opacity:1}
 #tanda .saran{background:#ffd23f;color:#1b1308;font-weight:700}#tanda .saran::after{content:'';position:absolute;left:50%;top:100%;margin-left:-6px;border:6px solid transparent;border-top-color:#ffd23f}
 #tanda .cara{font-size:18px}#pesan{position:fixed;left:50%;top:22%;transform:translateX(-50%);padding:9px 16px;border-radius:8px;background:rgba(18,13,8,.86);opacity:0;transition:opacity .2s;pointer-events:none}#pesan.tampil{opacity:1}
-.sentuh .petunjuk{display:none}.sentuh #tanda span{font-size:13px;padding:2px 6px}.sentuh #tanda .cara{font-size:16px}.sentuh #kanan{flex-direction:row;top:10px;right:auto;left:50%;transform:translateX(-46%)}body.sentuh .jempol{position:fixed;top:auto;right:auto;bottom:14px;left:50%;transform:translateX(-50%);white-space:nowrap}
-.sentuh #kanan button{min-height:40px}.sentuh .jempol:not(.sudah){display:flex}.sentuh .api button{min-height:44px;padding:0 16px}.sentuh #bawah{inset:10px auto auto max(14px,env(safe-area-inset-left));flex-direction:column;align-items:flex-start}
+.sentuh .petunjuk{display:none}.sentuh #tanda span{font-size:13px;padding:2px 6px}.sentuh #tanda .cara{font-size:16px}.sentuh #kanan{flex-direction:row;top:10px;right:auto;left:max(14px,env(safe-area-inset-left))}body.sentuh .jempol{position:fixed;top:60px;left:max(14px,env(safe-area-inset-left));font-size:16px;white-space:nowrap}
+.sentuh #kanan button{min-height:40px}.sentuh .jempol:not(.sudah){display:flex}
 #putar,#muat{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#0b0806;font-size:26px}
 #putar{display:none}#putar p,#muat p{margin:0;padding:0 24px;text-align:center}
 .bar{width:220px;height:8px;border-radius:4px;background:#3a2c1c;overflow:hidden}#isi{height:100%;width:0;background:#ffd23f;transition:width .25s}
@@ -35,19 +34,18 @@ kbd{font:inherit;border:2px solid #fff8ea;border-radius:6px;padding:0 8px;margin
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .memilih .petunjuk,.memilih .jempol,.membawa .petunjuk,.membawa .jempol{opacity:0}
 /* di HP wajan bisa berada di bawah ikon lempar saat kepala menoleh; selagi memegang bahan, sentuhannya diteruskan ke wajan */
-.membawa #lempar{pointer-events:none;opacity:.4}
-/* belajar memasak: kotak sorot dan kartu penjelasan */
-#belajar{position:fixed;inset:0;pointer-events:none;display:none}#belajar.tampil{display:block}#belajar .gelap{position:absolute;inset:0;width:100%;height:100%}#belajar .gelap path{fill:rgba(8,5,2,.5)}
-#belajar .kotak{position:absolute;left:0;top:0;border:4px solid #ffd23f;box-shadow:0 0 0 3px rgba(20,12,4,.55),0 0 26px 4px rgba(255,210,63,.55)}#belajar .kotak::after{content:'';position:absolute;inset:-4px;border-radius:inherit;border:4px solid #ffd23f;animation:denyut 1.5s ease-out infinite}@keyframes denyut{0%{transform:scale(1);opacity:.9}70%,100%{transform:scale(1.06);opacity:0}}
-#belajar .muncul{animation:muncul .28s ease-out}@keyframes muncul{from{opacity:0;scale:1.18}}
-#belajar .ajaran{position:absolute;left:0;top:0;width:340px;padding:16px 20px 14px;border-radius:14px;background:#ffd23f;color:#1b1308;box-shadow:0 14px 40px rgba(0,0,0,.5);transition:transform .22s ease-out,background .2s}
-#belajar small{display:block;font-size:17px;opacity:.72}#belajar b{display:block;font-size:36px;line-height:1.02;font-weight:700;margin:2px 0 6px;text-wrap:balance}#belajar p{margin:0;font-size:20px;line-height:1.22}#belajar .lakukan{margin-top:10px;padding:8px 12px;border-radius:8px;background:#1b1308;color:#ffd23f;font-size:21px;font-weight:700}#belajar .lakukan:empty{display:none}
-#belajar .maju{height:7px;margin-top:12px;border-radius:4px;background:rgba(27,19,8,.2);overflow:hidden}#belajar .maju i{display:block;height:100%;width:0;background:#1b1308;transition:width .15s}
-#belajar .pilihan{display:flex;gap:10px;margin-top:10px;justify-content:flex-end}#belajar button{pointer-events:auto;min-height:40px;padding:0 14px;border-radius:8px;color:#1b1308;font-size:18px}#belajar .tidak{text-decoration:underline;text-underline-offset:3px}#belajar .ya{display:none;min-height:52px;padding:0 26px;background:#1b1308;color:#ffd23f;font-size:23px;font-weight:700}#belajar button:focus-visible{outline-color:#1b1308}
+.membawa #lempar,.membawa:not(.belajar) .api{pointer-events:none;opacity:.4}.memilih .api{pointer-events:none;opacity:0}
+/* belajar memasak: sebaris teks kecil di atas tengah, dan cincin kuning di tombol yang harus disentuh */
+#belajar{position:fixed;inset:0;pointer-events:none;display:none;z-index:2}#belajar.tampil{display:block}
+#belajar .ajaran{position:absolute;left:50%;top:max(18px,env(safe-area-inset-top));transform:translateX(-50%);display:flex;align-items:center;gap:12px;height:44px;padding:0 4px 0 16px;border-radius:22px;background:#ffd23f;color:#1b1308;white-space:nowrap;box-shadow:0 4px 18px rgba(0,0,0,.45);overflow:hidden;transition:background .15s}
+#belajar small{font-size:15px;opacity:.68}#belajar small:empty{display:none}#belajar b{font-size:20px;font-weight:700}#belajar i{position:absolute;left:0;bottom:0;height:4px;width:0;background:#1b1308;transition:width .15s}
+#belajar button{pointer-events:auto;align-self:stretch;padding:0 12px;color:#1b1308;font-size:15px}@media (hover:hover){#belajar .tidak:hover{text-decoration:underline;text-underline-offset:3px}}#belajar button:focus-visible{outline-color:#1b1308;outline-offset:-5px;border-radius:20px}
+#belajar .tidak{position:relative}#belajar .tidak::before{content:'';position:absolute;left:0;top:9px;bottom:9px;width:1px;background:rgba(27,19,8,.28)}#belajar.tawaran .tidak::before,#belajar.tawaran i{display:none}#belajar.tawaran .tidak{padding-left:0}
+#belajar .ya{display:none;align-self:center;height:32px;padding:0 16px;border-radius:16px;background:#1b1308;color:#ffd23f;font-size:17px;font-weight:700}#belajar.tawaran .ya{display:block}
+#belajar .kotak{position:absolute;left:0;top:0;border:3px solid #ffd23f;box-shadow:0 0 0 2px rgba(20,12,4,.5),0 0 20px 3px rgba(255,210,63,.55)}#belajar .kotak::after{content:'';position:absolute;inset:-3px;border-radius:inherit;border:3px solid #ffd23f;animation:denyut 1.6s ease-out infinite}@keyframes denyut{0%{transform:scale(1);opacity:.8}70%,100%{transform:scale(1.12);opacity:0}}
+#belajar .muncul{animation:muncul .25s ease-out}@keyframes muncul{from{opacity:0;scale:1.15}}#belajar .samar,#belajar.tawaran .kotak{visibility:hidden}
 #belajar.beres .ajaran{background:#a5dc62}#belajar.beres .kotak{border-color:#a5dc62}#belajar.beres .kotak::after{display:none}
-#belajar.sampul{pointer-events:auto}#belajar.sampul .kotak,#belajar.sampul .maju,#belajar.sampul small{display:none}#belajar.sampul .ajaran{left:50%;top:50%;translate:-50% -50%;width:min(460px,calc(100vw - 32px));padding:26px 28px 20px;transition:none}#belajar.sampul b{font-size:46px}#belajar.sampul p{font-size:23px}#belajar.sampul .ya{display:block}#belajar.sampul .pilihan{margin-top:18px;flex-direction:row-reverse;justify-content:space-between;align-items:center}
-.belajar .petunjuk,.belajar .jempol,.belajar #tanda{display:none!important}.belajar .ajak::after{display:none}
-/* selama belajar, tombol yang tidak disorot tidak menghalangi sentuhan ke wajan */
-.belajar:not([data-sorot=lempar]) #lempar,.belajar[data-sorot=wajan] .api{pointer-events:none}.belajar #pesan{z-index:3;top:auto;bottom:92px}.belajar.sentuh #pesan{bottom:18px}.sentuh.memilih #kanan,.sentuh.memilih #detail{opacity:0;pointer-events:none}
-@media (max-height:480px){#belajar .ajaran{width:300px;padding:10px 14px 8px}#belajar b{font-size:27px;margin:0 0 3px}#belajar small{font-size:15px}#belajar p{font-size:17px}#belajar .lakukan{font-size:18px;margin-top:6px;padding:5px 10px}#belajar .maju{margin-top:7px}#belajar .pilihan{margin-top:2px}#belajar.sampul b{font-size:36px}#belajar.sampul p{font-size:20px}}
+/* selama belajar hanya tombol yang diperlukan yang tampil, dan yang tidak disorot tidak menghalangi sentuhan ke wajan */
+.belajar .petunjuk,.belajar .jempol,.belajar #tanda,.belajar #kanan,.belajar #detail,.belajar:not([data-sorot=api]) .api{display:none!important}.belajar .ajak::after{display:none}.belajar:not([data-sorot=lempar]):not([data-sorot='']) #lempar{pointer-events:none}.belajar #pesan{z-index:3;top:auto;bottom:28px}.belajar.sentuh #pesan{bottom:18px}.belajar[data-sorot=api] #pesan{bottom:calc(var(--tepi) + var(--ikon) + 14px)}.sentuh.memilih #kanan,.sentuh.memilih #detail{opacity:0;pointer-events:none}
+@media (max-height:480px){:root{--ikon:clamp(62px,19.5vh,88px)}#belajar .ajaran{top:max(12px,env(safe-area-inset-top));height:36px;gap:9px;padding:0 2px 0 13px}#belajar small{font-size:13px}#belajar b{font-size:17px}#belajar button{font-size:14px;padding:0 11px}#belajar .ya{height:27px;padding:0 13px;font-size:15px}#belajar i{height:3px}.memilih #belajar .ajaran{left:38%}}
 .sentuh .panjang{display:none}

@@ -31,4 +31,5 @@ dilepas dengan lisensi CC0 1.0 (domain publik). Dipose, dihaluskan, dan kulitnya
 Poly Haven (polyhaven.com), lisensi CC0. Sebagian warnanya diubah.
 
 == Suara ==
-Dibuat untuk game ini dengan ElevenLabs Sound Effects, lalu dipotong dan diolah.
+Wajan dipukul dan wajan beradu dengan sutil: rekaman asli milik pembuat game.
+Selebihnya dibuat untuk game ini dengan ElevenLabs Sound Effects, lalu dipotong dan diolah.
