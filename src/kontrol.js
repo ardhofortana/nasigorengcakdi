@@ -20,7 +20,7 @@ export class Kontrol {
       jari = e.pointerId; lx = sx = e.clientX; ly = sy = e.clientY; this.digeser = false; t0 = performance.now(); jarak = 0; if (!this.sentuh) keNdc(e); this.padaMulai(); this.padaTekan?.();
       // menekan sebuah benda berarti mengambilnya; di layar sentuh ditunggu dulu apakah jarinya menggeser
       // selagi memegang bahan, wajan didahulukan: kepala masih menoleh, jadi benda lain bisa kebetulan ada di depannya
-      const dw = this.membawa && keWajan(e), b = dw ? null : this.cari(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2)); calon = null; if (b && !this.sentuh) { this.kunci = false; this.padaBenda(b); t0 = -1e9; this.tekan = b !== 'keran' && b !== 'kertas'; } else if (b) { calon = b; this.tekan = false; } else if (this.sentuh && this.membawa) this.tekan = this.picu = dw; else { this.tekan = true; this.picu = dw; if (!this.membawa) this.padaKetuk?.(); } dariBenda = !!b; if (this.sentuh && !this.membawa) this.diWajan = !b;
+      const dw = this.membawa && keWajan(e), b = dw ? null : this.cari(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2)); calon = null; if (b && !this.sentuh) { this.kunci = false; this.padaBenda(b); t0 = -1e9; this.tekan = b !== 'keran' && b !== 'kertas' && b !== 'kresek'; } else if (b) { calon = b; this.tekan = false; } else if (this.sentuh && this.membawa) this.tekan = this.picu = dw; else { this.tekan = true; this.picu = dw; if (!this.membawa) this.padaKetuk?.(); } dariBenda = !!b; if (this.sentuh && !this.membawa) this.diWajan = !b;
       try { el.setPointerCapture(jari); } catch {}
     });
     el.addEventListener('pointermove', (e) => {

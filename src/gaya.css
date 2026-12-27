@@ -40,6 +40,7 @@ kbd{font:inherit;border:2px solid #fff8ea;border-radius:6px;padding:0 8px;margin
 .membungkus .ikon,.membungkus .api,.membungkus .petunjuk,.membungkus .jempol,.membungkus #kanan,.membungkus #tanda,.membungkus #kipas{display:none!important}
 #balik{position:fixed;left:max(24px,env(safe-area-inset-left));top:max(18px,env(safe-area-inset-top));width:48px;height:48px;padding:0;display:grid;place-items:center;border:2px solid rgba(255,255,255,.75);border-radius:50%;background:rgba(10,8,6,.28);color:#fff;z-index:3}#balik svg{width:24px;height:24px}#balik:hover{background:rgba(10,8,6,.5)}
 #porsi{position:fixed;left:50%;top:max(24px,env(safe-area-inset-top));transform:translateX(-50%);width:260px;height:16px;padding:2px;border:2px solid rgba(255,255,255,.9);border-radius:8px;background:rgba(10,8,6,.55);pointer-events:none;transition:top .2s}.belajar #porsi{top:74px}
+#angka{position:fixed;left:0;top:0;min-width:58px;padding:4px 0;border:2px solid rgba(255,255,255,.9);border-radius:20px;background:rgba(20,12,6,.62);color:#fff;font-size:20px;font-weight:700;line-height:1.2;text-align:center;pointer-events:none;z-index:2}#angka.penuh{background:#fff;color:#1b1308}
 #porsi i{display:block;height:100%;width:0;border-radius:4px;background:#ffd23f;transition:width .2s linear}#porsi.penuh i{box-shadow:0 0 16px rgba(255,210,63,.9)}
 /* belajar memasak: sebaris teks kecil di atas tengah, dan cincin kuning di tombol yang harus disentuh */
 #belajar{position:fixed;inset:0;pointer-events:none;display:none;z-index:2}#belajar.tampil{display:block}

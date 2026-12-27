@@ -100,8 +100,8 @@ export class Bungkusan {
 }
 
 // ---------- kantong jadi: satu bentuk untuk semua bungkusan, warnanya ikut di tiap titik
-function geoKantong(ringan) {
-  const L = [], m = ringan ? 0.62 : 1, terang = new THREE.Color(0xe6c598), bayang = new THREE.Color(0x86603c);
+function geoKantong(m) {
+  const L = [], terang = new THREE.Color(0xe6c598), bayang = new THREE.Color(0x86603c);
   const jaring = (f, nu, nv, w, no) => { nu = Math.round(nu * m); nv = Math.round(nv * m); const g = new THREE.PlaneGeometry(1, 1, nu, nv), P = g.attributes.position, C = new Float32Array(P.count * 3), A = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) { const u = P.getX(i) + 0.5, t = P.getY(i) + 0.5, v = f(u, t); P.setXYZ(i, v.x, v.y, v.z); w.toArray(C, i * 3); A.set([v.x + no, v.y * 0.4, v.z], i * 3); } g.computeVertexNormals(); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setAttribute('asal', new THREE.BufferAttribute(A, 3)); g.deleteAttribute('uv'); L.push(g); };
   jaring((u, v) => { const th = u * 6.28318, t = Math.max(0, (v - 0.12) / 0.88), al = v < 0.12 ? v / 0.12 : 1, y = t * TK, a = La(t) * al, b = Lb(t) * al, c = Math.cos(th), s = Math.sin(th), x = a * c, z = b * Math.sign(s) * Math.abs(s) ** 0.84; return new V(x, y + naik(x) * t * t, z + Math.sign(s) * kerut(x, y, s > 0 ? 3 : 8) * al * (0.35 + 0.65 * Math.min(1, b / 0.02)) * Math.min(1, Math.abs(s) * 4)); }, 120, 80, WARNA, 0);
   const garis = (x) => 0.098 - 0.086 * ((x + 0.06) / 0.12) + 0.004 * Math.sin(x * 60);
@@ -113,6 +113,8 @@ function geoKantong(ringan) {
   { const A = [], A2 = []; for (let i = 0; i <= 30; i++) { const u = i / 30, x = -0.0605 + 0.121 * u; A.push(muka(x * 0.985, garis(x) - 0.0004, 0.0036)); const xx = -0.0575 + 0.115 * u, yb = TK + naik(xx) - (0.0225 + 0.006 * u + 0.0015 * Math.sin(u * 9)), w = muka(xx * 0.985, yb - naik(xx), 0.0068); A2.push(new V(xx, yb - 0.0003, Math.max(w.z, 0.0092))); } tepi(A, 0.0008); tepi(A2, 0.0007); }
   tepi([[-0.055, 0.1215], [-0.036, 0.1105], [-0.0135, 0.0995], [-0.0105, 0.115], [-0.0075, 0.133]].map(([x, y]) => muka(x, y, 0.0058)), 0.0005); return mergeGeometries(L);
 }
+// badan bungkusan digembungkan 3,6 mm; yang digambar sisi dalamnya saja, jadi tampak seperti garis tepi
+function geoNyala(gk, m) { const g = new THREE.BufferGeometry(), P = gk.attributes.position.clone(), N = gk.attributes.normal; let arah = 0; for (let i = 0; i < 4000; i++) arah += P.getX(i) * N.getX(i) + P.getZ(i) * N.getZ(i); arah = Math.sign(arah); for (let i = 0; i < P.count; i++) P.setXYZ(i, P.getX(i) + N.getX(i) * 0.0036 * arah, P.getY(i) + N.getY(i) * 0.0036 * arah, P.getZ(i) + N.getZ(i) * 0.0036 * arah); g.setAttribute('position', P); g.setIndex(gk.index); g.setDrawRange(0, Math.round(120 * m) * Math.round(80 * m) * 6); g.userData.sisi = arah > 0 ? THREE.BackSide : THREE.FrontSide; return g; }
 // titik-titik karet yang sudah melingkari kantong dari atas ke bawah
 function lingkarKaret() { const a = [], x = 0.004; for (let i = 0; i <= 22; i++) { const y = 0.004 + (TK - 0.004) * i / 22, q = muka(x, y); a.push(new V(x + 0.0012 * Math.sin(i * 0.5), y, y > TK - 0.028 ? Math.max(q.z + 0.0105, 0.0125) : q.z + 0.0075)); } a.push(new V(x, TK + 0.0045, 0.002)); for (let i = 22; i >= 0; i -= 2) { const y = 0.004 + (TK - 0.004) * i / 22; a.push(new V(x, y, -Lb(y / TK) - 0.0035)); } a.push(new V(x, 0.0008, -0.015), new V(x, 0.0008, 0.015)); return a; }
 
@@ -122,8 +124,8 @@ class Karet {
   susun(titik, r = 0.0014) { const { n, m, geo, kurva, _t: t, _n: a, _b: b, _p: p, _q: q } = this, P = geo.attributes.position.array, N = geo.attributes.normal.array; kurva.points = titik; for (let i = 0; i < n; i++) { kurva.getPoint(i / n, p); kurva.getPoint((i + 0.5) / n % 1, q); t.subVectors(q, p).normalize(); a.set(0.31, 0.2, 0.93).cross(t).normalize(); b.crossVectors(t, a); for (let j = 0; j < m; j++) { const f = j / m * 6.2832, c = Math.cos(f), s = Math.sin(f), k = (i * m + j) * 3; for (let e = 0; e < 3; e++) { const w = a.getComponent(e) * c + b.getComponent(e) * s; N[k + e] = w; P[k + e] = p.getComponent(e) + w * r; } } } geo.attributes.position.needsUpdate = geo.attributes.normal.needsUpdate = true; this.mesh.visible = true; }
 }
 
-// Tempat bungkusan jadi: di sisi kanan meja, berjajar ke kanan
-export const TEMPAT = [[0.93, 0.17, -0.25], [1.06, 0.2, 0.12], [1.185, 0.17, -0.1], [0.99, 0.3, 0.2], [1.12, 0.31, -0.15], [1.245, 0.29, 0.1]];
+// Tempat bungkusan jadi: dua kolom di kanan kertas. Ujung kanan meja disisakan untuk kresek yang sudah diikat
+export const TEMPAT = [[0.92, 0.2, -0.14], [1.037, 0.205, 0.1], [0.923, 0.302, 0.12], [1.036, 0.306, -0.1], [0.924, 0.104, 0.08], [1.038, 0.108, -0.12]];
 
 export class Kertas {
   constructor(ringan) {
@@ -131,9 +133,10 @@ export class Kertas {
     // lembar yang sedang dipakai
     const l = this.lembar = new Kisi(nu, nv, bahan); l.mesh.position.copy(P); l.mesh.rotation.y = LEMBAR.ry; l.mesh.visible = true; this.ks = new Float32Array((nu + 1) * (nv + 1)); for (let j = 0, k = 0; j <= nv; j++) for (let i = 0; i <= nu; i++, k++) { const u = (i / nu - 0.5) * W, v = (j / nv - 0.5) * D; this.ks[k] = kisut(u, v); l.A.set([u, 1, v], k * 3); }
     this.bungkus = new Bungkusan(ringan, bahan); this.grup.add(l.mesh, this.bungkus.grup);
-    // kantong yang sedang dipegang dan yang sudah jadi; karetnya bentuk tetap
-    const gk = geoKantong(ringan), gr = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(lingkarKaret(), true, 'centripetal'), ringan ? 90 : 150, 0.0015, 6, true), kantong = () => { const g = new THREE.Group(), a = new THREE.Mesh(gk, bahan), b = new THREE.Mesh(gr, jingga); a.castShadow = a.receiveShadow = b.castShadow = true; g.add(a, b); g.userData.karet = b; g.visible = false; this.grup.add(g); return g; };
-    this.kantong = kantong(); this.jadi = TEMPAT.map(() => kantong()); this.nJadi = 0; this.karet = new Karet(jingga); this.grup.add(this.karet.mesh);
+    // kantong yang sedang dipegang dan yang sudah jadi; karetnya bentuk tetap. `gn` = kulit tipis di luarnya yang menyala kalau boleh disentuh
+    this.geoKecil = geoKantong(ringan ? 0.4 : 0.5);
+    const gk = geoKantong(ringan ? 0.62 : 1), gr = this.geoKaret = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(lingkarKaret(), true, 'centripetal'), ringan ? 90 : 150, 0.0015, 6, true), gn = geoNyala(gk, ringan ? 0.62 : 1); this.nyalaB = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffc21a).multiplyScalar(ringan ? 1 : 1.9), transparent: true, opacity: 0, depthWrite: false, fog: false, side: gn.userData.sisi }); const kantong = () => { const g = new THREE.Group(), a = new THREE.Mesh(gk, bahan), b = new THREE.Mesh(gr, jingga), c = new THREE.Mesh(gn, this.nyalaB); a.castShadow = a.receiveShadow = b.castShadow = true; c.visible = false; g.add(a, b, c); g.userData.karet = b; g.userData.nyala = c; g.visible = false; this.grup.add(g); return g; };
+    this.kantong = kantong(); this.jadi = TEMPAT.map(() => kantong()); this.urut = []; this.karet = new Karet(jingga); this.grup.add(this.karet.mesh);
     // tepi kertas menyala selama nasinya siap dibungkus
     { const a = [], w = W / 2 + 0.004, d = D / 2 + 0.004, n = 24, o = new V(); for (const [x0, z0, x1, z1] of [[-w, d, w, d], [w, d, w, -d], [w, -d, -w, -d], [-w, -d, -w, d]]) for (let i = 0; i < n; i++) { const u = x0 + (x1 - x0) * i / n, v = z0 + (z1 - z0) * i / n; titikLembar(u, v, 0, 0, kisut(u, v), o); a.push(o.clone().setY(o.y + 0.003)); }
       const m = this.nyala = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(a, true, 'catmullrom', 0.02), 240, 0.0031, 6, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffc21a).multiplyScalar(ringan ? 1 : 1.9), transparent: true, opacity: 0, depthWrite: false, fog: false })); m.position.copy(P); m.rotation.y = LEMBAR.ry; m.visible = false; this.grup.add(m); }
@@ -168,15 +171,17 @@ export class Kertas {
     const [x0, , z0] = LETAK.minyakan, yt = this.puncak, belakang = z0 - 0.15, m = this.terbang.mesh, { _o: a } = this; m.visible = true; m.material.emissiveIntensity = 0.42 * (1 - gelar); const lebar = campur(0.23, W * 0.9, lunak(jepit(gelar * 1.6 - 0.2, 0, 1)));
     this.terbang.susun((u, v, o) => {
       // bentuk di rak: rata di atas tumpukan, ujung depannya terangkat tangan dan sudutnya menggantung
-      const ujung = campur(z0 + 0.155, p.z, 1), z = belakang + (campur(0, 0.14, tarik) + v * (1 - campur(0, 0.14, tarik) / (ujung - belakang + 1e-6))) * (ujung - belakang), f = ss(z, Math.min(0, p.z - 0.05), p.z), w = Math.abs(u - 0.5) * 2; o.set(campur(x0, p.x, 0.35 + 0.65 * f) + (u - 0.5) * lebar + 0.01 * f * Math.sin(u * 4), yt + (p.y - yt) * f * f * (1 - 0.75 * w * w) - 0.05 * f * w * w * tarik + 0.003 * Math.sin(u * 9 + v * 5), z + 0.012 * f * w * w);
+      const ujung = campur(z0 + 0.155, p.z, 1), z = belakang + (campur(0, 0.14, tarik) + v * (1 - campur(0, 0.14, tarik) / (ujung - belakang + 1e-6))) * (ujung - belakang), f = ss(z, Math.min(0.034, p.z - 0.05), p.z), w = Math.abs(u - 0.5) * 2; o.set(campur(x0, p.x, 0.35 + 0.65 * f) + (u - 0.5) * lebar + 0.01 * f * Math.sin(u * 4), yt - 0.0025 + (p.y - yt + 0.0025) * f * f * (1 - 0.75 * w * w) - 0.05 * f * w * w * tarik + campur(0.0012, 0.003, f) * Math.sin(u * 9 + v * 5), z + 0.012 * f * w * w);
       if (gelar > 0) { const g = jepit(gelar * 1.35 - 0.35 * (1 - v), 0, 1), x = (u - 0.5) * W, q = (v - 0.5) * D; titikLembar(x, q, 0, 0.13, kisut(x, q), a); a.applyAxisAngle(Y, LEMBAR.ry).add(LEMBAR.p);
         // diangkat melewati bibir rak, ditarik maju, bergeser di depan tiang, turun, baru mundur ke tempatnya di meja
-        const lewat = (d, l) => lunak(jepit((g - d) / l, 0, 1)); o.x += (a.x - o.x) * lewat(0.2, 0.45); o.z += (a.z + 0.15 * (1 - v * 0.6) * (1 - lewat(0.7, 0.3)) - o.z) * lewat(0, 0.45); o.y += 0.065 * Math.sin(Math.PI * jepit(g / 0.62, 0, 1)); o.y += (a.y - o.y) * lewat(0.34, 0.52); }
+        const lewat = (d, l) => lunak(jepit((g - d) / l, 0, 1)); o.x += (a.x - o.x) * lewat(0.26, 0.42); o.z += (a.z + 0.15 * (1 - v * 0.6) * (1 - lewat(0.7, 0.3)) - o.z) * lewat(0, 0.45); o.y += 0.065 * Math.sin(Math.PI * jepit(g / 0.62, 0, 1)) * ss(o.z, 0.02, 0.08); o.y += (a.y - o.y) * lewat(0.34, 0.52); }
     });
   }
 
   // ---- bungkusan jadi pindah ke jajaran di kanan meja; kalau penuh, yang paling lama diambil dulu
-  simpan(i, p, q) { const k = this.jadi[i]; k.position.copy(p); k.quaternion.copy(q); k.visible = true; }
-  bersihkan() { for (const k of this.jadi) k.visible = false; this.nJadi = 0; }
+  tempatBaru() { const i = this.jadi.findIndex((_, i) => !this.urut.includes(i)); return i < 0 ? this.urut[0] : i; }
+  simpan(i, p, q) { const k = this.jadi[i]; k.position.copy(p); k.quaternion.copy(q); k.visible = true; this.urut = [...this.urut.filter((j) => j !== i), i]; }
+  ambil(i) { this.jadi[i].visible = false; this.urut = this.urut.filter((j) => j !== i); }
+  bersihkan() { for (const k of this.jadi) k.visible = false; this.urut = []; }
 }
 const TERANG = new THREE.Color(0xe6c598);

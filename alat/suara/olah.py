@@ -47,3 +47,4 @@ potong('sambar',baca('sambar'),.05,2.7,-3,masuk=.05,keluar=1,mono=False);potong(
 potong('keran',saring(baca('keran'),lo=160),.38,.93,-6,masuk=.01,keluar=.12)
 potong('motor',baca('motor'),0,7,-6,masuk=.8,keluar=1.5,mono=False)
 potong('kertas_lipat',saring(baca('kertas_lipat'),lo=180),.02,.62,-7,masuk=.02,keluar=.2);potong('kertas_ambil',saring(baca('kertas_ambil'),lo=160),0,.98,-9,masuk=.04,keluar=.2);potong('karet',saring(baca('karet'),lo=120),0,.5,-8,keluar=.2)
+potong('kresek_ambil',saring(baca('kresek_ambil'),lo=200),0,.62,-8,masuk=.03,keluar=.2);potong('kresek_isi',saring(baca('kresek_isi'),lo=140),0,.46,-8,masuk=.02,keluar=.16);potong('kresek_ikat',saring(baca('kresek_ikat'),lo=200),0,1.15,-8,masuk=.03,keluar=.25)
