@@ -94,7 +94,7 @@ async function mulai() {
     const h = ambil.aktif, akhir = URUT.findLastIndex((u) => u.some((i) => sudah.has(i))), saran = URUT[akhir + 1]; // yang dilewati tidak ditagih
     for (const e of benda.daftar) { const s = saran?.[0] === e.id && !h, el = tanda[e.id]; pasangT(el, e.tanda, (k.sorot === e.id && !k.sentuh) || s); if (el._s !== s) { el._s = s; el.classList.toggle('saran', s); } }
     pasangT(tandaK, keran.tanda, k.sorot === 'keran' && !k.sentuh);
-    const it = h?.item, tuangT = it && h.tahap === 'bawa' && !h.pernah && !(h.urut >= 0) && h.tuang < 0.3; if (tuangT) { const t = `${it.nama}: ${it.jenis === 'telur' ? (k.sentuh ? 'sentuh wajan untuk memecah' : 'klik wajan untuk memecah') : it.jenis === 'jumput' || it.id === 'nasi' ? 'tahan untuk memasukkan' : 'tahan untuk menuang'}`; if (cara.textContent !== t) cara.textContent = t; } pasangT(cara, titikK.set(0, 0.02, 0.31), !!tuangT);
+    const it = h?.item, tuangT = it && h.tahap === 'bawa' && !h.pernah && !(h.urut >= 0) && h.tuang < 0.3; if (tuangT) { const t = `${it.nama}: ${it.jenis === 'telur' ? (k.sentuh ? 'sentuh wajan untuk memecah' : 'klik wajan untuk memecah') : it.jenis === 'jumput' || it.id === 'nasi' ? 'tahan untuk memasukkan' : 'tahan untuk menuang'}`; if (cara.textContent !== t) cara.textContent = t; } pasangT(cara, titikK.set(0, 0.02, 0.23), !!tuangT);
     if (tPesan > 0 && (tPesan -= dt) <= 0) pesanE.classList.remove('tampil');
   }
   const petunjuk = { aduk: 0, lempar: 0, ambil: 0 }; function selesai(n) { if (++petunjuk[n] === { aduk: 60, lempar: 2, ambil: 3 }[n]) document.querySelectorAll(`[data-petunjuk=${n}]`).forEach((e) => e.classList.add('sudah')); }
@@ -118,7 +118,7 @@ async function mulai() {
     const parkir = lempar; lajuS = parkir || bw || ambil.letak > 0.35 ? 7 : lajuS + (24 - lajuS) * Math.min(1, dt * 5); geserP += ((parkir ? 1 : 0) - geserP) * Math.min(1, dt * 7); const laju = Math.min(lajuS, 24 - 9 * dorong); a.set(k.bidik.x, 0, k.bidik.y); if (parkir) a.set(0.185, 0, 0.115); if (ambil.letak > 0.35 || bw) a.set(0.172, 0, 0.088); b.copy(alat.titik); alat.titik.lerp(a, 1 - Math.exp(-dt * laju)); c.subVectors(alat.titik, b).divideScalar(Math.max(dt, 1e-3)); alat.kec.lerp(c, Math.min(1, dt * 16));
     const px = alat.titik.x, pz = alat.titik.z, Rs = WAJAN.Rs, ry = Rs - Math.sqrt(Rs * Rs - px * px - pz * pz); Y.set(-px, Rs - ry, -pz).normalize();
     // saat ditaruh, gagangnya menghadap pemain supaya tidak menghalangi jalan tangan ke bahan
-    { const h = ambil.H.kanan, jauh = h.tahap === 'cekal' || h.tahap === 'bawa' || h.tahap === 'kembali' || (h.tahap === 'raih' && h.t > 0.1); ayun += jepit((jauh ? 1 : 0) - ayun, -dt * 6.5, dt * 3.2); }
+    { const h = ambil.H.kanan, jauh = h.tahap === 'cekal' || h.tahap === 'bawa' || h.tahap === 'kembali' || (h.tahap === 'raih' && h.t > 0.05); ayun += jepit((jauh ? 1 : 0) - ayun, -dt * 6.5, dt * 5); }
     const ay = lunak(ayun); a.set(PEGANG.x + px * 0.35 - 0.3 * ay, PEGANG.y - 0.04 * ay, PEGANG.z + pz * 0.35 + 0.045 * geserP + 0.2 * ay).sub(c.set(px, ry, pz)); b.copy(Y).multiplyScalar(0.45); b.y += 0.55; b.normalize(); // bilah hanya setengah mengikuti lengkung wajan, supaya gagang tidak ikut rebah
     Z.copy(a).addScaledVector(b, -a.dot(b)).normalize(); X.crossVectors(b, Z); M.makeBasis(X, b, Z);
     const vx = alat.kec.dot(X), vz = alat.kec.dot(Z), arahX = jepit(vx / 0.28, -1, 1), tarik = jepit(vz / 0.3, -1, 1), hl = Math.min(1, dt * 13), bergerak = Math.min(1, Math.hypot(vx, vz) / 0.08);

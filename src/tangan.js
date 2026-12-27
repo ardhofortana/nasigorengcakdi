@@ -50,7 +50,7 @@ export class Lengan {
       const a = Math.atan2(K.getZ(i), K.getX(i)), v = 0.5 - K.getY(i), t = v < 0.06 ? 0.098 - 0.006 * Math.sin(v / 0.06 * Math.PI) - (v < 0.03 ? -0.02 * (1 - v / 0.03) : 0) : 0.098 + (v - 0.06) / 0.94 * 0.27, d = t - 0.092;
       const dalam = v < 0.03 ? 0.0035 : 0, kelim = 0.0016 * Math.exp(-(((d - 0.018) / 0.006) ** 2)), tutup = t > 0.3 ? Math.sqrt(Math.max(0, 1 - ((t - 0.3) / 0.068) ** 2)) : 1, dl = halus(d, 0.012, 0.09);
       const lip = (0.0042 * Math.sin(a * 2 + t * 46 + 1.1 * Math.sin(a + t * 22)) + 0.0026 * Math.sin(a * 5 - t * 74 + 0.7) + 0.0014 * Math.sin(a * 9 + t * 40)) * (0.25 + dl) + 0.0022 * Math.sin(a * 3 + 1) * (1 - dl);
-      const r = (1 + 0.16 * dl) * tutup, ra = (0.0585 - dalam + lip - kelim) * r, rb = (0.0525 - dalam + lip - kelim) * r; p.set(0, 0, SIKU).addScaledVector(sumbu, t).addScaledVector(ex, Math.cos(a) * ra).addScaledVector(ey, Math.sin(a) * rb - 0.003); K.setXYZ(i, p.x, p.y, p.z); W.setXY(i, W.getX(i) * 6, v * 5);
+      const r = (1 + 0.16 * dl) * tutup, ra = (0.0618 - dalam + lip - kelim) * r, rb = (0.0562 - dalam + lip - kelim) * r; p.set(0, 0, SIKU).addScaledVector(sumbu, t).addScaledVector(ex, Math.cos(a) * ra).addScaledVector(ey, Math.sin(a) * rb - 0.003); K.setXYZ(i, p.x, p.y, p.z); W.setXY(i, W.getX(i) * 6, v * 5);
     }
     kain.computeVertexNormals(); const l = this.kaus = new THREE.Mesh(kain, bahanKain()); l.castShadow = l.receiveShadow = true; l.frustumCulled = false; this.tulang[RUAS + 1].add(l);
     // kerangka genggaman tiap pose di ruang tangan: a (menuju kelingking), y (punggung tangan), c (menuju siku)
@@ -76,7 +76,7 @@ export class Lengan {
     // puntiran lengan bawah: arah ibu jari dibanding bidang engsel siku
     a.copy(X).addScaledVector(c.copy(Z).add(f), -X.dot(f) / Math.max(0.02, 1 + lz)); g.subVectors(S, E); g.addScaledVector(f, -g.dot(f)).normalize().multiplyScalar(-s); this.putar = Math.atan2(c.crossVectors(g, a).dot(f), g.dot(a)); const puntir = this.putar * D * s, o = this.sendi;
     o.ulnar = ulnar; o.tengadah = tengadah; o.puntir = puntir; o.geser = geser; o.siku = Math.acos(jepit((L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2), -1, 1)) * D;
-    return ((ulnar - 6) / 13) ** 2 + lewat(ulnar, SENDI.ulnar, 3) + ((tengadah - 12) / 27) ** 2 + lewat(tengadah, SENDI.tengadah, 4) + ((puntir - 35) / 58) ** 2 + lewat(puntir, SENDI.puntir, 5) + (psi / 0.95) ** 2 + (Math.max(0, 0.03 + 0.11 * jepit((0.46 - E.z) / 0.16, 0, 1) - E.y) / 0.035) ** 2 + (geser / 0.12) ** 2 + this.kuat * (1 - Y.dot(h));
+    return ((ulnar - 6) / 13) ** 2 + lewat(ulnar, SENDI.ulnar, 3) + ((tengadah - 12) / 27) ** 2 + lewat(tengadah, SENDI.tengadah, 4) + ((puntir - 35) / 58) ** 2 + lewat(puntir, SENDI.puntir, 5) + (psi / 0.95) ** 2 + (Math.max(0, 0.03 + (0.11 + 0.06 * jepit((E.x - 0.36) / 0.1, 0, 1)) * jepit((0.46 - E.z) / 0.16, 0, 1) - E.y) / 0.035) ** 2 + (geser / 0.12) ** 2 + this.kuat * (1 - Y.dot(h));
   }
 
   // Genggam gagang di `pusat`; `arah` menuju ujung ibu jari; lengan menggantung dari `bahu`.
