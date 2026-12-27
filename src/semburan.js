@@ -1,6 +1,8 @@
 // Api dan asap dari simulasi Blender, diputar sebagai lembar gambar bergerak (lihat alat/api).
 // Tiap petak punya data arah gerak, jadi peralihan antarframe digeser mengikuti alirannya, bukan cuma dilebur.
 import * as THREE from 'three';
+import { WAJAN } from './fisika.js';
+import { DASAR } from './wajan.js';
 
 const TUNDUK = 0.655, SIN = Math.sin(TUNDUK), COS = Math.cos(TUNDUK), NAMA = ['sambar', 'lidah', 'asap', 'kepul'], ACAK = () => (Math.random() < 0.5 ? -1 : 1);
 let data = null;
@@ -10,6 +12,9 @@ export async function muatSemburan(ringan) {
 }
 
 const VERTEKS = 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
+// asap memudar saat mendekati isi wajan, supaya lembarnya tidak memotong nasi dengan garis lurus
+const VERTEKS_ASAP = 'varying vec2 u;varying vec3 w;void main(){u=uv;vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}';
+const LEMBUT = `a*=smoothstep(.02,.13,max(${WAJAN.Rs.toFixed(5)}-distance(w,vec3(${DASAR.x.toFixed(4)},${(DASAR.y + WAJAN.Rs).toFixed(5)},${DASAR.z.toFixed(4)})),w.y-${(DASAR.y + WAJAN.D).toFixed(4)}));`;
 const PETAK = `uniform sampler2D warna,gerak;uniform vec2 kisi;uniform float f,skala,putar;varying vec2 u;
 vec2 letak(float i,vec2 q,vec2 tepi){float b=floor(i/kisi.x+.0001);q=clamp(q,tepi,1.-tepi);return vec2((i-b*kisi.x+q.x)/kisi.x,1.-(b+1.-q.y)/kisi.y);}
 vec2 arus(float i,vec2 q){vec2 a=letak(i,q,vec2(.03));return (vec2(texture2D(gerak,vec2(a.x,.5+a.y*.5)).r,texture2D(gerak,vec2(a.x,a.y*.5)).r)*255.-128.)/127.*skala;}
@@ -33,8 +38,8 @@ export class Semburan {
       fragmentShader: `${PETAK}uniform float k,maks;void main(){vec3 c=semburan(u).rgb;float l=max(c.r,max(c.g,c.b)),kikis=(1.-min(k,1.))*.32;float x=abs(u.x-.5)*2.;c*=smoothstep(kikis,kikis+.10+.2*kikis,l)*mix(.55,1.,min(k,1.))*maks*${(terang * TERANG[n]).toFixed(2)}*smoothstep(1.,${tepi.toFixed(2)},x);c*=mix(vec3(1.,.72,.45),vec3(1.,.93,.8),smoothstep(.1,.8,l));gl_FragColor=vec4(c,smoothstep(0.,.55,max(c.r,c.g))*${ringan ? '.38' : '.75'});${AKHIR}}` })); m.renderOrder = 6; m.visible = false; m.frustumCulled = false; this.grup.add(m); return { m, u, d }; };
     this.sambar = api('sambar', R * 0.985, 0.5, 0.8); this.sambar.t = 9; this.sambar.kuat = 0; this.lidah = api('lidah', R * 1.02, 0.62, 0.62); this.lidah.t = Math.random() * 9;
     // asap: menutupi, diterangi bohlam dari atas dan api dari bawah
-    const asap = (n, y, laju, cermin) => { const d = data[n], u = { ...seragam(d), skala: { value: d.gerakMaks }, bara: { value: 0 } }, m = new THREE.Mesh(tirai(d.bingkai, () => y, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: u, vertexShader: VERTEKS,
-      fragmentShader: `${PETAK}uniform float k,bara;void main(){vec4 s=semburan(u);float b=clamp(s.a,0.,.995),l=s.r/max(b,.004),a=1.-pow(1.-b,k);vec3 c=vec3(1.,.86,.66)*(.13+.78*l)+vec3(1.,.36,.08)*bara*(1.-u.y)*(1.-u.y)*.9;gl_FragColor=vec4(c,a);${AKHIR}}` })); m.renderOrder = 5; m.visible = false; m.frustumCulled = false; m.scale.x = cermin; this.grup.add(m); return { m, u, d, laju, t: Math.random() * 40, kuat: 0 }; };
+    const asap = (n, y, laju, cermin) => { const d = data[n], u = { ...seragam(d), skala: { value: d.gerakMaks }, bara: { value: 0 } }, m = new THREE.Mesh(tirai(d.bingkai, () => y, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: u, vertexShader: VERTEKS_ASAP,
+      fragmentShader: `${PETAK}varying vec3 w;uniform float k,bara;void main(){vec4 s=semburan(u);float b=clamp(s.a,0.,.995),l=s.r/max(b,.004),a=1.-pow(1.-b,k);${LEMBUT}vec3 c=vec3(1.,.86,.66)*(.13+.78*l)+vec3(1.,.36,.08)*bara*(1.-u.y)*(1.-u.y)*.9;gl_FragColor=vec4(c,a);${AKHIR}}` })); m.renderOrder = 5; m.visible = false; m.frustumCulled = false; m.scale.x = cermin; this.grup.add(m); return { m, u, d, laju, t: Math.random() * 40, kuat: 0 }; };
     this.asap = ringan ? [asap('asap', -0.04, 1, 1)] : [asap('asap', -0.06, 0.94, 1), asap('asap', 0.03, 1.17, -1)]; this.kepul = [asap('kepul', -0.02, 1, 1), asap('kepul', 0.0, 1, -1)]; for (const e of this.kepul) e.t = 99; this.giliran = 0; this.lambat = 0; this.tampung = 0; this.sela = 9;
   }
   // api menyambar sekali; tidak memotong sambaran yang lebih besar

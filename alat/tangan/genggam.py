@@ -17,7 +17,8 @@ class Lengan:
             t=idx.get(n,idx['lengan'] if n.split('.')[0] in('lowerarm01','lowerarm02','upperarm01','upperarm02') and n.endswith('.R') else None)
             if t is None: continue
             for i,q in l: w[i,t]+=q
-        tot=w.sum(1);s.pilih=np.where((tot>.5)&(s.V[:,2]<.30))[0];s.w=w/np.maximum(tot,1e-9)[:,None]
+        tot=w.sum(1);SK=k(H('lowerarm01.R'));s.siku=SK;s.atas=n1(k(H('upperarm01.R'))-SK) # sendi siku dan arah lengan atas saat istirahat
+        s.pilih=np.where((tot>.5)&((s.V-SK)@s.atas<.15))[0];s.w=w/np.maximum(tot,1e-9)[:,None]
         ada=np.zeros(nV,bool);ada[s.pilih]=1;s.F=[f for f in F if all(ada[q[0]] for q in f)]
         s.idx=idx;s.par={n:(b[n]['parent'] if b[n]['parent'] in idx else 'lengan') for n in s.tulang[1:]};s.par['wrist.R']='lengan'
         # sumbu tekuk tiap ruas jari

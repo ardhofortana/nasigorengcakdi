@@ -69,6 +69,11 @@ for i in range(1,6):
         m=ss(.0145,.0105,rad)*ss(.05,.55,dl)*np.exp(-(s/(.0068 if j==2 else .0045))**2);mix((128,76,56),m*.62)
         gel=s*1000+1.4*(noise(P*380)-.5)+(u*1000)**2*.028*np.sign(s);per=1.75 if j==2 else 1.3;g=np.abs(((gel/per)%1)-.5)*2;h-=m*(1-ss(0,.38,g))*(.00034 if j==2 else .0002);mix((96,54,40),m*(1-ss(0,.3,g))*.45)
         m2=ss(.0145,.0105,rad)*ss(.1,.6,-dl)*np.exp(-(np.abs(s)/.0011)**2);h-=m2*.0004;mix((150,88,66),m2*.6)
+# siku: kulit lebih gelap dan berkerut di tonjolan tulang, garis lipatan di sisi dalam
+SK=L.siku;lr=n1(-L.atas+np.array([0,0,1.]));dl=-lr;sm=n1(np.cross(lr,[0,1,0]));r=P-(SK+lr*.040);d=np.linalg.norm(r-(r@lr)[:,None]*lr*.4,axis=1);m=np.exp(-(d/.024)**2)*ss(-.1,.5,N@lr)
+mix((118,72,54),m*.6);g=np.sin((r@sm)*1000*1.25+2.2*noise(P*260)+1.5*noise(P*90));h-=m*np.maximum(0,g)**2*.00042;mix((92,54,40),m*ss(.45,1,g)*.4);rough+=m*.10
+r=P-SK;u=r@sm;m=ss(.1,.6,N@dl)*np.exp(-((r@np.array([0,1.,0]))/.030)**2)
+for o,k in((-.004,.8),(.006,.45)):g=np.exp(-((u-o+.0016*(noise(P*70)-.5))/.0026)**2)*m*k;h-=g*.0002;mix((150,92,68),g*.22)
 # ujung jari kemerahan
 for i in range(1,6):
     a,b=J['finger%d-3.R'%i];dr=n1(b-a);s=((P-a)@dr)/np.linalg.norm(b-a);r=np.linalg.norm(P-(a+b)/2,axis=1);mix((192,112,88),ss(.2,.9,s)*ss(.024,.016,r)*.38)

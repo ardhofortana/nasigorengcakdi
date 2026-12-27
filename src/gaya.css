@@ -8,7 +8,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#07060a;color:#fff8ea;
 button{font:inherit;color:#fff8ea;border:0;background:none;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
 .api button{min-height:36px;padding:0 14px;border-radius:6px}.api button[aria-pressed=true]{background:#e8541e;color:#1b0a02;font-weight:700}
-.petunjuk{position:fixed;left:18px;bottom:18px;padding:11px 16px;gap:10px;flex-direction:column;align-items:flex-start}.petunjuk span{white-space:nowrap}
+.petunjuk{position:fixed;right:18px;bottom:18px;padding:11px 16px;gap:10px;flex-direction:column;align-items:flex-start}.petunjuk span{white-space:nowrap}
 kbd{font:inherit;border:2px solid #fff8ea;border-radius:6px;padding:0 8px;margin-right:5px}
 [data-petunjuk].sudah{display:none}.petunjuk:not(:has(span:not(.sudah))){display:none}
 .jempol{display:none;padding:8px 14px}

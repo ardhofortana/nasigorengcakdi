@@ -59,6 +59,9 @@ export class Masakan {
     for (let q = 0; q < daftar.length; q += 2) { const k = daftar[q], d = t * daftar[q + 1]; if (jenis === 'telur' && d > 0) { const l = c[k]; this.setengah[k] *= l / (l + d); } c[k] += d; }
   }
 
+  // Sesendok bumbu halus: bubur bawang menumpuk lunak, minyak rendamannya merembes ke sekelilingnya
+  bumbui(x, z, ml, W) { this.tuang('bumbu', x, z, ml, W, 0.0135); this.sebar('minyak', x, z, ml * 260, 0.025); this.siraman += 5 * jepit((this.suhu - 0.28) * 2, 0, 1); }
+
   // Isi telur jatuh utuh: putih melebar, kuning masih bulat
   telur(x, z) { this.tuang('telur', x, z, 46, null, 0.026); this.utuh.push({ x, z, r: 0.0165, umur: 0 }); this.kejadian.push('telur'); }
 

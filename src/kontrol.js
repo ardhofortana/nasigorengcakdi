@@ -3,7 +3,7 @@ import * as THREE from 'three';
 
 export class Kontrol {
   constructor(el) {
-    this.ndc = new THREE.Vector2(0, -0.1); this.sentuh = matchMedia('(pointer: coarse)').matches;
+    this.ndc = new THREE.Vector2(-0.2, -0.3); this.sentuh = matchMedia('(pointer: coarse)').matches;
     this.bidik = new THREE.Vector2(0.03, 0.02); // titik sutil di wajan (x, z)
     this.tekan = false; this.kunci = false; this.api = 1; this.padaLempar = () => {}; this.padaApi = () => {}; this.padaAduk = () => {};
     this.cari = () => null; this.padaBenda = () => {}; this.padaUlang = () => {}; this.padaMulai = () => {}; this.bolehKunci = () => true; this.sorot = null; this.diWajan = false; let calon = null;

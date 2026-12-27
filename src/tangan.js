@@ -1,10 +1,15 @@
 // Tangan dan lengan penjual.
 // Bentuk dari model anatomi MakeHuman (CC0), dipose menggenggam gagang dan dilukis
-// kulitnya di Blender/numpy (lihat alat/tangan). Di sini hanya dipasang dan digerakkan.
+// kulitnya di Blender/numpy (lihat alat/tangan). Di sini dipasang dan digerakkan: satu mesh
+// dari ujung jari sampai lengan atas, dengan siku berupa engsel dan pergelangan yang dibatasi.
 import * as THREE from 'three';
 import { bahanKulit, bahanKain } from './bahan.js';
 
-const V = THREE.Vector3, Q4 = THREE.Quaternion, RUAS = 5, SIKU = 0.246; // tulang lengan bawah dibagi supaya puntiran menyebar
+const V = THREE.Vector3, Q4 = THREE.Quaternion, D = 180 / Math.PI, jepit = THREE.MathUtils.clamp;
+// Ukuran asli model: lengan bawah 24,6 cm dibagi 5 ruas supaya puntiran menyebar, lengan atas 30 cm.
+// Panjang tulang TIDAK PERNAH berubah; kalau sasaran terlalu jauh, bahunya yang ikut maju.
+export const SIKU = 0.246, ATAS = 0.3; const RUAS = 5, L2 = SIKU, L1 = ATAS, REGANG = 0.972 * (L1 + L2), LIPAT = 0.2;
+const REBAH = Math.atan2(0.722, 0.689); // tekukan siku pada posisi istirahat model
 const buka = (b64, Tipe) => new Tipe(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)).buffer);
 
 export async function muatTangan(nama, detail) {
@@ -16,62 +21,80 @@ export async function muatTangan(nama, detail) {
   return { geo: g, titik: new V(...d.titik), arah: new V(...d.arah).normalize(), pose: Object.entries(d.pose ?? {}).map(([nama, e]) => ({ nama, P: titik(e), N: sisi(e), titik: new V(...e.titik), arah: new V(...e.arah).normalize() })), warna, normal, orm };
 }
 
-// Satu lengan. Tulang 0 = tangan, tulang 1..RUAS = lengan bawah. `kiri` = cermin dari model kanan.
+// Batas sendi (derajat). Pergelangan: ulnar = menekuk ke arah kelingking, tengadah = punggung tangan
+// mendekati lengan. Puntir: 0 = ibu jari di atas, + = telapak ke bawah.
+export const SENDI = { ulnar: [-18, 28], tengadah: [-46, 54], puntir: [-72, 84] };
+const lewat = (x, [a, b], l) => { const d = x < a ? a - x : x > b ? x - b : 0; return (d / l) ** 2; };
+
+// Satu lengan. Tulang 0 = tangan, 1..RUAS = lengan bawah, RUAS + 1 = lengan atas. `kiri` = cermin dari model kanan.
 export class Lengan {
   // Pose lain (genggam botol, telur, jari terbuka) dicampur lewat `bobot`.
   constructor(dasar, kiri = false) {
-    const s = this.s = kiri ? -1 : 1, g = dasar.geo, P = g.attributes.position, n = P.count; this.grup = new THREE.Group();
+    const s = this.s = kiri ? -1 : 1, g = dasar.geo, P = g.attributes.position, n = P.count, halus = THREE.MathUtils.smoothstep; this.grup = new THREE.Group();
     if (kiri) { const N = g.attributes.normal, I = g.index.array; for (let i = 0; i < n; i++) { P.setX(i, -P.getX(i)); N.setX(i, -N.getX(i)); } for (let i = 0; i < I.length; i += 3) { const t = I[i]; I[i] = I[i + 1]; I[i + 1] = t; } }
     if (kiri) for (const e of dasar.pose) for (let i = 0; i < n * 3; i += 3) { e.P[i] *= -1; e.N[i] *= -1; }
-    // ujung lengan bawah dirapatkan ke dalam lengan baju supaya tidak menembus kain saat siku menekuk
-    for (const A of [P.array, ...dasar.pose.map((e) => e.P)]) for (let i = 0; i < n * 3; i += 3) { const z = A[i + 2]; if (z < 0.2) continue; const t = (z - 0.188) / 0.26, cx = -s * (0.006 + 0.05 * t), dx = A[i] - cx, dy = A[i + 1], r = Math.hypot(dx, dy), m = THREE.MathUtils.lerp(0.046, 0.03, Math.min(1, t * 2.4)); if (r > m) { A[i] = cx + dx * m / r; A[i + 1] = dy * m / r; } if (z > 0.27) A[i + 2] = 0.27; }
     g.morphAttributes.position = dasar.pose.map((e) => new THREE.BufferAttribute(e.P, 3)); g.morphAttributes.normal = dasar.pose.map((e) => new THREE.BufferAttribute(e.N, 3));
-    const si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
+    // siku dibelah oleh bidang bagi antara lengan bawah dan lengan atas
+    const si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), sumbu = new V(-s * 0.722, 0.055, 0.689).normalize(), bagi = sumbu.clone().add(new V(0, 0, 1)).normalize();
     for (let i = 0; i < n; i++) {
-      const z = P.getZ(i), w = THREE.MathUtils.smoothstep(z, -0.026, 0.03), f = THREE.MathUtils.clamp(z / SIKU, 0, 1) * (RUAS - 1), k = Math.min(RUAS - 2, Math.floor(f)), t = f - k;
-      si.set([0, 1 + k, 2 + k, 0], i * 4); sw.set([1 - w, w * (1 - t), w * t, 0], i * 4);
+      const x = P.getX(i), y = P.getY(i), z = P.getZ(i), w = halus(z, -0.026, 0.03), f = jepit(z / SIKU, 0, 1) * (RUAS - 1), k = Math.min(RUAS - 2, Math.floor(f)), t = f - k, u = halus(x * bagi.x + y * bagi.y + (z - SIKU) * bagi.z, -0.03, 0.032);
+      if (u > 0) { si.set([k + 1, k + 2, RUAS + 1, 0], i * 4); sw.set([(1 - t) * (1 - u), t * (1 - u), u, 0], i * 4); } else { si.set([0, 1 + k, 2 + k, 0], i * 4); sw.set([1 - w, w * (1 - t), w * t, 0], i * 4); }
     }
     g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
-    this.tulang = Array.from({ length: RUAS + 1 }, () => new THREE.Bone());
+    this.tulang = Array.from({ length: RUAS + 2 }, () => new THREE.Bone());
     const m = this.kulit = new THREE.SkinnedMesh(g, bahanKulit(dasar, kiri)); m.add(...this.tulang); m.bind(new THREE.Skeleton(this.tulang, this.tulang.map(() => new THREE.Matrix4())));
     m.castShadow = m.receiveShadow = true; m.frustumCulled = false; this.grup.add(m);
-    // lengan kaus dengan lipatan
-    const kain = new THREE.CylinderGeometry(1, 1, 1, 56, 26, true), K = kain.attributes.position, W = kain.attributes.uv;
+    // lengan kaus pendek: menempel di lengan atas, kelimnya sekitar 9 cm di atas siku, ujungnya membulat di bahu
+    const nA = 60, nT = 44, kain = new THREE.CylinderGeometry(1, 1, 1, nA, nT, true), K = kain.attributes.position, W = kain.attributes.uv, ey = new V(0, 1, 0).addScaledVector(sumbu, -sumbu.y).normalize(), ex = new V().crossVectors(ey, sumbu), p = new V();
     for (let i = 0; i < K.count; i++) {
-      const a = Math.atan2(K.getZ(i), K.getX(i)), t = (0.5 - K.getY(i)) * 0.36, z = 0.188 + t * 0.26, kelim = Math.exp(-(((t - 0.035) / 0.03) ** 2)), r = 0.051 + t * 0.021 + 0.0022 * kelim;
-      const lip = (0.0042 * Math.sin(a * 2 + z * 55 + 1.1 * Math.sin(a + z * 20)) + 0.0026 * Math.sin(a * 5 - z * 85 + 0.7) + 0.0015 * Math.sin(a * 9 + z * 40)) * THREE.MathUtils.smoothstep(t, 0.03, 0.2) + 0.002 * Math.sin(a * 3 + 1);
-      const rr = t < 0.012 ? r - 0.004 : r + lip; K.setXYZ(i, Math.cos(a) * rr * 1.04 - s * (0.006 + 0.05 * t), Math.sin(a) * rr, z); W.setXY(i, W.getX(i) * 6, t * 5);
+      const a = Math.atan2(K.getZ(i), K.getX(i)), v = 0.5 - K.getY(i), t = v < 0.06 ? 0.098 - 0.006 * Math.sin(v / 0.06 * Math.PI) - (v < 0.03 ? -0.02 * (1 - v / 0.03) : 0) : 0.098 + (v - 0.06) / 0.94 * 0.27, d = t - 0.092;
+      const dalam = v < 0.03 ? 0.0035 : 0, kelim = 0.0016 * Math.exp(-(((d - 0.018) / 0.006) ** 2)), tutup = t > 0.3 ? Math.sqrt(Math.max(0, 1 - ((t - 0.3) / 0.068) ** 2)) : 1, dl = halus(d, 0.012, 0.09);
+      const lip = (0.0042 * Math.sin(a * 2 + t * 46 + 1.1 * Math.sin(a + t * 22)) + 0.0026 * Math.sin(a * 5 - t * 74 + 0.7) + 0.0014 * Math.sin(a * 9 + t * 40)) * (0.25 + dl) + 0.0022 * Math.sin(a * 3 + 1) * (1 - dl);
+      const r = (1 + 0.16 * dl) * tutup, ra = (0.0585 - dalam + lip - kelim) * r, rb = (0.0525 - dalam + lip - kelim) * r; p.set(0, 0, SIKU).addScaledVector(sumbu, t).addScaledVector(ex, Math.cos(a) * ra).addScaledVector(ey, Math.sin(a) * rb - 0.003); K.setXYZ(i, p.x, p.y, p.z); W.setXY(i, W.getX(i) * 6, v * 5);
     }
-    kain.computeVertexNormals(); const l = new THREE.Mesh(kain, bahanKain()); l.castShadow = l.receiveShadow = true; this.tulang[RUAS].add(l);
-    // lengan atas: kain dari siku ke bahu, terlihat saat tangan menjangkau jauh
-    const at = new THREE.CylinderGeometry(0.074, 0.056, 1, 48, 30, true).rotateX(Math.PI / 2).translate(0, 0, 0.5), A = at.attributes.position; for (let i = 0; i < A.count; i++) { const a = Math.atan2(A.getY(i), A.getX(i)), z = A.getZ(i), k = 1 + 0.05 * Math.sin(a * 2 + z * 19 + Math.sin(a + z * 7)) + 0.035 * Math.sin(a * 5 - z * 31) + 0.015 * Math.sin(a * 9 + z * 17); A.setX(i, A.getX(i) * k); A.setY(i, A.getY(i) * k); }
-    at.computeVertexNormals(); this.atas = new THREE.Mesh(at, bahanKain()); this.atas.castShadow = this.atas.receiveShadow = true; this.atas.frustumCulled = false; this.sendi = new THREE.Mesh(new THREE.SphereGeometry(0.0565, 36, 24), bahanKain()); this.sendi.castShadow = this.sendi.receiveShadow = true; this.grup.add(this.atas, this.sendi);
+    kain.computeVertexNormals(); const l = this.kaus = new THREE.Mesh(kain, bahanKain()); l.castShadow = l.receiveShadow = true; l.frustumCulled = false; this.tulang[RUAS + 1].add(l);
     // kerangka genggaman tiap pose di ruang tangan: a (menuju kelingking), y (punggung tangan), c (menuju siku)
     const rangka = (e) => { const a = e.arah.clone(), t = e.titik.clone(); a.x *= s; t.x *= s; const y = new V(0, 1, 0).addScaledVector(a, -a.y).normalize(); return { t, q: new Q4().setFromRotationMatrix(new THREE.Matrix4().makeBasis(a, y, new V().crossVectors(a, y)).invert()) }; };
-    this.rangka = [rangka(dasar), ...dasar.pose.map(rangka)]; this.nama = ['dasar', ...dasar.pose.map((e) => e.nama)]; this.bobot = this.nama.map((_, i) => (i ? 0 : 1)); this.titik = new V(); this.balik = new Q4(); m.morphTargetInfluences = dasar.pose.map(() => 0); this.maks = 0.75;
-    Object.assign(this, { _b: new V(), _f: new V(), _y: new V(), _c: new V(), _z: new V(0, 0, 1), _v: new V(), _q: new THREE.Quaternion(), _p: new THREE.Quaternion(), _m: new THREE.Matrix4() });
+    this.rangka = [rangka(dasar), ...dasar.pose.map(rangka)]; this.nama = ['dasar', ...dasar.pose.map((e) => e.nama)]; this.bobot = this.nama.map((_, i) => (i ? 0 : 1)); this.titik = new V(); this.balik = new Q4(); m.morphTargetInfluences = dasar.pose.map(() => 0);
+    Object.assign(this, { b: new V(), y0: null, z0: new V(), psi: 0, B: new THREE.Matrix4(), S: new V(), W: new V(), E: new V(), X: new V(), Y: new V(), Z: new V(), f: new V(), g: new V(), u: new V(), v0: new V(), v1: new V(), h: new V(), P: new V(), Bh: new V(), _a: new V(), _c: new V(), _q: new Q4(), _p: new Q4(), _m: new THREE.Matrix4(), sendi: {} });
   }
   // Ubah genggaman pelan-pelan menuju satu pose
   pose(nama, laju) { const k = Math.max(0, this.nama.indexOf(nama)), B = this.bobot; let j = 0; for (let i = 0; i < B.length; i++) { B[i] += ((i === k ? 1 : 0) - B[i]) * laju; j += B[i]; } for (let i = 0; i < B.length; i++) { B[i] /= j; if (i) this.kulit.morphTargetInfluences[i - 1] = B[i]; } }
 
-  // Genggam gagang di `pusat`; `arah` menuju ujung ibu jari; lengan bawah menuju `siku`.
-  // Punggung tangan mengikuti letak siku terhadap gagang, dengan acuan menghadap ke atas
-  // supaya tidak terbalik ketika lengan hampir segaris dengan gagang.
-  // `acuan` = arah punggung tangan yang diinginkan, `kuatAcuan` = seberapa memaksa.
-  atur(pusat, arah, siku, bahu, acuan, kuatAcuan = 1.8) {
-    const b = this._b.copy(arah).negate().normalize(), f = this._f.subVectors(siku, pusat).normalize(), y = this._y.crossVectors(f, b).multiplyScalar(this.s), m = this.kulit, h = acuan ? this._c.copy(acuan) : this._c.set(0.25 * this.s, 1, 0.3);
-    this.titik.set(0, 0, 0); this.balik.set(0, 0, 0, 0); this.rangka.forEach((e, i) => { const w = this.bobot[i], d = this.balik.dot(e.q) < 0 ? -w : w; this.titik.addScaledVector(e.t, w); this.balik.x += e.q.x * d; this.balik.y += e.q.y * d; this.balik.z += e.q.z * d; this.balik.w += e.q.w * d; }); this.balik.normalize();
-    y.addScaledVector(h.addScaledVector(b, -h.dot(b)), kuatAcuan).normalize();
-    m.quaternion.setFromRotationMatrix(this._m.makeBasis(b, y, this._c.crossVectors(b, y))).multiply(this.balik);
-    m.position.copy(this.titik).applyQuaternion(m.quaternion).negate().add(pusat);
-    // tekuk pergelangan menuju siku, dibatasi seperti sendi asli
-    const inv = this._q.copy(m.quaternion).invert(), lokal = this._v.copy(siku).sub(m.position).applyQuaternion(inv).normalize(); this.tekuk = Math.acos(THREE.MathUtils.clamp(lokal.z, -1, 1));
-    const q = this._p.setFromUnitVectors(this._z.set(0, 0, 1), lokal); if (this.tekuk > this.maks) q.slerp(this._idn ??= new THREE.Quaternion(), 1 - this.maks / this.tekuk);
-    // puntiran: siku tetap menghadap wajar, sisanya disebar sepanjang lengan
-    const atas = this._c.set(0, 1, 0).applyQuaternion(inv).applyQuaternion(this._pi ??= new THREE.Quaternion()), pq = (this._r ??= new THREE.Quaternion()).copy(q).invert(); atas.applyQuaternion(pq);
-    const puntir = THREE.MathUtils.clamp(Math.atan2(-atas.x, atas.y), -1.1, 1.1) * 0.75;
-    for (let k = 0; k < RUAS; k++) this.tulang[k + 1].quaternion.setFromAxisAngle(this._z.set(0, 0, 1), puntir * k / (RUAS - 1)).premultiply(q);
-    this.puntir = puntir;
-    if (bahu) { const e = this._v.set(-this.s * 0.021, 0, 0.266).applyQuaternion(this.tulang[RUAS].quaternion).applyQuaternion(m.quaternion).add(m.position), d = this._c.subVectors(bahu, e), l = d.length(); this.atas.position.copy(e); this.sendi.position.copy(e); this.atas.quaternion.setFromUnitVectors(this._z.set(0, 0, 1), d.normalize()); this.atas.scale.set(1, 1, Math.max(0.02, l)); }
+  // Susun lengan untuk satu pilihan: `phi` = putaran tangan mengelilingi gagang, `psi` = ayunan siku
+  // mengelilingi garis bahu-pergelangan. Hasilnya seberapa tidak nyaman posisi itu.
+  nilai(phi, psi) {
+    const { b, y0, z0, B, S, W, E, X, Y, Z, f, g, u, v0, v1, h, s, _a: a, _c: c, titik: t } = this, e = B.elements, cp = Math.cos(phi), sp = Math.sin(phi);
+    a.copy(y0).multiplyScalar(cp).addScaledVector(z0, sp); c.crossVectors(b, a);
+    // sumbu tangan di dunia: kolom matriks (b a c) dikali rangka genggaman
+    X.copy(b).multiplyScalar(e[0]).addScaledVector(a, e[1]).addScaledVector(c, e[2]); Y.copy(b).multiplyScalar(e[4]).addScaledVector(a, e[5]).addScaledVector(c, e[6]); Z.copy(b).multiplyScalar(e[8]).addScaledVector(a, e[9]).addScaledVector(c, e[10]);
+    W.copy(this.P).addScaledVector(X, -t.x).addScaledVector(Y, -t.y).addScaledVector(Z, -t.z);
+    u.subVectors(W, this.Bh); let d = u.length(); u.divideScalar(d); const geser = d > REGANG ? d - REGANG : d < LIPAT ? d - LIPAT : 0; S.copy(this.Bh).addScaledVector(u, geser); d -= geser;
+    const l = (L1 * L1 - L2 * L2 + d * d) / (2 * d), r = Math.sqrt(Math.max(1e-6, L1 * L1 - l * l));
+    v0.set(s * this.lebar, -1, 0.2); v0.addScaledVector(u, -v0.dot(u)).normalize(); v1.crossVectors(u, v0); g.copy(v0).multiplyScalar(Math.cos(psi)).addScaledVector(v1, Math.sin(psi) * s); E.copy(S).addScaledVector(u, l).addScaledVector(g, r); f.subVectors(E, W).divideScalar(L2);
+    const lx = f.dot(X) * s, ly = f.dot(Y), lz = f.dot(Z), ulnar = Math.atan2(lx, lz) * D, tengadah = Math.atan2(ly, Math.hypot(lx, lz)) * D;
+    // puntiran lengan bawah: arah ibu jari dibanding bidang engsel siku
+    a.copy(X).addScaledVector(c.copy(Z).add(f), -X.dot(f) / Math.max(0.02, 1 + lz)); g.subVectors(S, E); g.addScaledVector(f, -g.dot(f)).normalize().multiplyScalar(-s); this.putar = Math.atan2(c.crossVectors(g, a).dot(f), g.dot(a)); const puntir = this.putar * D * s, o = this.sendi;
+    o.ulnar = ulnar; o.tengadah = tengadah; o.puntir = puntir; o.geser = geser; o.siku = Math.acos(jepit((L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2), -1, 1)) * D;
+    return ((ulnar - 6) / 13) ** 2 + lewat(ulnar, SENDI.ulnar, 3) + ((tengadah - 12) / 27) ** 2 + lewat(tengadah, SENDI.tengadah, 4) + ((puntir - 35) / 58) ** 2 + lewat(puntir, SENDI.puntir, 5) + (psi / 0.95) ** 2 + (Math.max(0, 0.03 + 0.11 * jepit((0.46 - E.z) / 0.16, 0, 1) - E.y) / 0.035) ** 2 + (geser / 0.12) ** 2 + this.kuat * (1 - Y.dot(h));
+  }
+
+  // Genggam gagang di `pusat`; `arah` menuju ujung ibu jari; lengan menggantung dari `bahu`.
+  // `acuan` = arah punggung tangan yang disukai, `kuat` = seberapa penting, `lebar` = siku melebar ke samping.
+  atur(pusat, arah, bahu, acuan, kuat = 0.8, lebar = 0.45, dt = 1 / 60) {
+    const b = this.b.copy(arah).negate().normalize(), m = this.kulit; this.P.copy(pusat); this.Bh.copy(bahu); this.kuat = kuat; this.lebar = lebar; if (acuan) this.h.copy(acuan).normalize(); else this.h.set(0.1 * this.s, 1, 0.2).normalize();
+    this.titik.set(0, 0, 0); this.balik.set(0, 0, 0, 0); this.rangka.forEach((e, i) => { const w = this.bobot[i], d = this.balik.dot(e.q) < 0 ? -w : w; this.titik.addScaledVector(e.t, w); this.balik.x += e.q.x * d; this.balik.y += e.q.y * d; this.balik.z += e.q.z * d; this.balik.w += e.q.w * d; }); this.balik.normalize(); this.B.makeRotationFromQuaternion(this.balik);
+    const awal = !this.y0; if (awal) this.y0 = this.h.clone(); this.y0.addScaledVector(b, -this.y0.dot(b)); if (this.y0.lengthSq() < 1e-4) this.y0.set(0.3, 0.2, 1).addScaledVector(b, -b.dot(this._a.set(0.3, 0.2, 1))); this.y0.normalize(); this.z0.crossVectors(b, this.y0);
+    // cari posisi ternyaman, mulai dari posisi sebelumnya; perubahannya dibatasi tiap frame supaya siku tidak meloncat
+    const bebas = awal || this.lompat, m1 = bebas ? 9 : 9 * dt, psi0 = this.psi; let phi = 0, psi = psi0, n = Infinity; if (bebas) { this.lompat = false; for (let i = 0; i < 36; i++) for (let j = -5; j <= 5; j++) { const v = this.nilai(i / 36 * 6.2832, j * 0.24); if (v < n) { n = v; phi = i / 36 * 6.2832; psi = j * 0.24; } } } else n = this.nilai(phi, psi);
+    for (let k = 0.16; k > 0.006; k *= 0.5) for (let i = 0; i < 6; i++) { let maju = false; for (const [x, y] of ARAH8) { if (!bebas && (Math.abs(phi + x * k) > m1 || Math.abs(psi + y * k - psi0) > m1)) continue; const v = this.nilai(phi + x * k, psi + y * k); if (v < n - 1e-6) { n = v; phi += x * k; psi += y * k; maju = true; break; } } if (!maju) break; }
+    // terjebak di posisi canggung (misalnya setelah melepas botol)? cari yang lebih nyaman, lalu putar ke sana sedikit demi sedikit
+    if (!bebas && n > 3) { let q = n - 1.5, a = 0, c = 0; for (let i = -9; i < 9; i++) for (let j = -2; j <= 2; j++) { const v = this.nilai(i / 9 * Math.PI, psi0 + j * 0.45); if (v < q) { q = v; a = i / 9 * Math.PI; c = j * 0.45; } } if (q < n - 1.5) { phi = jepit(a, -m1, m1); psi = psi0 + jepit(c, -m1, m1); } }
+    this.beban = this.nilai(phi, psi); this.psi = psi; const { X, Y, Z, W, f } = this; m.quaternion.setFromRotationMatrix(this._m.makeBasis(X, Y, Z)); m.position.copy(W); this.y0.multiplyScalar(Math.cos(phi)).addScaledVector(this.z0, Math.sin(phi)).normalize();
+    // tulang di ruang tangan: ayun pergelangan, sebar puntiran, lalu engsel siku
+    const lokal = this._a.set(f.dot(X), f.dot(Y), f.dot(Z)), ayun = this._q.setFromUnitVectors(this._c.set(0, 0, 1), lokal); this.tekuk = Math.acos(jepit(lokal.z, -1, 1)); this.puntir = this.putar;
+    for (let k = 0; k < RUAS; k++) this.tulang[k + 1].quaternion.setFromAxisAngle(this._c.set(0, 0, 1), -this.putar * k / (RUAS - 1)).premultiply(ayun);
+    const T = this.tulang[RUAS + 1]; T.quaternion.copy(this.tulang[RUAS].quaternion).multiply(this._p.setFromAxisAngle(this._c.set(0, 1, 0), -this.s * (Math.PI - this.sendi.siku / D - REBAH))); T.position.copy(lokal).multiplyScalar(L2).sub(this._c.set(0, 0, L2).applyQuaternion(T.quaternion));
   }
 }
+const ARAH8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]];

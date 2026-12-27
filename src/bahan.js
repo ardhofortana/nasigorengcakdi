@@ -36,6 +36,12 @@ export const bahanKulit = (d, kiri) => {
   };
   return m;
 };
+// Bumbu halus: bawang cincang yang direndam minyak. Lembut dan basah seperti bubur, bukan butiran kering.
+export const bahanBumbu = () => sekali('bumbu', () => permukaan(new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.34, clearcoat: 0.55, clearcoatRoughness: 0.16 }), {
+  warna: `float a=fb(p*150.),b=nz(p*640.),c=nz(p*430.+21.);diffuseColor.rgb=mix(vec3(.25,.14,.04),vec3(.37,.245,.09),smoothstep(.25,.65,a));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.50,.38,.18),smoothstep(.56,.8,b)*.5);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.27,.13,.03),smoothstep(.7,.9,nz(p*360.+5.))*.5);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.09,.16,.02),smoothstep(.83,.88,c)*.8);`,
+  kasar: `roughnessFactor=.34+.16*nz(p*160.);`, tonjol: `nz(p*640.)*.00016+fb(p*190.)*.0011`,
+}));
+export const minyakBumbu = () => sekali('minyakbumbu', () => new THREE.MeshPhysicalMaterial({ color: 0x9a5a10, roughness: 0.06, transparent: true, opacity: 0.62, depthWrite: false }));
 export const bahanKain = () => sekali('kain', () => permukaan(new THREE.MeshStandardMaterial({ color: 0x2f3c5c, roughness: 0.95, side: THREE.DoubleSide }), {
   warna: `diffuseColor.rgb*=.75+.5*fb(p*30.);diffuseColor.rgb*=.9+.2*nz(p*900.);`, tonjol: `nz(p*vec3(1200.,1200.,1200.))*.0003+fb(p*22.)*.004`,
 }));
