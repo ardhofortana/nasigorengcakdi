@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Nasi Goreng Cak Di</title>
+<meta name="claude:search" content="Game 3D masak nasi goreng kaki lima dari sudut pandang penjual, di malam hari. Pemain menuang minyak, memecah telur, memasukkan bumbu, nasi, sayur, dan saus, lalu mengaduknya dengan sutil, melempar wajan, dan mengatur api. Ada suara desis dan dentingan wajan. Bisa dimainkan di laptop dan HP. Simulasi memasak, cooking simulator, wok game.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&display=swap">
+  <script type="module" crossorigin src="./assets/index-DgXOV_Cf.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-CnPEv3np.css">
+</head>
+<body>
+<canvas id="layar" aria-label="Wajan nasi goreng dari sudut pandang penjual"></canvas>
+<div id="bawah">
+  <div class="papan api" role="group" aria-label="Besar api"><span>Api</span><button data-api="0" aria-pressed="false">Kecil</button><button data-api="1" aria-pressed="true">Sedang</button><button data-api="2" aria-pressed="false">Besar</button></div>
+  <div class="papan petunjuk"><span data-petunjuk="ambil"><kbd>Klik</kbd> bahan atau botol: ambil</span><span data-petunjuk="aduk"><kbd>Tahan klik</kbd> lalu gerakkan: aduk</span><span data-petunjuk="lempar"><kbd>Spasi</kbd> lempar wajan</span></div>
+  <div class="papan jempol" data-petunjuk="ambil">Ketuk bahan untuk mengambil, geser jari untuk mengaduk</div>
+</div>
+<button id="lempar">Lempar</button>
+<div id="tanda" aria-hidden="true"></div>
+<div id="pesan" role="status"></div>
+<div id="pilih" class="papan"></div>
+<div id="kanan"><button id="ulang">Ulang dari kosong</button><button id="suara" aria-pressed="true">Suara nyala</button></div>
+<button id="detail" aria-label="Ganti tingkat detail"><span id="fps">–</span> fps, detail <b>tinggi</b></button>
+<div id="putar"><p>Putar HP-mu ke samping</p></div>
+<div id="muat"><p>Menyalakan kompor…</p><div class="bar"><div id="isi"></div></div></div>
+</body>
+</html>
