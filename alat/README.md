@@ -11,3 +11,6 @@ Butuh Python 3 dengan `numpy`, `Pillow`, dan `bpy` (Blender sebagai modul).
   Pose tambahan (menggenggam botol, telur, dan tangan terbuka) dibuat dengan `genggam.py` dan `pose_buka.py`, lalu ikut diekspor: `ekspor.py kanan botol`, `ekspor.py kiri telur buka keran sendok`.
   `pose_keran.py .032` membuat genggaman roda keran LPG, `pose_sendok.py` menjepit sendok teh.
 - `suara/`: `daftar.tsv` berisi kalimat permintaan untuk ElevenLabs Sound Effects; `olah.py <folder mentah>` memotong, meratakan, dan membuat putarannya mulus.
+- `api/`: api dan asap dari simulasi Blender, diputar di game oleh `src/semburan.js`. Butuh Blender resmi 5.3 (modul `bpy` dari pip gagal menghitung gas). Untuk tiap nama `sambar`, `lidah`, `asap`, `kepul`:
+  1. `blender -b --factory-startup -t 1 -P simulasi.py -- <nama> <petak> <folder>` (petak yang dipakai: sambar 112, lidah 100, asap 80, kepul 84);
+  2. `python3 lembar.py <nama> <folder> ../../public/assets/api` memproyeksikan dari sudut kamera game, menyambung putarannya, dan menulis lembar gambar, versi kecil untuk HP, serta data arah gerak.

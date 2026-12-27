@@ -19,6 +19,7 @@ import { Ambil } from './ambil.js';
 import { Suara } from './suara.js';
 import { Api } from './api.js';
 import { Keran } from './keran.js';
+import { muatSemburan } from './semburan.js';
 import { Kontrol } from './kontrol.js';
 
 const V = THREE.Vector3, $ = (s) => document.querySelector(s), uji = location.hash.startsWith('#uji');
@@ -35,7 +36,7 @@ async function mulai() {
   r.shadowMap.enabled = true; r.shadowMap.type = ringan ? THREE.PCFShadowMap : THREE.PCFShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.02; r.info.autoReset = false;
   ukuran.anisotropi = Math.min(8, r.capabilities.getMaxAnisotropy());
   const unduh = async (u, b) => { const j = await (await fetch(u)).json(); maju(b); return j; };
-  const [cahaya, tKanan, tKiri] = await Promise.all([unduh('./assets/cahaya.json', 0.3), ...['kanan', 'kiri'].map((n) => muatTangan(n, ringan ? 'ringan' : 'tinggi').then((t) => (maju(0.1), t))), muatTekstur((d) => maju(d * 0.4)), muatMakanan(), muatLabel()]);
+  const [cahaya, tKanan, tKiri] = await Promise.all([unduh('./assets/cahaya.json', 0.3), ...['kanan', 'kiri'].map((n) => muatTangan(n, ringan ? 'ringan' : 'tinggi').then((t) => (maju(0.1), t))), muatTekstur((d) => maju(d * 0.4)), muatMakanan(), muatLabel(), muatSemburan(ringan)]);
 
   const adegan = new THREE.Scene(); adegan.background = new THREE.Color(0x05060a); adegan.fog = new THREE.Fog(0x07080c, 7, 20);
   { // pantulan lampu malam dari HDRI Poly Haven
@@ -128,7 +129,7 @@ async function mulai() {
     sutil.grup.position.copy(alat.p); sutil.grup.quaternion.copy(alat.q);
 
     const W = { p: wok.p.toArray(), q: wok.q.toArray() }, S = { p: alat.p.toArray(), q: alat.q.toArray(), aktif: !lempar }; nasi.f.maju(dt, { p: wok0.p.toArray(), q: wok0.q.toArray() }, W, { p: alat0.p.toArray(), q: alat0.q.toArray() }, S); masak.maju(dt, W, S, [alat.kec.x, alat.kec.y, alat.kec.z]);
-    api.maju(dt, waktu); api.uapKuat.value = 0.08 + 0.25 * masak.suhu * nasi.f.n / nasi.f.kapasitas + 1.5 * masak.desis + api.kobar.value * 0.3; lampu.spot.intensity = 3.4 + 0.05 * Math.sin(waktu * 47);
+    const penuh = nasi.f.n / nasi.f.kapasitas; api.isi = Math.min(1, penuh * 3 + masak.adaMinyak); api.desis = masak.desis; api.siraman = masak.siraman; masak.siraman = 0; api.uapKuat.value = 0.08 + 0.5 * masak.suhu * Math.min(1, penuh * 1.5) + 0.75 * masak.desis + api.kobar.value * 0.15; api.maju(dt, waktu); lampu.spot.intensity = 3.4 + 0.05 * Math.sin(waktu * 47);
 
     // tangan mengikuti gagang
     const K = asal.kanan, I = asal.kiri; K.p.copy(sutil.pusat).applyQuaternion(alat.q).add(alat.p); K.a.copy(sutil.arah).applyQuaternion(alat.q).negate(); K.e.set(PEGANG.sx + (K.p.x - 0.2) * 0.6, 0.17 + (K.p.y - 0.17) * 0.4, PEGANG.sz + (K.p.z - 0.2) * 0.6);

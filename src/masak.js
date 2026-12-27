@@ -20,7 +20,7 @@ export class Masakan {
     this.kuning = new Float32Array(m); // bagian kuning telur
     this.kerak = new Float32Array(m); this.alas = new Float32Array(m); this.dalam = new Uint8Array(m); this._t = new Float32Array(m); this.daftar = [];
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = (i + 0.5) * this.sel - LEBAR / 2, z = (j + 0.5) * this.sel - LEBAR / 2, r2 = x * x + z * z, k = j * N + i; this.alas[k] = (WAJAN.Rs - Math.sqrt(WAJAN.Rs ** 2 - r2)) * 1000; if (r2 < (LEBAR / 2 - this.sel) ** 2) { this.dalam[k] = 1; this.daftar.push(k); } }
-    this.daftar = Int32Array.from(this.daftar); this.suhu = 0.2; this.api = 1; this.basah = 0; this.telurTunggu = 0; this.jumlah = {}; this.kejadian = []; this.kosongkan();
+    this.daftar = Int32Array.from(this.daftar); this.suhu = 0.2; this.api = 1; this.basah = 0; this.siraman = 0; this.telurTunggu = 0; this.jumlah = {}; this.kejadian = []; this.kosongkan();
   }
 
   kosongkan() {
@@ -49,7 +49,7 @@ export class Masakan {
         const beri = Math.min(muat, mm3 * 0.86 / this.kap); if (muat > 0) for (const i of kena) if (f.x[i * 3 + 1] > atas - f.r * 5) a[i] += beri * Math.max(0, 2.4 - a[i]) / muat; mm3 -= beri * this.kap;
       }
     }
-    this.sebar(jenis, x, z, mm3, jari); this.suhu = Math.max(0.12, this.suhu - ml * (jenis === 'minyak' ? 0.0006 : 0.0022)); if (jenis !== 'minyak') this.basah = Math.min(1.5, this.basah + ml * 0.05);
+    this.sebar(jenis, x, z, mm3, jari); this.suhu = Math.max(0.12, this.suhu - ml * (jenis === 'minyak' ? 0.0006 : 0.0022)); if (jenis !== 'minyak') { this.basah = Math.min(1.5, this.basah + ml * 0.05); this.siraman += ml * jepit((this.suhu - 0.28) * 2, 0, 1); }
   }
 
   sebar(jenis, x, z, mm3, jari) {
