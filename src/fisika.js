@@ -43,6 +43,11 @@ export class Butiran {
     this.w[j] = (acak() - 0.5) * 12; this.w[j + 1] = (acak() - 0.5) * 12; this.w[j + 2] = (acak() - 0.5) * 12; this.kena[i] = 0; this.gelap[i] = 0; this.jatuh[i] = 0; return i;
   }
 
+  // Butir ke-i diambil dari wajan; tempatnya diisi butir terakhir
+  buang(i) {
+    const l = --this.n; this.np = 0; if (i === l) return; for (const a of [this.x, this.x0, this.v, this.w]) a.copyWithin(i * 3, l * 3, l * 3 + 3); this.q.copyWithin(i * 4, l * 4, l * 4 + 4); for (const a of [this.kena, this.gelap, this._g, this.jatuh]) a[i] = a[l];
+  }
+
   isi(pusat) {
     this.n = this.kapasitas; const { n, x, acak } = this;
     for (let i = 0; i < n; i++) {

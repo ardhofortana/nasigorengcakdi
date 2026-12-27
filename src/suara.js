@@ -1,12 +1,13 @@
 // Suara berlapis: putaran yang volumenya mengikuti wajan (kompor, desis, letupan, kucuran, jalan) dan suara sekali bunyi.
 // Logam wajannya rekaman asli: `adu` = sutil beradu dengan wajan, satu bunyi per sapuan; `ketuk` = wajan dipukul sekali.
 // Selebihnya dari ElevenLabs. Cara memotongnya di alat/suara.
-const PUTAR = ['kompor', 'desis', 'desis_basah', 'letup', 'kerisik', 'kucur', 'jalan'], SEKALI = ['adu1', 'adu2', 'adu3', 'adu4', 'adu5', 'adu6', 'ketuk1', 'ketuk2', 'ketuk3', 'ketuk4', 'ketuk5', 'botol_ambil', 'botol_taruh', 'telur_ketuk', 'telur_buka', 'siram', 'nasi', 'sambar', 'lempar', 'motor', 'keran'];
+const PUTAR = ['kompor', 'desis', 'desis_basah', 'letup', 'kerisik', 'kucur', 'jalan'], SEKALI = ['adu1', 'adu2', 'adu3', 'adu4', 'adu5', 'adu6', 'ketuk1', 'ketuk2', 'ketuk3', 'ketuk4', 'ketuk5', 'botol_ambil', 'botol_taruh', 'telur_ketuk', 'telur_buka', 'siram', 'nasi', 'sambar', 'lempar', 'motor', 'keran', 'kertas_lipat', 'kertas_ambil', 'karet'];
 const jepit = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), acak = (a, b) => a + Math.random() * (b - a), PINGGIR = 0.15;
 // nama kejadian -> [berkas, volume, kecepatan putar, sebaran kecepatan, kiri-kanan]
 const KEJADIAN = {
   ambil_botol: ['botol_ambil', 0.5, 1, 0.06, 0.45], taruh_botol: ['botol_taruh', 0.55, 1, 0.06, 0.45], ambil_plastik: ['kerisik', 0.5, 0.7, 0.05, 0.4, 0.14], taruh_plastik: ['botol_taruh', 0.22, 0.62, 0.05, 0.4],
   ambil_telur: ['telur_ketuk', 0.12, 1.5, 0.1, -0.5], jumput: ['kerisik', 0.7, 1.25, 0.12, -0.35, 0.22], sendok: ['kerisik', 0.8, 0.8, 0.1, -0.4, 0.3], sutil_angkat: ['ketuk4', 0.12, 1.05, 0.06, 0.2], sutil_letak: ['ketuk1', 0.2, 1, 0.05, 0.2],
+  kertas_lipat: ['kertas_lipat', 0.55, 1, 0.08, 0.1], kertas_ambil: ['kertas_ambil', 0.55, 1, 0.05, 0.4], karet: ['karet', 0.5, 1, 0.05, 0.15],
   telur_ketuk: ['telur_ketuk', 0.75, 1, 0.07, -0.25], telur_buka: ['telur_buka', 0.7, 1, 0.07, -0.1], telur_jatuh: ['siram', 0.34, 1.18, 0.06, 0], siram: ['siram', 0.42, 1, 0.08, 0.05], sayur: ['siram', 0.4, 1.32, 0.08, 0], nasi: ['nasi', 0.62, 1, 0.06, 0], lempar: ['lempar', 0.6, 1, 0.07, 0], sambar: ['sambar', 0.6, 1, 0.1, 0.1], dentang: ['ketuk3', 0.26, 1, 0.04, 0], mendarat: ['ketuk2', 0.42, 0.86, 0.04, 0], kompor_putar: ['keran', 0.5, 1, 0.09, -0.3],
 };
 

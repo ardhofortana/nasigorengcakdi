@@ -5,7 +5,7 @@
 // kecil di permukaan wajan. Benda padat (nasi, gumpalan telur, sayur, ayam) adalah butir fisika.
 import { WAJAN, BILAH } from './fisika.js';
 
-export const JENIS = { nasi: 0, telur: 1, sawi: 2, kol: 3, tauge: 4, ayam: 5 };
+export const JENIS = { nasi: 0, telur: 1, sawi: 2, kol: 3, tauge: 4, ayam: 5 }, NAMA = Object.keys(JENIS);
 export const CAIR = ['minyak', 'telur', 'saus', 'kecap', 'bumbu'];
 const LEBAR = 0.4; // sisi petak cairan (m)
 const jepit = (x, a, b) => (x < a ? a : x > b ? b : x);
@@ -37,6 +37,10 @@ export class Masakan {
     this.jenis[i] = JENIS[jenis]; this.saus[i] = sifat.saus ?? 0; this.kecap[i] = sifat.kecap ?? 0; this.bumbu[i] = sifat.bumbu ?? 0; this.minyak[i] = sifat.minyak ?? 0; this.panas[i] = sifat.panas ?? 0.12; this.matang[i] = sifat.matang ?? 0; this.umur[i] = 0; this.jumlah[jenis]++;
     this.suhu = Math.max(0.12, this.suhu - (jenis === 'telur' ? 0 : 0.00028)); this.basah = Math.min(1.5, this.basah + { nasi: 0.0007, telur: 0.0008, sawi: 0.007, kol: 0.007, tauge: 0.007, ayam: 0.003 }[jenis] * (1700 / this.f.kapasitas)); return i;
   }
+
+  buang(i) { const l = this.f.n - 1; this.jumlah[NAMA[this.jenis[i]]]--; for (const a of [this.jenis, this.saus, this.kecap, this.bumbu, this.minyak, this.panas, this.matang, this.umur]) a[i] = a[l]; this.f.buang(i); }
+  // sudah jadi nasi goreng? isinya cukup, hampir semuanya bersaus, jadi boleh dibungkus
+  get jadi() { const { f, jenis } = this; if (this.jumlah.nasi < 0.05 * f.kapasitas) return false; let n = 0, s = 0; for (let i = 0; i < f.n; i++) if (jenis[i] === 0) { n++; if (this.saus[i] + this.kecap[i] * 1.5 > 0.2) s++; } return s > 0.72 * n; }
 
   // Cairan jatuh di (x, z) relatif wajan sebanyak `ml`. Kalau ada makanan di bawahnya, sebagian besar melapisi makanan itu dulu.
   tuang(jenis, x, z, ml, W, jari = 0.014) {

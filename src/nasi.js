@@ -47,6 +47,12 @@ export class Nasi {
     }
   }
 
+  // Ambil butir ke-i dari wajan. Hasilnya rupanya, untuk digambar lagi di sutil dan di kertas bungkus
+  buang(i) {
+    const y = this.masak.jenis[i], gl = this.f.gelap[i], l = this.f.n - 1; this.rupa(i, y); const t = 1 - 0.3 * gl, r = { y, c: [this._c[0] * t, this._c[1] * t, this._c[2] * t], s: this._s }; this.masak.buang(i);
+    if (i !== l) { this.d.copyWithin(i * 4, l * 4, l * 4 + 4); this.or.copyWithin(i * 3, l * 3, l * 3 + 3); for (const a of [this.a, this.b, this.rebah, this.renggang]) a[i] = a[l]; } return r;
+  }
+
   // warna dan ukuran butir ke-i -> this._c, this._s
   rupa(i, y) {
     const m = this.masak, a = this.a[i], b = this.b[i], s = m.saus[i], k = m.kecap[i], u = m.bumbu[i], t = m.matang[i], g = this.g; let R, G, B, z, serapan = 1;

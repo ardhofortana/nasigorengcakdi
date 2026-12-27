@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 
 export const T = {};
-export const ukuran = { anisotropi: 4 };
+export const ukuran = { anisotropi: 4 }, LAMPU = [0.2, 0.5, -0.33]; // letak bohlam
 const derau = /* glsl */`
 float h31(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
 float nz(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
@@ -32,7 +32,7 @@ export const bahanKulit = (d, kiri) => {
   m.onBeforeCompile = (h) => {
     h.fragmentShader = h.fragmentShader.replace('#include <lights_physical_pars_fragment>', THREE.ShaderChunk.lights_physical_pars_fragment.replace(
       'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseContribution );',
-      'vec3 rembes = vec3( .30, .10, .045 ); vec3 lembut = clamp( ( dot( geometryNormal, directLight.direction ) + rembes ) / ( 1. + rembes ), 0., 1. ); reflectedLight.directDiffuse += lembut * lembut * ( 3. - 2. * lembut ) * .35 * directLight.color * BRDF_Lambert( material.diffuseContribution ) + lembut * .68 * directLight.color * BRDF_Lambert( material.diffuseContribution );'));
+      'float terik = max( directLight.color.r, .001 ); vec3 cahaya = directLight.color * ( terik > 7. ? ( 7. + ( terik - 7. ) * .12 ) / terik : 1. ); vec3 rembes = vec3( .30, .10, .045 ) * min( 1., 5. / terik ); vec3 lembut = clamp( ( dot( geometryNormal, directLight.direction ) + rembes ) / ( 1. + rembes ), 0., 1. ); reflectedLight.directDiffuse += lembut * lembut * ( 3. - 2. * lembut ) * .35 * cahaya * BRDF_Lambert( material.diffuseContribution ) + lembut * .68 * cahaya * BRDF_Lambert( material.diffuseContribution );'));
   };
   return m;
 };
@@ -79,6 +79,9 @@ export const mejaSeng = () => sekali('ms', () => permukaan(new THREE.MeshStandar
   kasar: `roughnessFactor=clamp(.24+.5*fb(p*11.)+.25*smoothstep(.5,.7,fb(p*vec3(16.,1.,13.)+4.)),.12,.95);metalnessFactor_=1.;`.replace('metalnessFactor_=1.;', ''),
   tonjol: `fb(p*9.)*.004+nz(p*vec3(18.,1.,900.))*.00012`, kuat: 0.8,
 }));
+// Pantulan bohlam di meja diredam (0..1) saat pandangan mendekat untuk membungkus, supaya kertasnya tidak tenggelam di silau
+const warnaMeja = new THREE.Color(0xb2b0aa);
+export const redamMeja = (w) => { const m = mejaSeng(); m.metalness = 0.7 * (1 - 0.45 * w); m.color.copy(warnaMeja).multiplyScalar(1 - (ukuran.ringan ? 0.05 : 0.2) * w); };
 export const bajaWajan = () => sekali('bw', () => permukaan(new THREE.MeshStandardMaterial({ color: 0x77716a, metalness: 1, roughness: 0.4, side: THREE.DoubleSide }), {
   warna: `float rr=length(p.xz)/.3,n=fb(p*14.);vec3 gosong=vec3(.085,.06,.045),kuning=vec3(.46,.34,.2);diffuseColor.rgb*=.72+.5*fb(p*24.);diffuseColor.rgb=mix(diffuseColor.rgb,kuning,smoothstep(.95,.5,rr+n*.35)*.55);diffuseColor.rgb=mix(diffuseColor.rgb,gosong,smoothstep(1.02,.35,rr+(n-.4)*.7)*.8);float s=smoothstep(.9,1.,nz(vec3(atan(p.z,p.x)*70.,rr*5.,1.)))+smoothstep(.93,1.,nz(vec3(p.x*220.,2.,p.z*30.)));diffuseColor.rgb*=1.+.3*s;diffuseColor.rgb*=.9+.2*nz(vec3(rr*160.,0.,1.));`,
   kasar: `float rr=length(p.xz)/.3;roughnessFactor=clamp(.25+.26*fb(p*20.)+.08*rr,.16,.9);`,
@@ -98,3 +101,13 @@ export const plastik = (warna, r = 0.4) => new THREE.MeshPhysicalMaterial({ colo
 export const kertas = () => sekali('kt', () => permukaan(new THREE.MeshStandardMaterial({ color: 0xb48a5c, roughness: 0.9, side: THREE.DoubleSide }), {
   warna: `diffuseColor.rgb*=.86+.25*fb(p*vec3(14.,14.,60.));diffuseColor.rgb*=.94+.12*nz(p*vec3(300.,1.,1400.));`, tonjol: `fb(p*16.)*.003`,
 }));
+// Kertas yang dilipat: polanya menempel pada kertasnya (atribut `asal`), jadi tidak bergeser saat dilipat.
+// Sisi dalam lebih gelap dan licin berminyak, sisi luar lebih terang dan kasar. `bara` = terang tambahan di rak yang gelap.
+export const kertasLipat = (bara = 0) => {
+  const m = permukaan(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, side: THREE.DoubleSide, vertexColors: true, emissive: 0x8a5f38, emissiveIntensity: bara }), {
+    warna: `diffuseColor.rgb*=.86+.25*fb(p*vec3(14.,14.,60.));diffuseColor.rgb*=.94+.12*nz(p*vec3(300.,1.,1400.));if(p.y>.5&&gl_FrontFacing)diffuseColor.rgb*=vec3(.76,.72,.62);`, kasar: `if(p.y>.5&&gl_FrontFacing)roughnessFactor=.62;`, tonjol: `fb(p*16.)*.003`,
+  }), asli = m.onBeforeCompile, kunci = m.customProgramCacheKey;
+  m.onBeforeCompile = (s) => { asli(s); s.vertexShader = s.vertexShader.replace('varying vec3 vO;', 'varying vec3 vO;attribute vec3 asal;').replace('vO=position;', 'vO=asal;')
+    // kertas dua sisi: pergeseran bayangan selalu ke arah lampu, supaya sisi yang terbalik tidak membayangi dirinya sendiri
+    .replace('#include <shadowmap_vertex>', THREE.ShaderChunk.shadowmap_vertex.replace('vec4 shadowWorldPosition;', `if(dot(shadowWorldNormal,vec3(${LAMPU.map((v) => v.toFixed(3)).join(',')})-worldPosition.xyz)<0.)shadowWorldNormal=-shadowWorldNormal;vec4 shadowWorldPosition;`)); }; m.customProgramCacheKey = () => `asal${kunci()}`; return m;
+};

@@ -1,4 +1,5 @@
 // Pastikan tangan tidak pernah terpelintir di semua posisi aduk dan saat melempar: node uji/tangan.cjs
+// Genggaman sutil bertelunjuk di atas gagang, jadi punggung tangan kanan boleh sampai menghadap ke samping, tapi tidak ke bawah.
 // Gagang wajan tegak, jadi punggung tangan kiri menghadap keluar saat menggenggamnya dan ke atas saat di keran.
 const { chromium } = require('playwright');
 (async () => { const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: 640, height: 360 } }); await p.goto('http://localhost:5199/#uji-ringan'); await p.waitForFunction(() => document.title === 'siap', null, { timeout: 45000 });
@@ -6,4 +7,4 @@ const { chromium } = require('playwright');
     const catat = (hitung = true) => { for (const [n, l] of [['kanan', kanan], ['kiri', kiri]]) { const y = new V(0, 1, 0).applyQuaternion(l.kulit.quaternion), r = o[n]; r[0] = Math.min(r[0], n === 'kiri' ? Math.max(y.y, -y.x) : y.y); r[1] = Math.max(r[1], l.tekuk * 57.3); if (lalu[n] && hitung) r[2] = Math.max(r[2], y.angleTo(lalu[n]) * 57.3); lalu[n] = y; } };
     for (let ring = 0; ring <= 4; ring++) game.maju(1.4, (t) => { const a = t / 1.4 * 6.283, r = 0.045 * ring; k.bidik.set(Math.cos(a) * r, Math.sin(a) * r); catat(t > 0.12); });
     for (const api of [0, 2]) { k.aturApi(api); k.tekan = false; game.maju(0.4, () => catat()); k.padaLempar(); game.maju(3.4, () => catat()); } return o; });
-  for (const [n, [atas, tekuk, lompat]] of Object.entries(h)) console.log(atas > 0.1 && tekuk < 75 && lompat < 15 ? 'OK  ' : 'GAGAL', n, n === 'kiri' ? 'punggung tangan menghadap atas atau keluar (min)' : 'punggung tangan menghadap atas (min)', atas.toFixed(2), '| tekukan maks', tekuk.toFixed(0), '| putaran per frame maks', lompat.toFixed(1)); await b.close(); })();
+  for (const [n, [atas, tekuk, lompat]] of Object.entries(h)) console.log(atas > (n === 'kanan' ? -0.15 : 0.1) && tekuk < 75 && lompat < 15 ? 'OK  ' : 'GAGAL', n, n === 'kiri' ? 'punggung tangan menghadap atas atau keluar (min)' : 'punggung tangan menghadap atas atau ke samping (min)', atas.toFixed(2), '| tekukan maks', tekuk.toFixed(0), '| putaran per frame maks', lompat.toFixed(1)); await b.close(); })();

@@ -46,3 +46,4 @@ potong('siram',saring(baca('siram'),lo=90),0,2.9,-5,masuk=.03,keluar=1.4,mono=Fa
 potong('sambar',baca('sambar'),.05,2.7,-3,masuk=.05,keluar=1,mono=False);potong('lempar',baca('lempar'),.1,2.3,-4,keluar=.6)
 potong('keran',saring(baca('keran'),lo=160),.38,.93,-6,masuk=.01,keluar=.12)
 potong('motor',baca('motor'),0,7,-6,masuk=.8,keluar=1.5,mono=False)
+potong('kertas_lipat',saring(baca('kertas_lipat'),lo=180),.02,.62,-7,masuk=.02,keluar=.2);potong('kertas_ambil',saring(baca('kertas_ambil'),lo=160),0,.98,-9,masuk=.04,keluar=.2);potong('karet',saring(baca('karet'),lo=120),0,.5,-8,keluar=.2)
