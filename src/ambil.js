@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { WAJAN } from './fisika.js';
 import { putarSendok, putarBotol } from './benda.js';
 import { SIKU, ATAS } from './tangan.js';
+import { RAK } from './letak.js';
 const V = THREE.Vector3, JANGKAU = (SIKU + ATAS) * 0.99, PUNTIR = -0.3, lunak = (t) => t * t * (3 - 2 * t), jepit = THREE.MathUtils.clamp, campur = THREE.MathUtils.lerp;
 
 class Tangan {
@@ -64,7 +65,8 @@ export class Ambil {
       K.arah(h.th, ga); return;
     }
     if (h.tahap === 'buang') { gp.set(0.4, 0.13, 0.36); h.telungkup(bahu, -0.1); h.gPose = 'telur'; return; }
-    const bx = jepit(k.bidik.x, -0.17, 0.17), bz = jepit(k.bidik.y, -0.17, 0.17), X = W.p[0] + bx, Z = W.p[2] + bz, Yw = W.p[1] + WAJAN.D - 0.105, bawa = h.tahap === 'bawa', t = lunak(h.tuang); h.gPose = it.pose;
+    // selama kursor belum di wajan, bahannya ditahan di atas tengah wajan supaya badan tegak lagi dan wajannya kelihatan
+    const bx = k.diWajan ? jepit(k.bidik.x, -0.17, 0.17) : 0.04, bz = k.diWajan ? jepit(k.bidik.y, -0.13, 0.17) : 0.04, X = W.p[0] + bx, Z = W.p[2] + bz, Yw = W.p[1] + WAJAN.D - 0.105, bawa = h.tahap === 'bawa', t = lunak(h.tuang); h.gPose = it.pose;
     if (it.jenis === 'botol') {
       gh.set(s, 0.35, 0.1); h.gw = 0.2;
       if (bawa) { const o = campur(0.5, it.miring, t), n = it.mulut - it.pegang; ga.set(-Math.sin(o), Math.cos(o), -0.1).normalize(); gp.set(X + 0.012, Yw + campur(0.31, 0.225, t), Z).addScaledVector(ga, -n); }
@@ -79,7 +81,7 @@ export class Ambil {
         gp.set(X + 0.015, Yw + campur(0.275, 0.215, t), Z + 0.005); if (it.jenis === 'jumput' && h.tuang > 0.6) h.gPose = 'buka';
         // telur diketuk di bibir kanan, di depan kuping wajan
         if (it.jenis === 'telur' && h.urut >= 0) { const q = h.urut; if (q < 0.34) { const d = q < 0.2 ? 0 : 1 - Math.abs(q - 0.235) / 0.105; gp.set(W.p[0] + 0.262, Yw + 0.165 - 0.026 * jepit(d, 0, 1), W.p[2] - 0.01); } else gp.y = Yw + 0.2; if (q > 0.62) h.gPose = 'buka'; }
-      } else { gp.copy(it.rumah); gp.y += 0.012; if (h.tahap === 'raih' && h.t < h.T * 0.8) h.gPose = 'buka'; if (h.tahap === 'cekal') gp.y -= 0.014 * Math.sin(Math.min(1, h.t / h.T) * Math.PI); }
+      } else { gp.copy(it.rumah); gp.y += it.jenis === 'telur' ? 0.017 : 0.012; if (h.tahap === 'raih' && h.t < h.T * 0.8) h.gPose = 'buka'; if (h.tahap === 'cekal') gp.y -= (it.jenis === 'telur' ? 0.006 : 0.014) * Math.sin(Math.min(1, h.t / h.T) * Math.PI); }
       h.telungkup(bahu, -0.06);
     }
   }
@@ -91,7 +93,7 @@ export class Ambil {
       const it = h.item, s = h.s, B = bahu[h.sisi]; h.t += dt; this.tujuan(h, asal[h.sisi], k, W, B);
       const u = h.T > 0 ? lunak(jepit(h.t / h.T, 0, 1)) : 1; this.v.copy(h.p);
       if (h.tahap === 'siap' || h.tahap === 'letak' || h.tahap === 'kranputar' || h.tahap === 'kranlepas') { h.p.copy(h.gp); h.a.copy(h.ga); h.h.copy(h.gh); h.w = h.gw; h.l = h.gl; }
-      else if (u < 1) { h.p.lerpVectors(h.p0, h.gp, u); h.p.y += h.lengkung * Math.sin(Math.PI * u); h.p.z += h.maju * Math.sin(Math.PI * u); if (s < 0) { h.a.copy(h.a0).multiplyScalar((1 - u) ** 2).addScaledVector(this.keran.arah(0.1, this.M), 2 * u * (1 - u)).addScaledVector(h.ga, u * u); } else h.a.lerpVectors(h.a0, h.ga, h.tahap === 'pulang' ? u * u * (1.6 - 0.6 * u) : h.tahap === 'raih' && h.tahap === 'raih' ? u ** (it?.id === 'minyak' ? 0.6 : 1.8) : u); if (h.a.lengthSq() < 0.05) h.a.y += 0.3; h.a.normalize(); h.h.lerpVectors(h.h0, h.gh, u); h.w = campur(h.w0, h.gw, u); h.l = campur(h.l0, h.gl, u); }
+      else if (u < 1) { this.jalan(h, u); if (s < 0) { h.a.copy(h.a0).multiplyScalar((1 - u) ** 2).addScaledVector(this.keran.arah(0.1, this.M), 2 * u * (1 - u)).addScaledVector(h.ga, u * u); } else if (h.tahap === 'raih' || h.tahap === 'pulang') this.putarKosong(h, u); else h.a.lerpVectors(h.a0, h.ga, u); if (h.a.lengthSq() < 0.05) h.a.y += 0.3; h.a.normalize(); h.h.lerpVectors(h.h0, h.gh, u); h.w = campur(h.w0, h.gw, u); h.l = campur(h.l0, h.gl, u); }
       else { const c = 1 - Math.exp(-dt * (h.urut >= 0 && it?.jenis === 'telur' ? 24 : 17)); h.p.lerp(h.gp, c); h.a.lerp(h.ga, c).normalize(); h.h.lerp(h.gh, c); h.w = h.gw; h.l = h.gl; }
       if (h.tahap !== 'siap' && h.tahap !== 'letak') { const j = h.p.distanceTo(this.v), m = 5 * dt; if (j > m) h.p.lerpVectors(this.v, h.p, m / j); } // secepat apa pun tujuannya berganti, tangan tidak meloncat
       h.L.pose(h.gPose, 1 - Math.exp(-dt * (h.gPose === 'buka' ? 22 : 15)));
@@ -119,9 +121,23 @@ export class Ambil {
     // badan condong secukupnya supaya lengan yang panjangnya tetap sampai ke sasaran; kepala ikut.
     // Yang dihitung titik terjauh antara tangan dan sasarannya, jadi badan baru mundur setelah tangannya kembali.
     // Pegas teredam: mulai dan berhenti dengan lembut. Bahu yang tidak menjangkau tertinggal di belakang.
-    this.c.set(0, 0, 0); for (const h of [this.H.kanan, this.H.kiri]) { const D = dasar[h.sisi], d = this.v.copy(h.gp).lerp(h.p, Math.hypot(h.p.x - D.x, h.p.z - D.z) > Math.hypot(h.gp.x - D.x, h.gp.z - D.z) ? 0.31 : 0).sub(D), r = Math.hypot(d.x, d.z), kurang = r - Math.sqrt(Math.max(0.04, JANGKAU ** 2 - Math.max(0, Math.abs(d.y) - 0.06) ** 2)), k = jepit(kurang, 0, 0.6) / r; h.maju2 = campur(h.maju2 ?? 0, kurang > 0.03 ? 1 : 0, 1 - Math.exp(-dt * 8)); h.angkat = campur(h.angkat ?? 0, kurang > 0.03 ? h.item?.naikBahu ?? 1 : 0, 1 - Math.exp(-dt * (kurang > 0.03 ? 9 : 6))); this.c.x += d.x * k; this.c.z += d.z * k; }
-    this.c.multiplyScalar(0.86).clampLength(0, 0.46); this.kecC ??= new V(); const w = 10.7; this.kecC.addScaledVector(this.v.subVectors(this.c, this.condong), w * w * dt).multiplyScalar(1 / (1 + 2 * w * dt + w * w * dt * dt)); this.condong.addScaledVector(this.kecC, dt);
+    this.c.set(0, 0, 0); for (const h of [this.H.kanan, this.H.kiri]) { const D = dasar[h.sisi], d = this.v.copy(h.gp).lerp(h.p, Math.hypot(h.p.x - D.x, h.p.z - D.z) > Math.hypot(h.gp.x - D.x, h.gp.z - D.z) ? 0.31 : 0).sub(D), r = Math.hypot(d.x, d.z), kurang = r - Math.sqrt(Math.max(0.04, JANGKAU ** 2 - Math.max(0, Math.abs(d.y) - 0.06) ** 2)), k = jepit(kurang, 0, 0.8) / r; h.maju2 = campur(h.maju2 ?? 0, kurang > 0.03 ? 1 : 0, 1 - Math.exp(-dt * 8)); h.angkat = campur(h.angkat ?? 0, kurang > 0.03 ? h.item?.naikBahu ?? 1 : 0, 1 - Math.exp(-dt * (kurang > 0.03 ? 9 : 6))); this.c.x += d.x * k; this.c.z += d.z * k; }
+    this.c.multiplyScalar(0.86).clampLength(0, 0.7); this.kecC ??= new V(); const w = 10.7; this.kecC.addScaledVector(this.v.subVectors(this.c, this.condong), w * w * dt).multiplyScalar(1 / (1 + 2 * w * dt + w * w * dt * dt)); this.condong.addScaledVector(this.kecC, dt);
     for (const h of [this.H.kanan, this.H.kiri]) { const l = this.condong.length(), k = campur(0.12, 1, h.maju2); bahu[h.sisi].copy(dasar[h.sisi]).addScaledVector(this.condong, k); bahu[h.sisi].y += 0.25 * l * Math.max(0.1, h.angkat); } // badan yang condong mengangkat bahunya, supaya lengan melintas di atas bakul nasi
+  }
+
+  // Jalur tangan. Rak hanya terbuka di depan, jadi tangan masuk dan keluar lurus lewat depannya, tidak menembus papan
+  jalan(h, u) {
+    const { p0, gp, p } = h, dalam = (v) => v.x > RAK.kiri && v.z < RAK.depan + 0.08, a = dalam(p0), b = dalam(gp), n = 1 - u, busur = h.lengkung * Math.sin(Math.PI * u) * (a && b ? 0 : a ? u * 1.5 : b ? n * 1.5 : 1), geser = (v) => v.x - jepit(v.x - RAK.kiri - 0.17, 0, 0.07);
+    if (a !== b) { const m = this.m1 ??= new V(), k = this.m2 ??= new V(); if (a) m.set(geser(p0), p0.y, RAK.depan + 0.24); else m.lerpVectors(p0, gp, 0.33); if (b) k.set(geser(gp), gp.y, RAK.depan + 0.24); else k.lerpVectors(p0, gp, 0.67); p.set(0, 0, 0).addScaledVector(p0, n ** 3).addScaledVector(m, 3 * n * n * u).addScaledVector(k, 3 * n * u * u).addScaledVector(gp, u ** 3); }
+    else p.lerpVectors(p0, gp, u); p.y += busur; p.z += h.maju * Math.sin(Math.PI * u);
+  }
+
+  // tangan kanan yang kosong berputar lewat posisi telungkup, dan ibu jarinya tidak pernah searah lengan bawah, supaya pergelangan tidak tertekuk ke samping
+  putarKosong(h, u) {
+    const f = this.f ??= new V(); f.subVectors(h.L.W, h.L.E).normalize(); const l = Math.hypot(f.x, f.z) || 1; this.M.set(f.z / l, 0, -f.x / l);
+    h.a.copy(h.a0).multiplyScalar((1 - u) ** 2).addScaledVector(this.M, 2 * u * (1 - u)).addScaledVector(h.ga, u * u).normalize(); const c = jepit(h.a.dot(f), -0.999, 0.999), g = Math.acos(c), D = Math.PI / 180, kuat = Math.min(1, 6 * u, 6 * (1 - u)), t = campur(g, jepit(g, 50 * D, 92 * D), kuat);
+    if (Math.abs(t - g) > 1e-4) { h.a.addScaledVector(f, -c).normalize().multiplyScalar(Math.sin(t)).addScaledVector(f, Math.cos(t)); }
   }
 
   tempel(h, it) {

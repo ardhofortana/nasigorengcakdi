@@ -46,7 +46,7 @@ async function mulai() {
   }
   adegan.add(new THREE.HemisphereLight(0x5a6478, 0x3a2a1a, 0.9));
   { const isi = new THREE.DirectionalLight(0xffe2c4, 0.42); isi.position.set(-0.3, 1.2, 1.4); adegan.add(isi); }
-  const kamera = new THREE.PerspectiveCamera(60, 1, 0.03, 60), dasarMata = new V(0.06, 0.68, 0.72);
+  const kamera = new THREE.PerspectiveCamera(60, 1, 0.03, 60), dasarMata = new V(0.15, 0.785, 0.85);
   const lampu = buatLampu(ringan), api = new Api(ringan), kompor = buatKompor(), wajan = buatWajan(), sutil = buatSutil(), nasi = new Nasi(ringan), { masak } = nasi, rombong = buatRombong(ringan), suara = new Suara(ingat('suara') !== 'mati');
   api.grup.position.copy(DASAR).setY(0); adegan.add(rombong, buatJalan(ringan), lampu.grup, api.grup, kompor, wajan.grup, sutil.grup, nasi.grup); maju(0.1);
   const kanan = new Lengan(tKanan), kiri = new Lengan(tKiri, true); adegan.add(kanan.grup, kiri.grup); maju(0.1);
@@ -60,14 +60,14 @@ async function mulai() {
     komposer.addPass(komposer.film = new ShaderPass({ uniforms: { tDiffuse: { value: null }, t: { value: 0 } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform sampler2D tDiffuse;uniform float t;varying vec2 u;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}void main(){vec4 c=texture2D(tDiffuse,u);vec2 d=u-.5;c.rgb=mix(c.rgb,c.rgb*c.rgb*(3.-2.*c.rgb),.42);float l=dot(c.rgb,vec3(.3,.59,.11));c.rgb=mix(vec3(l),c.rgb,1.13);c.rgb*=1.-dot(d,d)*.62;c.rgb+=(h(u*vec2(913.,517.)+t)-.5)*.022;gl_FragColor=c;}' }));
   }
   let rasio = Math.min(devicePixelRatio || 1, ringan ? 1.5 : 1.75);
-  const ubah = () => { const w = innerWidth, h = innerHeight; r.setPixelRatio(rasio); r.setSize(w, h, false); komposer?.setPixelRatio(rasio); komposer?.setSize(w, h); bloom?.setSize(w * rasio / 2, h * rasio / 2); kamera.aspect = w / h; kamera.fov = w / h > 1.9 ? 56 : w / h < 1.5 ? 68 : 61; const geser = h < 520 ? 0.09 : 0; if (geser) kamera.setViewOffset(w, h, 0, h * geser, w, h); else kamera.clearViewOffset(); kamera.updateProjectionMatrix(); };
+  const ubah = () => { const w = innerWidth, h = innerHeight; r.setPixelRatio(rasio); r.setSize(w, h, false); komposer?.setPixelRatio(rasio); komposer?.setSize(w, h); bloom?.setSize(w * rasio / 2, h * rasio / 2); kamera.aspect = w / h; kamera.fov = w / h > 1.9 ? 56 : w / h < 1.5 ? 68 : 61; const geser = h < 520 ? 0.01 : 0; if (geser) kamera.setViewOffset(w, h, 0, h * geser, w, h); else kamera.clearViewOffset(); kamera.updateProjectionMatrix(); };
   addEventListener('resize', ubah); ubah();
 
   // ---------- keadaan permainan ----------
   const k = new Kontrol(kanvas); let waktu = 0, lajuS = 24, geserP = 0, ayun = 0, tLempar = -1, sudahLempar = false, tekan = 0;
   const asal = { kanan: { p: new V(), a: new V() }, kiri: { p: new V(), a: new V() } }, bahu = { kanan: new V(), kiri: new V() };
   const wok = { p: DASAR.clone(), q: new THREE.Quaternion(), goyang: new V(), kecG: new V() }, wok0 = { p: DASAR.clone(), q: new THREE.Quaternion() };
-  const PEGANG = { x: 0.45, y: 0.25, z: 0.3 }, bahuDasar = { kanan: new V(0.25, 0.2, 0.72), kiri: new V(-0.16, 0.31, 0.63) }; bahu.kanan.copy(bahuDasar.kanan); bahu.kiri.copy(bahuDasar.kiri); // sutil masuk dari kanan supaya gagangnya hampir searah lengan; bahu dibuat rendah supaya yang masuk layar hanya lengan bawah
+  const PEGANG = { x: 0.45, y: 0.25, z: 0.3 }, bahuDasar = { kanan: new V(0.26, 0.13, 0.77), kiri: new V(-0.16, 0.31, 0.63) }; bahu.kanan.copy(bahuDasar.kanan); bahu.kiri.copy(bahuDasar.kiri); // sutil masuk dari kanan supaya gagangnya hampir searah lengan; bahu dibuat rendah supaya yang masuk layar hanya lengan bawah
   const alat = { p: new V(0.05, 0.05, 0), q: new THREE.Quaternion(), titik: new V(0.05, 0, 0.02), kec: new V(), putar: 0, miring: 0 }, alat0 = { p: alat.p.clone(), q: alat.q.clone() };
   const X = new V(), Y = new V(), Z = new V(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), a = new V(), b = new V(), c = new V(), SX = new V(1, 0, 0), mata = new THREE.Euler(0, 0, 0, 'YXZ'); let lihatX = 0, lihatY = 0;
   let antreLempar = 0; const lemparkan = () => { tLempar = 0; antreLempar = 0; sudahLempar = false; selesai('lempar'); };
@@ -94,7 +94,7 @@ async function mulai() {
     const h = ambil.aktif, akhir = URUT.findLastIndex((u) => u.some((i) => sudah.has(i))), saran = URUT[akhir + 1]; // yang dilewati tidak ditagih
     for (const e of benda.daftar) { const s = saran?.[0] === e.id && !h, el = tanda[e.id]; pasangT(el, e.tanda, (k.sorot === e.id && !k.sentuh) || s); if (el._s !== s) { el._s = s; el.classList.toggle('saran', s); } }
     pasangT(tandaK, keran.tanda, k.sorot === 'keran' && !k.sentuh);
-    const it = h?.item, tuangT = it && h.tahap === 'bawa' && !h.pernah && !(h.urut >= 0) && h.tuang < 0.3; if (tuangT) { const t = `${it.nama}: ${it.jenis === 'telur' ? (k.sentuh ? 'sentuh wajan untuk memecah' : 'klik wajan untuk memecah') : it.jenis === 'jumput' || it.id === 'nasi' ? 'tahan untuk memasukkan' : 'tahan untuk menuang'}`; if (cara.textContent !== t) cara.textContent = t; } pasangT(cara, titikK.set(0, 0.02, 0.23), !!tuangT);
+    const it = h?.item, tuangT = it && h.tahap === 'bawa' && !h.pernah && !(h.urut >= 0) && h.tuang < 0.3; if (tuangT) { const t = `${it.nama}: ${it.jenis === 'telur' ? (k.sentuh ? 'sentuh wajan untuk memecah' : 'klik wajan untuk memecah') : it.jenis === 'jumput' || it.id === 'nasi' ? 'tahan untuk memasukkan' : 'tahan untuk menuang'}`; if (cara.textContent !== t) cara.textContent = t; } pasangT(cara, titikK.set(0, 0.03, 0.1), !!tuangT);
     if (tPesan > 0 && (tPesan -= dt) <= 0) pesanE.classList.remove('tampil');
   }
   const petunjuk = { aduk: 0, lempar: 0, ambil: 0 }; function selesai(n) { if (++petunjuk[n] === { aduk: 60, lempar: 2, ambil: 3 }[n]) document.querySelectorAll(`[data-petunjuk=${n}]`).forEach((e) => e.classList.add('sudah')); }
@@ -104,7 +104,7 @@ async function mulai() {
   const jejak = (t, i) => { let n = 0; while (n < JEJAK.length - 2 && t > JEJAK[n + 1][0]) n++; const A = JEJAK[n], B = JEJAK[n + 1], u = lunak(jepit((t - A[0]) / (B[0] - A[0]), 0, 1)); return A[i] + (B[i] - A[i]) * u; };
 
   function langkah(dt) {
-    waktu += dt; k.perbarui(kamera, wok.p); const apiKini = Math.round(keran.tingkat); api.tingkat = keran.tingkat; masak.api = apiKini;
+    waktu += dt; k.perbarui(kamera, wok.p, !!ambil.aktif); const apiKini = Math.round(keran.tingkat); api.tingkat = keran.tingkat; masak.api = apiKini;
     if (antreLempar > 0) { antreLempar -= dt; if (ambil.kiriSiap && !keran.perlu && tLempar < 0) lemparkan(); } ambil.melempar = tLempar >= 0;
     // wajan
     wok0.p.copy(wok.p); wok0.q.copy(wok.q); let ly = 0, lm = 0;
@@ -141,9 +141,9 @@ async function mulai() {
     ambil.maju(dt, { k, W, asal, bahu, dasar: bahuDasar, waktu });
     suara.maju(dt, { api: apiKini, besar: api.besar.value, desis: masak.desis, basah: masak.basah, tekan, kontak: nasi.f.kontakSutil * 1700 / nasi.f.kapasitas, vx: alat.kec.x, vz: alat.kec.z, x: px, z: pz, kucur: ambil.mengucur, letak: ambil.letak });
 
-    // kepala menoleh sedikit mengikuti tangan; wajan di ujung kiri, jadi pandangan dasarnya agak ke kanan
+    // kepala menoleh sedikit mengikuti tangan; wajan di ujung kiri dan rak di ujung kanan, jadi pandangan dasarnya di antara keduanya
     const tx = k.sentuh ? k.bidik.x * 2.2 : k.ndc.x, ty = k.sentuh ? -k.bidik.y * 2 : k.ndc.y; lihatX += (tx - lihatX) * Math.min(1, dt * 3.2); lihatY += (ty - lihatY) * Math.min(1, dt * 3.2);
-    mata.set(-0.665 + lihatY * 0.045 + ly * 0.35, -0.17 - lihatX * (lihatX > 0 ? 0.16 : 0.085) - ambil.condong.x * 0.3, 0); kamera.quaternion.setFromEuler(mata); kamera.position.copy(dasarMata).add(ambil.condong); kamera.position.y -= ambil.condong.length() * 0.22; kamera.position.x += lihatX * 0.022; kamera.position.y += Math.sin(waktu * 1.35) * 0.0016 + ly * 0.12; kamera.updateMatrixWorld();
+    mata.set(-0.615 + lihatY * 0.045 + ly * 0.35, -0.245 - lihatX * (lihatX > 0 ? 0.13 : 0.085) - ambil.condong.x * 0.3, 0); kamera.quaternion.setFromEuler(mata); kamera.position.copy(dasarMata).add(ambil.condong); kamera.position.y -= ambil.condong.length() * 0.13; kamera.position.x += lihatX * 0.022; kamera.position.y += Math.sin(waktu * 1.35) * 0.0016 + ly * 0.12; kamera.updateMatrixWorld();
   }
   function gambar() { r.info.reset(); nasi.gambar(); genangan.gambar(waktu); if (komposer) { komposer.film.uniforms.t.value = waktu % 7; komposer.render(); } else r.render(adegan, kamera); }
 

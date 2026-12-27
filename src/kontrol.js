@@ -33,5 +33,11 @@ export class Kontrol {
   }
   batasi() { const l = this.bidik.length(), m = 0.215; if (l > m) this.bidik.multiplyScalar(m / l); }
   aturApi(i) { i = Math.max(0, Math.min(2, i)); if (i === this.api) return; this.api = i; this.padaApi(i); }
-  perbarui(kamera, pusat) { if (this.sentuh) return; this.sinar.setFromCamera(this.ndc, kamera); if (this.sinar.ray.intersectPlane(this.bidang, this._p)) { this.bidik.set(this._p.x - pusat.x, this._p.z - pusat.z); this.diWajan = this.bidik.length() < 0.3; this.batasi(); } }
+  // Sutil selalu tepat di bawah kursor. Tapi selama menuang, kepala masih bergerak kembali dari rak,
+  // jadi titik tuangnya hanya mengikuti gerakan mouse; kalau tidak, tuangan bergeser keluar wajan sendiri.
+  perbarui(kamera, pusat, membawa = false) {
+    if (this.sentuh) return; const p = this._p, q = this._q ??= new THREE.Vector3(), lalu = this.ndcLalu ??= this.ndc.clone(), kena = (n, v) => { this.sinar.setFromCamera(n, kamera); return this.sinar.ray.intersectPlane(this.bidang, v); };
+    if (kena(this.ndc, p)) { if (this.menuang && this.tekan && membawa) { if (kena(lalu, q)) { this.bidik.x += p.x - q.x; this.bidik.y += p.z - q.z; } } else { this.bidik.set(p.x - pusat.x, p.z - pusat.z); this.diWajan = this.bidik.length() < 0.3; this.menuang = this.tekan && this.diWajan && membawa; } this.batasi(); }
+    lalu.copy(this.ndc);
+  }
 }
