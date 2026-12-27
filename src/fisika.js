@@ -7,6 +7,9 @@ WAJAN.Rs = (WAJAN.R ** 2 + WAJAN.D ** 2) / (2 * WAJAN.D);
 export const BILAH = { lebar: 0.05, tebal: 0.003, panjang: 0.056 }; // setengah ukuran
 
 const HASH = 8192;
+// Angka penentu rasa: gesekan antarbutir, ke wajan, ke bilah, batas diam (m/s), tegaknya bilah saat mendorong (rad),
+// dan jangkauan tambahan di tepi bilah (m)
+export const RASA = { butir: 0.55, wajan: 0.34, bilah: 0.6, diam: 0.035, tegak: 1.24, tepi: 0.017 };
 const putar = (q, x, y, z, o) => { // o = q * v
   const [a, b, c, w] = q, tx = 2 * (b * z - c * y), ty = 2 * (c * x - a * z), tz = 2 * (a * y - b * x);
   o[0] = x + w * tx + b * tz - c * ty; o[1] = y + w * ty + c * tx - a * tz; o[2] = z + w * tz + a * ty - b * tx; return o;
@@ -77,7 +80,7 @@ export class Butiran {
     }
     this.np = np;
     const dd = 2 * r, dd2 = dd * dd; let ks = 0;
-    const hx = BILAH.lebar + r * 0.6, hy = BILAH.tebal + r, hz = BILAH.panjang + r * 0.6, jang = (hx + hz) ** 2;
+    const hx = BILAH.lebar + RASA.tepi, hy = BILAH.tebal + r, hz = BILAH.panjang + RASA.tepi, jang = (hx + hz) ** 2;
     const cqx = -W.q[0], cqy = -W.q[1], cqz = -W.q[2], cqw = W.q[3], iw = [cqx, cqy, cqz, cqw];
     const l0 = [0, 0, 0], l1 = [0, 0, 0], s = [0, 0, 0];
     for (let it = 0; it < 3; it++) {
@@ -91,7 +94,7 @@ export class Butiran {
         const nx = ex / (pen * 0.5), ny = ey / (pen * 0.5), nz = ez / (pen * 0.5);
         let tx = x[i] - x0[i] - x[t] + x0[t], ty = x[i + 1] - x0[i + 1] - x[t + 1] + x0[t + 1], tz = x[i + 2] - x0[i + 2] - x[t + 2] + x0[t + 2];
         const vn = tx * nx + ty * ny + tz * nz; tx -= vn * nx; ty -= vn * ny; tz -= vn * nz;
-        const tl = Math.sqrt(tx * tx + ty * ty + tz * tz); if (tl > 1e-9) { const g = Math.min(1, pen * 0.55 / tl) * 0.5; x[i] -= tx * g; x[i + 1] -= ty * g; x[i + 2] -= tz * g; x[t] += tx * g; x[t + 1] += ty * g; x[t + 2] += tz * g; }
+        const tl = Math.sqrt(tx * tx + ty * ty + tz * tz); if (tl > 1e-9) { const g = Math.min(1, pen * RASA.butir / tl) * 0.5; x[i] -= tx * g; x[i + 1] -= ty * g; x[i + 2] -= tz * g; x[t] += tx * g; x[t + 1] += ty * g; x[t + 2] += tz * g; }
         kena[pasang[k]] = kena[pasang[k + 1]] = 1;
       }
       // bilah sutil
@@ -105,7 +108,7 @@ export class Butiran {
         if (px * 2 < py && Math.abs(l0[0]) > hx) { nx = Math.sign(l1[0]); pen = px; } else if (pz * 2 < py && Math.abs(l0[2]) > hz) { nz = Math.sign(l1[2]); pen = pz; } else ny = sisi;
         // gesekan: ikut terbawa bilah
         let tx = l1[0] - l0[0], ty = l1[1] - l0[1], tz = l1[2] - l0[2]; const vn = tx * nx + ty * ny + tz * nz; tx -= vn * nx; ty -= vn * ny; tz -= vn * nz;
-        const tl = Math.hypot(tx, ty, tz), g = tl > 1e-9 ? Math.min(1, pen * 0.6 / tl) : 0;
+        const tl = Math.hypot(tx, ty, tz), g = tl > 1e-9 ? Math.min(1, pen * RASA.bilah / tl) : 0;
         putar(S.q, nx * pen - tx * g, ny * pen - ty * g, nz * pen - tz * g, s); x[j] += s[0]; x[j + 1] += s[1]; x[j + 2] += s[2]; kena[i] = 1;
       }
       // mangkuk wajan
@@ -116,7 +119,7 @@ export class Butiran {
           const pen = l - batas, nx = -a / l, ny = -ey / l, nz = -d / l;
           balik(Wa.q, x0[j] - Wa.p[0], x0[j + 1] - Wa.p[1], x0[j + 2] - Wa.p[2], l0);
           let tx = a - l0[0], ty = b - l0[1], tz = d - l0[2]; const vn = tx * nx + ty * ny + tz * nz; tx -= vn * nx; ty -= vn * ny; tz -= vn * nz;
-          const tl = Math.hypot(tx, ty, tz), g = tl > 1e-9 ? Math.min(1, pen * 0.34 / tl) : 0;
+          const tl = Math.hypot(tx, ty, tz), g = tl > 1e-9 ? Math.min(1, pen * RASA.wajan / tl) : 0;
           putar(W.q, a + nx * pen - tx * g, b + ny * pen - ty * g, d + nz * pen - tz * g, s); x[j] = wx + s[0]; x[j + 1] = wy + s[1]; x[j + 2] = wz + s[2]; kena[i] = 1;
         }
       }
@@ -125,7 +128,7 @@ export class Butiran {
     const ih = 1 / h, q = this.q, w = this.w;
     for (let i = 0, j = 0, k = 0; i < n; i++, j += 3, k += 4) {
       let a = (x[j] - x0[j]) * ih, b = (x[j + 1] - x0[j + 1]) * ih, d = (x[j + 2] - x0[j + 2]) * ih; const sp = Math.sqrt(a * a + b * b + d * d);
-      const f = sp > 3.6 ? 3.6 / sp : sp < 0.035 ? 0.55 : kena[i] ? 0.994 : 0.999; a *= f; b *= f; d *= f; v[j] = a; v[j + 1] = b; v[j + 2] = d;
+      const f = sp > 3.6 ? 3.6 / sp : sp < RASA.diam ? 0.55 : kena[i] ? 0.994 : 0.999; a *= f; b *= f; d *= f; v[j] = a; v[j + 1] = b; v[j + 2] = d;
       // putaran butir: menggelinding saat menyentuh, bebas saat di udara
       if (kena[i]) { const u = 0.35 / r, z = 0.25; w[j] += (d * u - w[j]) * z; w[j + 1] *= 1 - z; w[j + 2] += (-a * u - w[j + 2]) * z; }
       const wl = Math.abs(w[j]) + Math.abs(w[j + 1]) + Math.abs(w[j + 2]);

@@ -31,6 +31,6 @@ npm run build
 ### Uji
 
 - `node uji/fisika.mjs`: fisika nasi
-- `npx vite --port 5199`, lalu `node uji/hp.cjs <folder>` untuk kontrol sentuh dan `node uji/adegan.cjs <folder>` untuk foto adegan (perlu Playwright)
+- `npx vite --port 5199`, lalu `node uji/hp.cjs <folder>` untuk kontrol sentuh, `node uji/mouse.cjs` untuk mouse, dan `node uji/adegan.cjs <folder>` untuk foto adegan (perlu Playwright)
 
 Lisensi aset dan pustaka ada di `public/lisensi.txt`.

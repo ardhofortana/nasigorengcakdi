@@ -6,7 +6,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { muatTekstur, ukuran } from './bahan.js';
-import { WAJAN, BILAH } from './fisika.js';
+import { WAJAN, BILAH, RASA } from './fisika.js';
 import { buatWajan, buatKompor, buatSutil, DASAR } from './wajan.js';
 import { buatRombong, buatLampu, buatJalan } from './rombong.js';
 import { muatTangan, Lengan } from './tangan.js';
@@ -84,7 +84,7 @@ async function mulai() {
     const px = alat.titik.x, pz = alat.titik.z, Rs = WAJAN.Rs, ry = Rs - Math.sqrt(Rs * Rs - px * px - pz * pz); Y.set(-px, Rs - ry, -pz).normalize();
     a.set(0.2 + px * 0.3, 0.2, 0.42 + pz * 0.3).sub(c.set(px, ry, pz)); Z.copy(a).addScaledVector(Y, -a.dot(Y)).normalize(); X.crossVectors(Y, Z); M.makeBasis(X, Y, Z);
     const vx = alat.kec.dot(X), vz = alat.kec.dot(Z), arahX = jepit(vx / 0.28, -1, 1), tarik = jepit(vz / 0.3, -1, 1), hl = Math.min(1, dt * 13), bergerak = Math.min(1, Math.hypot(vx, vz) / 0.08);
-    alat.putar += ((-arahX * 0.98 * tekan) - alat.putar) * hl * (0.15 + 0.85 * bergerak); alat.miring += (((tarik > 0 ? -0.62 * tarik : -0.2 * tarik) * tekan - 0.05) - alat.miring) * hl * (0.15 + 0.85 * bergerak);
+    alat.putar += ((-arahX * RASA.tegak * tekan) - alat.putar) * hl * (0.15 + 0.85 * bergerak); alat.miring += (((tarik > 0 ? -0.62 * tarik : -0.2 * tarik) * tekan - 0.05) - alat.miring) * hl * (0.15 + 0.85 * bergerak);
     alat.q.setFromRotationMatrix(M).multiply(Q.setFromAxisAngle(SX, alat.miring)).multiply(Q.setFromAxisAngle(sutil.arah, alat.putar));
     X.set(1, 0, 0).applyQuaternion(alat.q); Z.set(0, 0, 1).applyQuaternion(alat.q); a.set(0, 1, 0).applyQuaternion(alat.q); const jangkau = BILAH.lebar * Math.abs(X.dot(Y)) + BILAH.panjang * Math.abs(Z.dot(Y)) + 0.003 * Math.abs(a.dot(Y)) + 0.0025;
     alat.p.set(px, ry, pz).addScaledVector(Y, jangkau * (0.35 + 0.65 * 1)).add(DASAR).add(wok.goyang); alat.p.y += (1 - tekan) * 0.075 + (lempar ? 0.055 * lunak(jepit(tLempar / 0.2, 0, 1)) * lunak(jepit((0.82 - tLempar) / 0.2, 0, 1)) : 0);
@@ -99,14 +99,14 @@ async function mulai() {
 
     // kepala menoleh sedikit mengikuti tangan
     const tx = k.sentuh ? k.bidik.x * 2.2 : k.ndc.x, ty = k.sentuh ? -k.bidik.y * 2 : k.ndc.y; lihatX += (tx - lihatX) * Math.min(1, dt * 3.2); lihatY += (ty - lihatY) * Math.min(1, dt * 3.2);
-    mata.set(-0.655 + lihatY * 0.045 + ly * 0.35, -lihatX * 0.085, 0); kamera.quaternion.setFromEuler(mata); kamera.position.copy(dasarMata); kamera.position.x += lihatX * 0.022; kamera.position.y += Math.sin(waktu * 1.35) * 0.0016 + ly * 0.12;
+    mata.set(-0.655 + lihatY * 0.045 + ly * 0.35, -lihatX * 0.085, 0); kamera.quaternion.setFromEuler(mata); kamera.position.copy(dasarMata); kamera.position.x += lihatX * 0.022; kamera.position.y += Math.sin(waktu * 1.35) * 0.0016 + ly * 0.12; kamera.updateMatrixWorld();
   }
   function gambar() { r.info.reset(); nasi.gambar(); if (komposer) { komposer.film.uniforms.t.value = waktu % 7; komposer.render(); } else r.render(adegan, kamera); }
 
   nasi.f.isi([DASAR.x, DASAR.y, DASAR.z]); k.padaApi(k.api); { const w = { p: wok.p.toArray(), q: wok.q.toArray() }, s = { p: [9, 9, 9], q: [0, 0, 0, 1], aktif: false }; for (let i = 0; i < 110; i++) nasi.f.maju(1 / 50, w, w, s, s); }
   const tombol = $('#detail'); tombol.querySelector('b').textContent = ringan ? 'ringan' : 'tinggi'; tombol.addEventListener('click', () => { ingat('detail', ringan ? 'tinggi' : 'ringan'); location.reload(); });
   langkah(1 / 60); maju(1); document.body.classList.add('siap'); document.body.classList.toggle('sentuh', k.sentuh);
-  if (uji) { window.game = { THREE, r, k, kamera, adegan, nasi, api, wok, alat, lampu, langkah, gambar, maju: (s, f) => { const n = Math.round(s * 60); for (let i = 0; i < n; i++) { f?.(i / 60); langkah(1 / 60); } } }; document.title = 'siap'; return; }
+  if (uji) { window.game = { THREE, RASA, r, k, kamera, adegan, nasi, api, wok, alat, lampu, langkah, gambar, maju: (s, f) => { const n = Math.round(s * 60); for (let i = 0; i < n; i++) { f?.(i / 60); langkah(1 / 60); } } }; document.title = 'siap'; return; }
 
   let lama = performance.now(), n = 0, t0 = lama, lambat = 0; const teks = $('#fps');
   r.setAnimationLoop((t) => {
