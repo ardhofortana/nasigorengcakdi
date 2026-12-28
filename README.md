@@ -20,7 +20,8 @@ Setelah nasinya jadi, tepi kertas di meja menyala. Empat sutil nasi memenuhi bar
 | Lipat | Seret ke bawah, atas, kanan, kiri, bawah, atau tombol panah | Geser dengan arah yang sama |
 | Ambil karet | Klik karet di paku, atau spasi | Sentuh karetnya |
 | Kembali ke wajan | Panah kiri atas, atau Esc (sebelum mulai melipat) | Panah kiri atas |
-| Ulang dari kosong | R | Tombol Ulang |
+| Ulang dari kosong | R, atau ikon gear | Ikon gear |
+| Cara masak, suara, detail, fps | Ikon gear di kanan atas | Ikon gear di kanan atas |
 
 ### Menjalankan
 
@@ -41,6 +42,8 @@ npm run build
 - `kertas.js`, `tabur.js`: kertas dan bungkusan yang dilipat; nasi di atas sutil dan di atas kertas
 - `letak.js`: letak benda di rombong
 - `belajar.js`, `kipas.js`: cara masak langkah demi langkah, dan daftar bahan
+- `rasa.js`, `hud.js`: penilaian kematangan dan rasa, dan indikatornya
+- `menu.js`: menu di balik ikon gear
 - `suara.js`: suara berlapis yang mengikuti keadaan wajan
 - `wajan.js`, `rombong.js`, `api.js`, `tangan.js`, `bahan.js`: benda, api, tangan, dan bahannya
 - `makanan.js`, `botol.js`: bentuk nasi dan bahan, serta botol kecap, saus, dan minyak ikan

@@ -27,6 +27,7 @@ import { Kontrol } from './kontrol.js';
 import { Kipas } from './kipas.js';
 import { Belajar } from './belajar.js';
 import { Hud } from './hud.js';
+import { Menu } from './menu.js';
 
 const V = THREE.Vector3, $ = (s) => document.querySelector(s), uji = location.hash.startsWith('#uji');
 const ingat = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
@@ -106,8 +107,8 @@ async function mulai() {
   bungkus = new Bungkus({ ringan, adegan, kertas, kresek, nasi, masak, alat, sutil, kanan, kiri, kiriB: new Lengan(tBungkus, true), bahu, ambil, k, suara, kamera, pesan: ambil.pesan, ui: { balik: $('#balik'), porsi: $('#porsi'), isi: $('#porsi i'), angka: $('#angka') } }); bungkus.fovDasar = kamera.fov;
   bungkus.padaHabis = () => sudah.clear(); bungkus.padaMain = () => belajar.mainSendiri(); $('#balik').addEventListener('click', (e) => { suara.mulai(); e.currentTarget.blur(); bungkus.kembali(); });
   belajar = new Belajar({ k, ambil, bungkus, masak, benda, kipas, kamera, wok, alat, kosongkan, ikon: { bahan: ikonB, lempar: $('#lempar') }, pesan: ambil.pesan, padaBeres: () => suara.main('dentang', { volume: 0.35 }), padaTutup: (tuntas) => { ingat('belajar', 'sudah'); if (tuntas) document.querySelectorAll('[data-petunjuk]').forEach((e) => e.classList.add('sudah')); } });
-  kipas.padaTolak = (id) => belajar.boleh(id); $('#cara').addEventListener('click', (e) => { suara.mulai(); belajar.sapa(); e.currentTarget.blur(); }); $('#ulang').addEventListener('click', (e) => { suara.mulai(); k.padaUlang(); e.currentTarget.blur(); });
-  const tS = $('#suara'), tulisS = () => { tS.textContent = suara.nyala ? 'Suara nyala' : 'Suara mati'; tS.setAttribute('aria-pressed', suara.nyala); }; tulisS(); tS.addEventListener('click', () => { suara.mulai(); suara.aktifkan(!suara.nyala); ingat('suara', suara.nyala ? 'nyala' : 'mati'); tulisS(); tS.blur(); });
+  kipas.padaTolak = (id) => belajar.boleh(id); const menu = new Menu($('#gear'), $('#menu')); $('#cara').addEventListener('click', () => { suara.mulai(); menu.atur(false); belajar.sapa(); }); $('#ulang').addEventListener('click', () => { suara.mulai(); menu.atur(false); k.padaUlang(); });
+  const tS = $('#suara'), tulisS = () => { tS.querySelector('b').textContent = suara.nyala ? 'Nyala' : 'Mati'; tS.setAttribute('aria-pressed', suara.nyala); }; tulisS(); tS.addEventListener('click', () => { suara.mulai(); suara.aktifkan(!suara.nyala); ingat('suara', suara.nyala ? 'nyala' : 'mati'); tulisS(); tS.blur(); });
   const proy = new V(), pasangT = (el, p, tampil) => { if (tampil) { proy.copy(p).project(kamera); el.style.transform = `translate(${((proy.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - proy.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-100%)`; } if (el._t !== tampil) { el._t = tampil; el.classList.toggle('tampil', tampil); } };
   function perbaruiTanda(dt) {
     const h = ambil.aktif, akhir = PETI.some((i) => sudah.has(i)) ? URUT.length : URUT.findLastIndex((i) => sudah.has(i)), saran = URUT[akhir + 1] ?? PETI.find((i) => masak.takar[i] / masak.porsi < 0.55); // yang dilewati tidak ditagih
@@ -172,15 +173,15 @@ async function mulai() {
   function gambar() { r.info.reset(); nasi.gambar(); genangan.gambar(waktu); if (komposer) { komposer.film.uniforms.t.value = waktu % 7; komposer.render(); } else r.render(adegan, kamera); }
 
   k.padaApi(k.api); masak.suhu = 0.6;
-  const tombol = $('#detail'); tombol.querySelector('b').textContent = ringan ? 'ringan' : 'tinggi'; tombol.addEventListener('click', () => { ingat('detail', ringan ? 'tinggi' : 'ringan'); location.reload(); });
+  const tombol = $('#detail'); tombol.querySelector('b').textContent = ringan ? 'Ringan' : 'Tinggi'; tombol.addEventListener('click', () => { ingat('detail', ringan ? 'tinggi' : 'ringan'); location.reload(); });
   langkah(1 / 60); maju(1); document.body.classList.add('siap'); document.body.classList.toggle('sentuh', k.sentuh);
   if (uji) { window.game = { THREE, kertas, kresek, bungkus, D: WAJAN.D, genggam: wajan.genggam, keran, RASA, PEGANG, bahuDasar, kanan, kiri, masak, ambil, benda, suara, genangan, kucuran, sudah, tanda: perbaruiTanda, kipas, belajar, hud, cincin, isiSiap() { nasi.siapSaji(DASAR.toArray()); [...URUT, ...PETI].forEach((i) => sudah.add(i)); for (let i = 0; i < 110; i++) langkah(1 / 50); }, r, k, kamera, adegan, nasi, api, wok, alat, lampu, langkah, gambar, maju: (s, f) => { const n = Math.round(s * 60); for (let i = 0; i < n; i++) { f?.(i / 60); langkah(1 / 60); } } }; document.title = 'siap'; return; }
 
   if (ingat('belajar') !== 'sudah') belajar.sapa();
-  let lama = performance.now(), n = 0, t0 = lama, lambat = 0; const teks = $('#fps');
+  let lama = performance.now(), n = 0, t0 = lama, lambat = 0; const teks = $('#fps'), rendah = $('#terendah'), riwayat = []; // 10 detik terakhir, supaya fps saat mengaduk tetap terbaca sesudahnya
   r.setAnimationLoop((t) => {
     const dt = Math.min(0.05, Math.max(0.001, (t - lama) / 1000)); lama = t; langkah(dt); perbaruiTanda(dt); gambar(); n++;
-    if (t - t0 > 1000) { const f = n * 1000 / (t - t0); teks.textContent = Math.round(f); n = 0; t0 = t; document.body.classList.toggle('sentuh', k.sentuh);
+    if (t - t0 > 1000) { const f = n * 1000 / (t - t0); teks.textContent = Math.round(f); riwayat.push(Math.round(f)); if (riwayat.length > 10) riwayat.shift(); rendah.textContent = `, terendah ${Math.min(...riwayat)}`; n = 0; t0 = t; document.body.classList.toggle('sentuh', k.sentuh);
       // turunkan ketajaman pelan-pelan kalau perangkat kewalahan
       if (f < 42 && !document.hidden) { if (++lambat >= 2 && rasio > 0.8) { rasio = Math.max(0.75, rasio * 0.85); lambat = 0; ubah(); } } else lambat = 0; }
   });

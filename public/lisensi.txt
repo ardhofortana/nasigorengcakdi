@@ -27,7 +27,7 @@ THE SOFTWARE.
 Mesh dasar, rangka, dan target bentuk dari proyek MakeHuman (http://www.makehumancommunity.org),
 dilepas dengan lisensi CC0 1.0 (domain publik). Dipose, dihaluskan, dan kulitnya dilukis untuk game ini.
 
-== Ikon Kematangan dan Rasa: Lucide (Soup dan Star) ==
+== Ikon Kematangan, Rasa, dan Menu: Lucide (Soup, Star, dan Settings) ==
 ISC License
 
 Copyright (c) 2026 Lucide Icons and Contributors
