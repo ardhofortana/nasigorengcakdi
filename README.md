@@ -6,7 +6,7 @@ Game masak nasi goreng kaki lima dari sudut pandang penjualnya. Dimainkan di bro
 
 Pemain memasak sendiri dari wajan kosong: minyak, telur, bumbu halus, nasi putih, sayur dan ayam, lalu saus dan kecap. Bahannya dibagi empat kategori menurut letaknya di rombong; menyentuh salah satunya membuka daftar nama di sebelahnya. Urutannya bebas. Mi telur boleh ditambahkan untuk nasi goreng mawut. Nasi berubah oranye hanya di bagian yang teraduk dengan saus.
 
-Setelah nasinya jadi, tepi kertas di meja menyala. Empat sutil nasi memenuhi bar porsi. Di atasnya boleh ditaruh irisan timun dan cabai rawit, lalu kertasnya dilipat, dikaret, dan ditaruh di kanan meja. Kertas berikutnya diambil sendiri dari rak. Belum ada pesanan, uang, nilai, atau gagal.
+Setelah nasinya jadi, tepi kertas di meja menyala. Empat sutil nasi memenuhi bar porsi. Di atasnya boleh ditaruh irisan timun dan cabai rawit, lalu kertasnya dilipat, dikaret, dan ditaruh di kanan meja. Selama belum dikaret, tiap lipatan bisa dibuka lagi, misalnya karena timunnya lupa. Kertas berikutnya diambil sendiri dari rak. Belum ada pesanan, uang, nilai, atau gagal.
 
 | Aksi | Laptop | HP |
 |---|---|---|
@@ -20,7 +20,8 @@ Setelah nasinya jadi, tepi kertas di meja menyala. Empat sutil nasi memenuhi bar
 | Timun, cabai rawit | Klik bendanya setelah porsinya penuh, atau T dan C | Sentuh bendanya setelah porsinya penuh |
 | Lipat | Seret ke bawah, atas, kanan, kiri, bawah, atau tombol panah | Geser dengan arah yang sama |
 | Ambil karet | Klik karet di paku, atau spasi | Sentuh karetnya |
-| Kembali ke wajan | Panah kiri atas, atau Esc (sebelum mulai melipat) | Panah kiri atas |
+| Buka lipatan terakhir | Pegang lipatannya, seret ke arah kebalikannya; atau panah kiri atas, Hapus, Esc | Pegang lipatannya, geser ke arah kebalikannya; atau panah kiri atas |
+| Kembali ke wajan | Panah kiri atas, atau Esc, saat belum ada lipatan | Panah kiri atas |
 | Ulang dari kosong | R, atau ikon gear | Ikon gear |
 | Cara masak, suara, detail, fps | Ikon gear di kanan atas | Ikon gear di kanan atas |
 
@@ -58,6 +59,6 @@ npm run build
 
 - `node uji/fisika.mjs`: fisika nasi
 - `node uji/masak.mjs [ringan]`: resep lengkap tanpa gambar
-- `npx vite --port 5199`, lalu `node uji/hp.cjs <folder>` untuk kontrol sentuh, `node uji/mouse.cjs` untuk mouse, `node uji/ikon.cjs` untuk letak ikon dan pengatur api, `node uji/menu.cjs mouse|sentuh` untuk menu gear, `node uji/kedip.cjs [ringan]` untuk mencari permukaan bertumpuk yang berkedip, `node uji/bunyi.cjs [mouse|sentuh]` untuk bunyi pukulan dan adukan, `node uji/lengan.cjs [aduk|bahan|botol|bungkus]` untuk memeriksa sendi lengan di tiap frame, `node uji/ambil.cjs mouse|sentuh|acak` untuk mengambil dan menuang, `node uji/area.cjs mouse|sentuh` untuk memilih bahan, `node uji/bungkus.cjs mouse|sentuh alur|habis` untuk aturan membungkus, `node uji/pelengkap.cjs mouse|sentuh` untuk timun, cabai rawit, dan mi, `node uji/belajar.cjs mouse|sentuh` untuk cara masak dari awal sampai bungkusannya jadi, `node uji/masak.cjs <folder>` untuk foto tiap langkah masak, `node uji/suara.cjs <berkas.wav>` untuk merekam suaranya, `node uji/jadi.cjs <folder> <port> masak|tombol` untuk hasil build, dan `node uji/adegan.cjs <folder>` untuk foto adegan (perlu Playwright)
+- `npx vite --port 5199`, lalu `node uji/hp.cjs <folder>` untuk kontrol sentuh, `node uji/mouse.cjs` untuk mouse, `node uji/ikon.cjs` untuk letak ikon dan pengatur api, `node uji/menu.cjs mouse|sentuh` untuk menu gear, `node uji/kedip.cjs [ringan]` untuk mencari permukaan bertumpuk yang berkedip, `node uji/bunyi.cjs [mouse|sentuh]` untuk bunyi pukulan dan adukan, `node uji/lengan.cjs [aduk|bahan|botol|bungkus]` untuk memeriksa sendi lengan di tiap frame, `node uji/ambil.cjs mouse|sentuh|acak` untuk mengambil dan menuang, `node uji/area.cjs mouse|sentuh` untuk memilih bahan, `node uji/bungkus.cjs mouse|sentuh alur|habis` untuk aturan membungkus, `node uji/pelengkap.cjs mouse|sentuh` untuk timun, cabai rawit, dan mi, `node uji/belajar.cjs mouse|sentuh` untuk cara masak dari awal sampai bungkusannya jadi, `node uji/masak.cjs <folder>` untuk foto tiap langkah masak, `node uji/suara.cjs <berkas.wav>` untuk merekam suaranya, `node uji/jadi.cjs <folder> <port> masak|tombol|detail` untuk hasil build, dan `node uji/adegan.cjs <folder>` untuk foto adegan (perlu Playwright)
 
 Lisensi aset dan pustaka ada di `public/lisensi.txt`.

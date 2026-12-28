@@ -26,7 +26,7 @@ import { muatSemburan } from './semburan.js';
 import { Kontrol } from './kontrol.js';
 import { PELENGKAP } from './pelengkap.js';
 import { Area, KATEGORI, kategoriDari } from './area.js';
-import { Pendar } from './pendar.js';
+import { Pendar, SOROT } from './pendar.js';
 import { Belajar } from './belajar.js';
 import { Hud } from './hud.js';
 import { Menu } from './menu.js';
@@ -61,7 +61,7 @@ async function mulai() {
   const kanan = new Lengan(tKanan), kiri = new Lengan(tKiri, true); adegan.add(kanan.grup, kiri.grup); maju(0.1);
   const benda = buatBenda(rombong, ringan), genangan = new Genangan(masak, ringan), kucuran = new Kucuran(), keran = new Keran(), ambil = new Ambil({ kanan, kiri, benda, masak, nasi, kucuran, suara, keran, jumlah: nasi.f.kapasitas / 1700 }); const kertas = new Kertas(ringan), kresek = new Kresek(ringan, kertas); adegan.add(benda.luar, kucuran.mesh, keran.grup, kertas.grup, kresek.grup);
   // bibir wajan menyala selama ada bahan yang siap dimasukkan
-  const cincin = new THREE.Mesh(new THREE.TorusGeometry(WAJAN.R + 0.003, 0.0032, 8, 112).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffc21a).multiplyScalar(ringan ? 1 : 1.9), transparent: true, opacity: 0, depthWrite: false, fog: false })); cincin.position.y = WAJAN.D + 0.004; wajan.grup.add(genangan.grup, cincin);
+  const cincin = new THREE.Mesh(new THREE.TorusGeometry(WAJAN.R + 0.003, 0.0032, 8, 112).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(SOROT).multiplyScalar(ringan ? 1 : 1.9), transparent: true, opacity: 0, depthWrite: false, fog: false })); cincin.position.y = WAJAN.D + 0.004; wajan.grup.add(genangan.grup, cincin);
 
   // efek kamera
   let komposer = null, bloom = null;
@@ -112,7 +112,7 @@ async function mulai() {
   area.padaTolak = (id) => belajar.boleh(id);
   // yang bisa berpendar selama belajar
   const pendar = new Pendar(ringan, adegan); { const R = rombong.userData.pendar, B = new THREE.Box3(), P = kresek.kerja.position; for (const a in KATEGORI) pendar.daftar(a, R[a], () => KATEGORI[a].isi.reduce((b, i) => b.union(benda.D[i].kotak), new THREE.Box3()));
-    pendar.daftar('kertas', [kertas.lembar.mesh], () => bungkus.kotak, 0.9); pendar.daftar('karet', [kertas.ikat], () => B.setFromCenterAndSize(titikK.copy(kertas.pPaku).setY(kertas.pPaku.y - 0.03), new V(0.07, 0.09, 0.07)), 1.6); pendar.daftar('kresek', [kresek.tumpuk], () => kresek.kotak, ringan ? 1 : 2.2); { const Q = bungkus.pelengkap; pendar.daftar('timun', [Q.papan, ...Q.timun.map((e) => e.b)], () => Q.kotak.timun, 1.5); pendar.daftar('cabai', [Q.tumpukan, Q.mangkuk], () => Q.kotak.cabai); }
+    pendar.daftar('kertas', [kertas.lembar.mesh], () => bungkus.kotak, 0.9, 0.8); pendar.daftar('karet', [kertas.ikat], () => B.setFromCenterAndSize(titikK.copy(kertas.pPaku).setY(kertas.pPaku.y - 0.03), new V(0.07, 0.09, 0.07)), 1.6); pendar.daftar('kresek', [kresek.tumpuk], () => kresek.kotak, ringan ? 1 : 2.2); { const Q = bungkus.pelengkap; pendar.daftar('timun', [Q.papan, ...Q.timun.map((e) => e.b)], () => Q.kotak.timun, 1.5); pendar.daftar('cabai', [Q.tumpukan, Q.mangkuk], () => Q.kotak.cabai); }
     pendar.daftar('bungkusan', kertas.jadi.map((g) => g.children[0]), () => { B.makeEmpty(); for (const g of kertas.jadi) if (g.visible) B.union(new THREE.Box3().setFromCenterAndSize(titikK.copy(g.position).setY(0.075), new V(0.13, 0.16, 0.08))); return B; }); pendar.daftar('kantong', [kresek.kerja.userData.badan.children[1]], () => B.setFromCenterAndSize(titikK.copy(P).setY(P.y + 0.14), new V(0.3, 0.28, 0.2)), 0.8); }
   const menu = new Menu($('#gear'), $('#menu')); $('#cara').addEventListener('click', () => { suara.mulai(); menu.atur(false); belajar.sapa(); }); $('#ulang').addEventListener('click', () => { suara.mulai(); menu.atur(false); k.padaUlang(); });
   const tS = $('#suara'), tulisS = () => { tS.querySelector('b').textContent = suara.nyala ? 'Nyala' : 'Mati'; tS.setAttribute('aria-pressed', suara.nyala); }; tulisS(); tS.addEventListener('click', () => { suara.mulai(); suara.aktifkan(!suara.nyala); ingat('suara', suara.nyala ? 'nyala' : 'mati'); tulisS(); tS.blur(); });

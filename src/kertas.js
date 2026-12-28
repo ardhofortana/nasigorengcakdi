@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as B from './bahan.js';
 import { LETAK, RAK } from './letak.js';
+import { SOROT } from './pendar.js';
 
 const V = THREE.Vector3, jepit = THREE.MathUtils.clamp, ss = THREE.MathUtils.smoothstep, campur = THREE.MathUtils.lerp, lunak = (t) => t * t * (3 - 2 * t), smax = (a, b, k) => 0.5 * (a + b + Math.sqrt((a - b) ** 2 + k * k)), Y = new V(0, 1, 0);
 export const LEMBAR = { W: 0.37, D: 0.38, p: new V(LETAK.kertas[0] - 0.007, 0.002, LETAK.kertas[2] + 0.02), ry: 0.04 };
@@ -135,11 +136,11 @@ export class Kertas {
     this.bungkus = new Bungkusan(ringan, bahan); this.grup.add(l.mesh, this.bungkus.grup);
     // kantong yang sedang dipegang dan yang sudah jadi; karetnya bentuk tetap. `gn` = kulit tipis di luarnya yang menyala kalau boleh disentuh
     this.geoKecil = geoKantong(ringan ? 0.4 : 0.5);
-    const gk = geoKantong(ringan ? 0.62 : 1), gr = this.geoKaret = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(lingkarKaret(), true, 'centripetal'), ringan ? 90 : 150, 0.0015, 6, true), gn = geoNyala(gk, ringan ? 0.62 : 1); this.nyalaB = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffc21a).multiplyScalar(ringan ? 1 : 1.9), transparent: true, opacity: 0, depthWrite: false, fog: false, side: gn.userData.sisi }); const kantong = () => { const g = new THREE.Group(), a = new THREE.Mesh(gk, bahan), b = new THREE.Mesh(gr, jingga), c = new THREE.Mesh(gn, this.nyalaB); a.castShadow = a.receiveShadow = b.castShadow = true; c.visible = false; g.add(a, b, c); g.userData.karet = b; g.userData.nyala = c; g.visible = false; this.grup.add(g); return g; };
+    const gk = geoKantong(ringan ? 0.62 : 1), gr = this.geoKaret = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(lingkarKaret(), true, 'centripetal'), ringan ? 90 : 150, 0.0015, 6, true), gn = geoNyala(gk, ringan ? 0.62 : 1); this.nyalaB = new THREE.MeshBasicMaterial({ color: new THREE.Color(SOROT).multiplyScalar(ringan ? 1 : 1.9), transparent: true, opacity: 0, depthWrite: false, fog: false, side: gn.userData.sisi }); const kantong = () => { const g = new THREE.Group(), a = new THREE.Mesh(gk, bahan), b = new THREE.Mesh(gr, jingga), c = new THREE.Mesh(gn, this.nyalaB); a.castShadow = a.receiveShadow = b.castShadow = true; c.visible = false; g.add(a, b, c); g.userData.karet = b; g.userData.nyala = c; g.visible = false; this.grup.add(g); return g; };
     this.kantong = kantong(); this.jadi = TEMPAT.map(() => kantong()); this.urut = []; this.karet = new Karet(jingga); this.grup.add(this.karet.mesh);
     // tepi kertas menyala selama nasinya siap dibungkus
     { const a = [], w = W / 2 + 0.004, d = D / 2 + 0.004, n = 24, o = new V(); for (const [x0, z0, x1, z1] of [[-w, d, w, d], [w, d, w, -d], [w, -d, -w, -d], [-w, -d, -w, d]]) for (let i = 0; i < n; i++) { const u = x0 + (x1 - x0) * i / n, v = z0 + (z1 - z0) * i / n; titikLembar(u, v, 0, 0, kisut(u, v), o); a.push(o.clone().setY(o.y + 0.003)); }
-      const m = this.nyala = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(a, true, 'catmullrom', 0.02), 240, 0.0031, 6, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffc21a).multiplyScalar(ringan ? 1 : 1.9), transparent: true, opacity: 0, depthWrite: false, fog: false })); m.position.copy(P); m.rotation.y = LEMBAR.ry; m.visible = false; this.grup.add(m); }
+      const m = this.nyala = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(a, true, 'catmullrom', 0.02), 240, 0.0031, 6, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(SOROT).multiplyScalar(ringan ? 1 : 1.9), transparent: true, opacity: 0, depthWrite: false, fog: false })); m.position.copy(P); m.rotation.y = LEMBAR.ry; m.visible = false; this.grup.add(m); }
     this.paku(ringan, jingga); this.tumpukan(ringan);
     // kertas baru yang sedang ditarik dari rak lalu digelar
     this.terbang = new Kisi(ringan ? 26 : 40, ringan ? 32 : 48, B.kertasLipat(0.42)); { const { U, A, nv: m, nu: n } = this.terbang; for (let j = 0, k = 0; j <= m; j++) for (let i = 0; i <= n; i++, k += 3) A.set([(U[i] - 0.5) * W, 1, (j / m - 0.5) * D], k); } this.grup.add(this.terbang.mesh);

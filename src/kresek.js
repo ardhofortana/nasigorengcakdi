@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LETAK, RAK } from './letak.js';
+import { SOROT } from './pendar.js';
 
 const V = THREE.Vector3, jepit = THREE.MathUtils.clamp, ss = THREE.MathUtils.smoothstep, campur = THREE.MathUtils.lerp, lunak = (t) => { t = jepit(t, 0, 1); return t * t * (3 - 2 * t); };
 export const MUAT = 4; // bungkus untuk satu kresek
@@ -60,7 +61,7 @@ const sempit = (t) => campur(0.07, 0.86, ss(t, 0, 0.23));
 const _p = [0, 0], gantung = (e, h, o) => { const [x, y] = pipih(e, _p), t = L - PG - h, k = ss(t, 0, 0.23), a = x * sempit(t), z = 0.013 * Math.sin(x * 62 + 1) * (0.35 + 0.65 * k) * (1 - 0.4 * k) + 0.9 * remas(x, h, 3) + y * (0.0012 + 0.007 * k * ss(t, 0.05, 0.3)); return o.set(a * 0.98 + z * 0.2, t < 0 ? -t : -t * (1 - 0.05 * Math.abs(x / 0.12) * (1 - k)), z * 0.98 - a * 0.2); };
 
 const TX = LETAK.minyakan[0] - 0.004, TZ = -0.337, SK = 0.92; // tumpukan: gagangnya menghadap penjual, tidak melewati bibir papan
-const nyala = (ringan, k = 1.9) => new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffc21a).multiplyScalar(ringan ? 1 : k), transparent: true, opacity: 0, depthWrite: false, fog: false });
+const nyala = (ringan, k = 1.9) => new THREE.MeshBasicMaterial({ color: new THREE.Color(SOROT).multiplyScalar(ringan ? 1 : k), transparent: true, opacity: 0, depthWrite: false, fog: false });
 
 export class Kresek {
   constructor(ringan, kertas) {
