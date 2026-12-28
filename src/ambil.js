@@ -127,7 +127,7 @@ export class Ambil {
     const kn = this.H.kanan.tahap, lt = kn === 'siap' && !this.lepas ? 0 : 1; this.letak += jepit(lt - this.letak, -dt * 6, dt * 7);
     // telur jatuh
     if (this.jatuh) { const j = this.jatuh; j.v += 9.8 * dt; j.p.y -= j.v * dt; const I = this.benda.D.telur.isi, d = this.permukaan(j.p.x - W.p[0], j.p.z - W.p[2], W); I.position.copy(j.p); I.scale.set(1 - Math.min(0.2, j.v * 0.1), 1 + Math.min(0.5, j.v * 0.25), 1 - Math.min(0.2, j.v * 0.1)); if (j.p.y < d + 0.012) { I.visible = false; this.jatuh = null; this.masak.telur(j.p.x - W.p[0], j.p.z - W.p[2]); this.suara.main('telur_jatuh', { kuat: this.masak.suhu }); this.selesai('telur'); } }
-    if (this.gumpal) { const g = this.gumpal, o = this.benda.D.bumbu.gumpal; g.v += 9.8 * dt; g.p.y -= g.v * dt; const x = g.p.x - W.p[0], z = g.p.z - W.p[2], l = Math.min(0.35, g.v * 0.22); o.visible = true; o.position.copy(g.p); o.scale.set(1 - l * 0.4, 1 + l, 1 - l * 0.4); if (g.p.y < this.permukaan(x, z, W) + 0.008) { o.visible = false; this.gumpal = null; if (Math.hypot(x, z) < 0.25) { this.masak.bumbui(x, z, g.ml, W); this.suara.main('siram', { kuat: this.masak.suhu, volume: 0.7 }); this.selesai('bumbu'); } } }
+    if (this.gumpal) { const g = this.gumpal, o = this.benda.D.bumbu.gumpal; g.v += 9.8 * dt; g.p.y -= g.v * dt; const x = g.p.x - W.p[0], z = g.p.z - W.p[2], l = Math.min(0.35, g.v * 0.22); o.visible = true; o.position.copy(g.p); o.scale.set(1 - l * 0.4, 1 + l, 1 - l * 0.4); if (g.p.y < this.permukaan(x, z, W) + 0.008) { o.visible = false; this.gumpal = null; if (Math.hypot(x, z) < 0.25) { this.masak.bumbui(x, z, g.ml, W); this.masak.bumbuMasuk('bumbu', g.ml / this.benda.D.bumbu.ml); this.suara.main('siram', { kuat: this.masak.suhu, volume: 0.7 }); this.selesai('bumbu'); } } }
     // badan condong secukupnya supaya lengan yang panjangnya tetap sampai ke sasaran; kepala ikut.
     // Yang dihitung titik terjauh antara tangan dan sasarannya, jadi badan baru mundur setelah tangannya kembali.
     // Pegas teredam: mulai dan berhenti dengan lembut. Bahu yang tidak menjangkau tertinggal di belakang.
@@ -166,9 +166,9 @@ export class Ambil {
   // Menuang selama ditahan; hasilnya true bila kucuran sudah diurus di sini
   menuang(h, it, dt, k, W, waktu) {
     const tiba = h.t > h.T * 0.8, botol = it.jenis === 'botol'; let ucur = false;
-    if (h.picu) h.tp += dt; else if (tiba && h.muatan > 0 && (this.picu || (botol && k.tekan && k.diWajan))) { if (!this.picu) { h.bx = k.bidik.x; h.bz = k.bidik.y; } h.picu = true; h.tp = 0; this.picu = false; }
-    // botol: sekali sentuh satu kucuran, ditahan = lebih banyak. Yang lain langsung habis sekali sentuh
-    if (botol && h.picu && !(k.tekan && (k.diWajan || k.digeser === false)) && h.tp > (it.sekali ?? KUCUR)) h.picu = false; const ingin = h.picu && h.muatan > 0; if (it.jenis === 'jumput') { this.lemparBahan(h, it, dt, W); return false; }
+    if (h.picu) h.tp += dt; else if (tiba && h.muatan > 0 && !(botol && this.sekaliSaja && h.pernah) && (this.picu || (botol && k.tekan && k.diWajan))) { if (!this.picu) { h.bx = k.bidik.x; h.bz = k.bidik.y; } h.picu = true; h.tp = 0; this.picu = false; }
+    // botol: sekali sentuh satu kucuran, ditahan = lebih banyak (selama belajar selalu satu takaran). Yang lain langsung habis sekali sentuh
+    if (botol && h.picu && (this.sekaliSaja || !(k.tekan && (k.diWajan || k.digeser === false))) && h.tp > (it.sekali ?? KUCUR)) h.picu = false; const ingin = h.picu && h.muatan > 0; if (it.jenis === 'jumput') { this.lemparBahan(h, it, dt, W); return false; }
     if (it.jenis === 'telur') { this.pecah(h, it, dt, ingin, W); return false; }
     h.tuang += jepit((ingin ? 1 : 0) - h.tuang, -dt * 5.5, dt * 5); const { masak } = this;
     if (it.kecil) { // sesendok bubur bumbu meluncur dari ujung sendok sebagai satu gumpal lunak
@@ -179,7 +179,7 @@ export class Ambil {
       this.v.copy(h.a).multiplyScalar(0.24); const x = M.x + this.v.x * 0.16 - W.p[0], z = M.z + this.v.z * 0.16 - W.p[2]; this._dasar = this.permukaan(x, z, W); if (buka) this.kucuran.atur(it.kucur);
       const kena = this.kucuran.maju(dt, buka, M, this.v, this._dasar, waktu); ucur = true;
       if (buka) { h.pernah = true; this.mengucur = 1; }
-      if (kena && (buka || this.kucuran.nyala)) { const K = this.kucuran.kena, kx = K.x - W.p[0], kz = K.z - W.p[2]; if (Math.hypot(kx, kz) < 0.19) { masak.tuang(it.cair, kx, kz, it.laju * it.kuat * dt, W, 0.012); this.selesai(it.id); if (!this._siram && it.cair !== 'minyak') { this.suara.main('siram', { kuat: masak.suhu }); } this._siram = true; } }
+      if (kena && (buka || this.kucuran.nyala)) { const K = this.kucuran.kena, kx = K.x - W.p[0], kz = K.z - W.p[2]; if (Math.hypot(kx, kz) < 0.19) { masak.tuang(it.cair, kx, kz, it.laju * it.kuat * dt, W, 0.012); masak.bumbuMasuk(it.id, dt / (it.sekali ?? KUCUR)); this.selesai(it.id); if (!this._siram && it.cair !== 'minyak') { this.suara.main('siram', { kuat: masak.suhu }); } this._siram = true; } }
       if (!this.kucuran.nyala) this._siram = false;
     } else if (ingin && h.tuang > 0.6) { // secentong nasi berjatuhan
       const n0 = Math.round(it.butir * this.k); if (!h.pernah) this.suara.main('nasi', { kuat: masak.suhu }); h.pernah = true; h.sisa = (h.sisa ?? 0) + n0 * dt / it.waktu;

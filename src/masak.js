@@ -4,6 +4,7 @@
 // Cairan (minyak, telur mentah, saus, kecap, bumbu) disimpan sebagai tebal lapisan (mm) pada petak-petak
 // kecil di permukaan wajan. Benda padat (nasi, gumpalan telur, sayur, ayam) adalah butir fisika.
 import { WAJAN, BILAH } from './fisika.js';
+import { nilai, takarKosong, HANGUS } from './rasa.js';
 
 export const JENIS = { nasi: 0, telur: 1, sawi: 2, kol: 3, tauge: 4, ayam: 5 }, NAMA = Object.keys(JENIS);
 export const CAIR = ['minyak', 'telur', 'saus', 'kecap', 'bumbu'];
@@ -13,7 +14,8 @@ const jepit = (x, a, b) => (x < a ? a : x > b ? b : x);
 export class Masakan {
   constructor(f, petak = 64) {
     this.f = f; const n = f.kapasitas, N = this.N = petak, m = N * N; this.sel = LEBAR / N; this.lebar = LEBAR; this.luas = this.sel ** 2 * 1e6; // mm2
-    this.jenis = new Uint8Array(n); this.saus = new Float32Array(n); this.kecap = new Float32Array(n); this.bumbu = new Float32Array(n); this.minyak = new Float32Array(n); this.panas = new Float32Array(n); this.matang = new Float32Array(n); this.umur = new Float32Array(n);
+    this.jenis = new Uint8Array(n); this.saus = new Float32Array(n); this.kecap = new Float32Array(n); this.bumbu = new Float32Array(n); this.minyak = new Float32Array(n); this.panas = new Float32Array(n); this.matang = new Float32Array(n); this.umur = new Float32Array(n); this.hangus = new Float32Array(n); this.lama = new Float32Array(n); // lama = detik menempel diam di wajan
+    this.satu = 640 / 1700 * n; this.aman = false; this.takar = takarKosong(); // butir nasi dalam satu bungkus (dua centong); aman = tidak bisa gosong; sentuhan tiap bumbu
     this.kap = 1.05 * (0.0059 / f.r) ** -3 * 39.06; // mm3 saus yang membuat satu butir oranye penuh
     for (const k of CAIR) this[`c_${k}`] = new Float32Array(m);
     this.setengah = new Float32Array(m); // kematangan telur di petak
@@ -26,7 +28,7 @@ export class Masakan {
   kosongkan() {
     this.f.kosongkan(); for (const k of CAIR) this[`c_${k}`].fill(0); this.setengah.fill(0); this.kuning.fill(0); this.kerak.fill(0); this.basah = 0; this.telurTunggu = 0; this.desis = 0; this.sentuh = 0; this.genang = 0;
     this.utuh = []; // kuning telur yang belum pecah: {x, z, r}
-    for (const k of Object.keys(JENIS)) this.jumlah[k] = 0; this.kejadian.length = 0;
+    for (const k of Object.keys(JENIS)) this.jumlah[k] = 0; this.kejadian.length = 0; this.takar = takarKosong(); this.lantai = 1; this.rataMatang = this.rataHangus = this.rata = 0; this.gosong = false;
   }
 
   petak(x, z) { const i = Math.floor((x + LEBAR / 2) / this.sel), j = Math.floor((z + LEBAR / 2) / this.sel); if (i < 0 || j < 0 || i >= this.N || j >= this.N) return -1; const k = j * this.N + i; return this.dalam[k] ? k : -1; }
@@ -34,13 +36,19 @@ export class Masakan {
   // Butir padat baru, posisi dunia. `sifat` mengisi nilai awalnya.
   tambah(jenis, p, v, sifat = {}) {
     const i = this.f.tambah(p[0], p[1], p[2], v[0], v[1], v[2]); if (i < 0) return -1;
-    this.jenis[i] = JENIS[jenis]; this.saus[i] = sifat.saus ?? 0; this.kecap[i] = sifat.kecap ?? 0; this.bumbu[i] = sifat.bumbu ?? 0; this.minyak[i] = sifat.minyak ?? 0; this.panas[i] = sifat.panas ?? 0.12; this.matang[i] = sifat.matang ?? 0; this.umur[i] = 0; this.jumlah[jenis]++;
+    this.jenis[i] = JENIS[jenis]; this.saus[i] = sifat.saus ?? 0; this.kecap[i] = sifat.kecap ?? 0; this.bumbu[i] = sifat.bumbu ?? 0; this.minyak[i] = sifat.minyak ?? 0; this.panas[i] = sifat.panas ?? 0.12; this.matang[i] = sifat.matang ?? 0; this.umur[i] = this.hangus[i] = this.lama[i] = 0; this.jumlah[jenis]++;
     this.suhu = Math.max(0.12, this.suhu - (jenis === 'telur' ? 0 : 0.00028)); this.basah = Math.min(1.5, this.basah + { nasi: 0.0007, telur: 0.0008, sawi: 0.007, kol: 0.007, tauge: 0.007, ayam: 0.003 }[jenis] * (1700 / this.f.kapasitas)); return i;
   }
 
-  buang(i) { const l = this.f.n - 1; this.jumlah[NAMA[this.jenis[i]]]--; for (const a of [this.jenis, this.saus, this.kecap, this.bumbu, this.minyak, this.panas, this.matang, this.umur]) a[i] = a[l]; this.f.buang(i); }
-  // sudah jadi nasi goreng? isinya cukup, hampir semuanya bersaus, jadi boleh dibungkus
-  get jadi() { const { f, jenis } = this; if (this.jumlah.nasi < 0.05 * f.kapasitas) return false; let n = 0, s = 0; for (let i = 0; i < f.n; i++) if (jenis[i] === 0) { n++; if (this.saus[i] + this.kecap[i] * 1.5 > 0.2) s++; } return s > 0.72 * n; }
+  buang(i) { const l = this.f.n - 1; if (this.jenis[i] === JENIS.nasi) { const s = 1 - 1 / this.jumlah.nasi; for (const b in this.takar) this.takar[b] *= s; this.lantai = s ? this.lantai * s : 1; } // nasi yang diambil membawa bumbunya, jadi rasa sisanya tetap
+    this.jumlah[NAMA[this.jenis[i]]]--; for (const a of [this.jenis, this.saus, this.kecap, this.bumbu, this.minyak, this.panas, this.matang, this.umur, this.hangus, this.lama]) a[i] = a[l]; this.f.buang(i); }
+  // nasinya cukup, jadi boleh dibungkus, walau belum matang atau rasanya belum pas
+  get cukup() { return this.jumlah.nasi >= 0.05 * this.f.kapasitas; }
+  // bumbu masuk ke wajan; 1 = satu sentuhan
+  bumbuMasuk(id, sentuhan) { if (id in this.takar) this.takar[id] += sentuhan; }
+  // banyaknya nasi dalam bungkus. Sebelum nasinya masuk, takarannya dianggap untuk satu bungkus
+  get porsi() { return Math.max(this.lantai, this.jumlah.nasi / this.satu); }
+  get nilai() { return nilai({ matang: this.rataMatang, hangus: this.rataHangus, gosong: this.gosong, takar: this.takar, porsi: this.porsi, rata: this.rata }); }
 
   // Cairan jatuh di (x, z) relatif wajan sebanyak `ml`. Kalau ada makanan di bawahnya, sebagian besar melapisi makanan itu dulu.
   tuang(jenis, x, z, ml, W, jari = 0.014) {
@@ -126,23 +134,27 @@ export class Masakan {
   butir(dt, W, T) {
     const { f, jenis, saus, kecap, bumbu, minyak, panas, matang, c_minyak, c_saus, c_kecap, c_bumbu, c_telur } = this, { x, v, r, n, pasang, np } = f, Rs = WAJAN.Rs, q = [-W.q[0], -W.q[1], -W.q[2], W.q[3]], batas = (Rs - r * 1.45) ** 2, luas = this.luas, kap = this.kap; let sentuh = 0;
     const serap = 1 - Math.exp(-dt * 1.4), hangat = 1 - Math.exp(-dt * 0.9), dingin = 1 - Math.exp(-dt * 0.05), telur = JENIS.telur, nasi = JENIS.nasi;
+    // hangus: hanya butir yang menempel di wajan panas. Cepat kalau didiamkan, pelan kalau terus diaduk tapi sudah terlalu lama; api kecil tidak menghanguskan
+    const { hangus, lama } = this, bakar = this.aman || T <= 0.52 ? 0 : dt * ((T - 0.5) / 0.5) ** 2.5 * (1 - 0.55 * Math.min(1, this.basah)); let jm = 0, jh = 0, jn = 0, jr = 0;
     for (let i = 0, j = 0; i < n; i++, j += 3) {
       this.umur[i] += dt; const ex = x[j] - W.p[0], ey = x[j + 1] - W.p[1], ez = x[j + 2] - W.p[2];
       const tx = 2 * (q[1] * ez - q[2] * ey), ty = 2 * (q[2] * ex - q[0] * ez), tz = 2 * (q[0] * ey - q[1] * ex), a = ex + q[3] * tx + q[1] * tz - q[2] * ty, b = ey + q[3] * ty + q[2] * tx - q[0] * tz, c = ez + q[3] * tz + q[0] * ty - q[1] * tx;
       const l2 = a * a + (b - Rs) ** 2 + c * c;
       if (l2 > batas && b < 0.11) {
         sentuh++; panas[i] += (T - panas[i]) * hangat; const k = this.petak(a, c), gerak = Math.min(1, Math.hypot(v[j], v[j + 1], v[j + 2]) / 0.12);
+        lama[i] = gerak < 0.25 ? lama[i] + dt : Math.max(0, lama[i] - dt * 6); if (bakar) hangus[i] = Math.min(1, hangus[i] + bakar * matang[i] * (0.015 * jepit((lama[i] - 2.5) / 5, 0, 1) + (matang[i] >= 1 ? 0.007 : 0)));
         if (k >= 0) {
           const g = serap * (0.25 + 1.9 * gerak), am = (arr, sat, maks) => { const h = arr[k]; if (h < 0.004) return 0; const t = Math.min(h, Math.max(0, h * Math.min(0.9, g)), Math.max(0, maks) * kap / luas); arr[k] -= t; return t * luas / kap * sat; };
           saus[i] += am(c_saus, 1, 2 - saus[i]); kecap[i] += am(c_kecap, 1, 2 - kecap[i]); bumbu[i] += am(c_bumbu, 1, 2 - bumbu[i]); minyak[i] += am(c_minyak, 1, (jenis[i] === nasi ? 0.7 : 0.35) - minyak[i]);
           if (jenis[i] === nasi && c_telur[k] > 0.3 && this.setengah[k] < 0.5 && gerak > 0.4) { const t = Math.min(c_telur[k], 0.25); c_telur[k] -= t; this.kuning[k] *= 0.9; this.telurTunggu += t * luas; }
         }
-      } else panas[i] += (0.1 - panas[i]) * dingin;
+      } else { panas[i] += (0.1 - panas[i]) * dingin; lama[i] = Math.max(0, lama[i] - dt * 2); }
       // kelebihan saus menetes
       if (saus[i] > 1.7) { const k = this.petak(a, c), t = (saus[i] - 1.7) * serap; saus[i] -= t; if (k >= 0) c_saus[k] += t * kap / luas; }
       if (kecap[i] > 1.7) { const k = this.petak(a, c), t = (kecap[i] - 1.7) * serap; kecap[i] -= t; if (k >= 0) c_kecap[k] += t * kap / luas; }
-      const p = panas[i] > 0.3 ? (panas[i] - 0.3) / 0.7 : 0, y = jenis[i]; if (p > 0) matang[i] = Math.min(1, matang[i] + dt * p * (y === telur ? 0.5 : y === nasi ? 0.045 : y === JENIS.ayam ? 0.1 : 0.16));
+      const p = panas[i] > 0.3 ? (panas[i] - 0.3) / 0.7 : 0, y = jenis[i]; if (p > 0) matang[i] = Math.min(1, matang[i] + dt * p * (y === telur ? 0.5 : y === nasi ? 0.045 : y === JENIS.ayam ? 0.1 : 0.16)); if (y === nasi) { jm += matang[i]; jh += hangus[i]; jn++; if (this.saus[i] + this.kecap[i] * 1.5 > 0.2) jr++; }
     }
+    this.rataMatang = jn ? jm / jn : 0; this.rataHangus = jn ? jh / jn : 0; this.rata = jn ? jr / jn : 0; if (this.rataHangus >= HANGUS) this.gosong = true; // yang sudah gosong tidak bisa diselamatkan dengan nasi baru
     this.sentuh = sentuh;
     // bumbu berpindah hanya kalau butir saling bergesek, jadi yang tidak teraduk tetap putih
     for (let k = 0; k < np; k += 2) {

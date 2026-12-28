@@ -30,10 +30,12 @@ function putaran(p, seg, ubah, a0 = 0, a1 = Math.PI * 2, uv) {
   if (a1 - a0 > 6.28) { const N = g.attributes.normal, v = new THREE.Vector3(), w = new THREE.Vector3(); for (let j = 0; j < n; j++) { const a = j * (seg + 1), b = a + seg; v.fromBufferAttribute(N, a).add(w.fromBufferAttribute(N, b)).normalize(); N.setXYZ(a, v.x, v.y, v.z); N.setXYZ(b, v.x, v.y, v.z); } }
   return g;
 }
-const pasang = (g, geo, mat, urut = 0, bayang = true) => { const m = new THREE.Mesh(geo, mat); m.castShadow = bayang; m.receiveShadow = true; m.renderOrder = urut; g.add(m); return m; };
+const pasang = (g, geo, mat, urut = 0, bayang = true) => { const m = new THREE.Mesh(geo, redam(mat)); m.castShadow = bayang; m.receiveShadow = true; m.renderOrder = urut; g.add(m); return m; };
 const sisip = (m, f) => { const lama = m.onBeforeCompile, kunci = m.customProgramCacheKey?.() ?? ''; m.onBeforeCompile = (s, r) => { lama?.call(m, s, r); f(s); }; m.customProgramCacheKey = () => kunci + f.toString() + m.userData.kunci; return m; };
 const gl = (h) => { const c = new THREE.Color(h); return `vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})`; };
 
+// kilau dan cahaya terkuatnya ditahan di sekitar batas pendar, supaya botol yang diangkat dekat bohlam tidak jadi putih menyala
+const redam = (m) => { if (m.userData.redam) return m; m.userData.redam = true; m.userData.kunci ??= ''; return sisip(m, (s) => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', '{ float tL=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b)); if(tL>.7) outgoingLight*=(.7+(tL-.7)/(1.+(tL-.7)*2.4))/tL; }\n#include <opaque_fragment>'); }); };
 // kaca: bening di tengah, pekat di tepi, kilau tetap terlihat walau bening
 function kaca(warna, tengah, tepi) {
   const m = permukaan(new THREE.MeshPhysicalMaterial({ color: warna, transparent: true, roughness: 0.07, specularIntensity: 1, ior: 1.52, envMapIntensity: 1.5, depthWrite: false }), { kasar: 'roughnessFactor+=.30*smoothstep(.50,.72,fb(p*55.));', tonjol: 'fb(p*vec3(40.,26.,40.))*.0011' });

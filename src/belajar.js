@@ -16,6 +16,7 @@ export const LANGKAH = [
   { bahan: ['sawi', 'kol', 'tauge'] },
   { bahan: ['sambal'] },
   { bahan: ['kecap'] },
+  { bahan: ['asin', 'ikan', 'tomat'] },
   { api: 2, teks: 'Besarkan apinya' },
   { lempar: 2, teks: 'Lempar 2 kali' },
   { aduk: 3.5, rata: true, teks: 'Aduk sampai oranye' },
@@ -70,7 +71,7 @@ export class Belajar {
     if (this.tawaran === 'akhir' && (this.lama += dt) > 12) this.tutup(true); if (!this.aktif) return; const L = this.langkah, { k, ambil, kipas } = this, H = ambil.H.kanan;
     if (this.jeda) { if ((this.jeda -= dt) <= 0) this.ganti(this.i + 1); if (this.jeda <= 0) return; } let u = 0, teks = L.teks, T;
     if (L.bahan) {
-      const id = this.perlu[0], pegang = H.item && L.bahan.includes(H.item.id) && ['letak', 'raih', 'cekal', 'bawa'].includes(H.tahap);
+      const id = this.perlu[0], pegang = H.item && this.perlu.includes(H.item.id) && ['letak', 'raih', 'cekal', 'bawa'].includes(H.tahap);
       if (L.kali) { const c = this.benda.D[L.bahan[0]].butir * ambil.k * 0.94; this.n = Math.floor((this.masak.jumlah.nasi - this.nasi0) / c + 0.02); u = this.n / L.kali; } else u = this.sudah.size / L.bahan.length;
       kipas.saran = id ?? null; teks = id ? `Pilih ${this.benda.D[id].nama.toLowerCase()}${L.kali && this.n ? ' lagi' : ''}` : '';
       if (kipas.terbuka && id) T = this.kotakKipas(id); else if (pegang) { T = this.kotakWajan(); teks = k.sentuh ? 'Sentuh wajan' : 'Klik wajan'; } else T = this.kotakIkon(this.ikon.bahan, 'bahan');

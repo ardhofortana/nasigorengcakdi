@@ -26,6 +26,7 @@ import { muatSemburan } from './semburan.js';
 import { Kontrol } from './kontrol.js';
 import { Kipas } from './kipas.js';
 import { Belajar } from './belajar.js';
+import { Hud } from './hud.js';
 
 const V = THREE.Vector3, $ = (s) => document.querySelector(s), uji = location.hash.startsWith('#uji');
 const ingat = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
@@ -96,10 +97,10 @@ async function mulai() {
   const kipas = new Kipas({ tombol: ikonB, daftar: MENU.map((id) => ({ id, nama: benda.D[id].nama })), padaBuka: () => { suara.mulai(); ikonB.classList.remove('ajak'); k.sorot = null; }, padaPilih: (id) => { k.lepaskan(); if (k.sentuh) k.diWajan = false; belajar.mainSendiri(); tPesan = Math.min(tPesan, 0.01); ambil.pilih(id); selesai('ambil'); ikonB.blur(); } });
   // botol di peti terlalu rapat untuk jari, jadi di layar sentuh kipasnya dibuka di bagian botol
   k.padaBenda = (id) => { if (id === 'kertas') { belajar.mainSendiri(); bungkus.masuk(); return; } if (id === 'kresek') { bungkus.kr.mulai(); return; } if (id === 'keran') { k.aturApi((k.api + 1) % 3); return; } if (!belajar.boleh(id)) return; if (k.sentuh && PETI.includes(id)) { kipas.buka(id); return; } if (k.sentuh) k.diWajan = false; belajar.mainSendiri(); tPesan = Math.min(tPesan, 0.01); ambil.pilih(id); selesai('ambil'); }; k.padaTekan = () => kipas.tutup(); k.padaMulai = () => suara.mulai(); k.bolehKunci = () => !ambil.aktif; addEventListener('pointerup', () => suara.mulai());
-  // nama benda di bawah kursor, dan saran langkah berikutnya di kipas; hanya saran, urutannya bebas
-  const URUT = [['minyak'], ['telur'], ['bumbu'], ['nasi'], ['ayam'], ['sawi'], ['kol'], ['tauge'], ['sambal', 'tomat'], ['kecap', 'asin', 'ikan']], sudah = new Set(), tanda = {}, wadahT = $('#tanda'), pesanE = $('#pesan'); let tPesan = 0;
+  // nama benda di bawah kursor, dan saran langkah berikutnya di kipas; hanya saran, urutannya bebas. Sesudah sayur: botol yang takarannya masih kurang
+  const URUT = ['minyak', 'telur', 'bumbu', 'nasi', 'ayam', 'sawi', 'kol', 'tauge'], hud = new Hud(masak), sudah = new Set(), tanda = {}, wadahT = $('#tanda'), pesanE = $('#pesan'); let tPesan = 0;
   for (const e of benda.daftar) { const s = document.createElement('span'); s.textContent = e.nama; wadahT.append(s); tanda[e.id] = s; } const tandaK = document.createElement('span'); tandaK.textContent = 'Keran gas'; wadahT.append(tandaK); const cara = document.createElement('span'); cara.className = 'cara'; wadahT.append(cara);
-  const pernahJ = {}; let itemLalu = null; ambil.selesai = (id) => { sudah.add(id); belajar.catat(id); }; ambil.pesan = (t) => { pesanE.textContent = t; pesanE.classList.add('tampil'); tPesan = 2.2; };
+  const pernahJ = {}; let itemLalu = null; ambil.selesai = (id) => { sudah.add(id); belajar.catat(id); }; ambil.pesan = (t, lama = 2.2) => { pesanE.textContent = t; pesanE.classList.add('tampil'); tPesan = lama; };
   const kosongkan = (semua = false) => { bungkus.ulang(semua); ambil.kosongkan(); masak.kosongkan(); sudah.clear(); suara.main('dentang'); }; k.padaUlang = () => { if (belajar.aktif) belajar.mulai(); else kosongkan(); };
   // membungkus di meja tengah
   bungkus = new Bungkus({ ringan, adegan, kertas, kresek, nasi, masak, alat, sutil, kanan, kiri, kiriB: new Lengan(tBungkus, true), bahu, ambil, k, suara, kamera, pesan: ambil.pesan, ui: { balik: $('#balik'), porsi: $('#porsi'), isi: $('#porsi i'), angka: $('#angka') } }); bungkus.fovDasar = kamera.fov;
@@ -109,8 +110,8 @@ async function mulai() {
   const tS = $('#suara'), tulisS = () => { tS.textContent = suara.nyala ? 'Suara nyala' : 'Suara mati'; tS.setAttribute('aria-pressed', suara.nyala); }; tulisS(); tS.addEventListener('click', () => { suara.mulai(); suara.aktifkan(!suara.nyala); ingat('suara', suara.nyala ? 'nyala' : 'mati'); tulisS(); tS.blur(); });
   const proy = new V(), pasangT = (el, p, tampil) => { if (tampil) { proy.copy(p).project(kamera); el.style.transform = `translate(${((proy.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - proy.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-100%)`; } if (el._t !== tampil) { el._t = tampil; el.classList.toggle('tampil', tampil); } };
   function perbaruiTanda(dt) {
-    const h = ambil.aktif, akhir = URUT.findLastIndex((u) => u.some((i) => sudah.has(i))), saran = URUT[akhir + 1]; // yang dilewati tidak ditagih
-    kipas.saran = saran?.[0] ?? null; kipas.pegang = h?.item && !h.picu && ['raih', 'cekal', 'bawa'].includes(h.tahap) ? h.item.id : null; for (const e of benda.daftar) pasangT(tanda[e.id], e.tanda, k.sorot === e.id && !k.sentuh && !kipas.terbuka);
+    const h = ambil.aktif, akhir = PETI.some((i) => sudah.has(i)) ? URUT.length : URUT.findLastIndex((i) => sudah.has(i)), saran = URUT[akhir + 1] ?? PETI.find((i) => masak.takar[i] / masak.porsi < 0.55); // yang dilewati tidak ditagih
+    kipas.saran = saran ?? null; hud.maju(dt); kipas.pegang = h?.item && !h.picu && ['raih', 'cekal', 'bawa'].includes(h.tahap) ? h.item.id : null; for (const e of benda.daftar) pasangT(tanda[e.id], e.tanda, k.sorot === e.id && !k.sentuh && !kipas.terbuka);
     pasangT(tandaK, keran.tanda, k.sorot === 'keran' && !k.sentuh);
     // petunjuk menuang hanya untuk dua kali pertama tiap cara; setelah itu bibir wajan yang menyala sudah cukup
     document.body.classList.toggle('membawa', !!h?.item); const it = h?.item, caraT = it && h.tahap === 'bawa' && !h.picu && !h.pernah && (pernahJ[it.jenis] ?? 0) < 3; if (h?.tahap === 'bawa' && itemLalu !== it) { itemLalu = it; pernahJ[it.jenis] = (pernahJ[it.jenis] ?? 0) + 1; } if (!it) itemLalu = null;
@@ -124,7 +125,7 @@ async function mulai() {
   const jejak = (t, i) => { let n = 0; while (n < JEJAK.length - 2 && t > JEJAK[n + 1][0]) n++; const A = JEJAK[n], B = JEJAK[n + 1], u = lunak(jepit((t - A[0]) / (B[0] - A[0]), 0, 1)); return A[i] + (B[i] - A[i]) * u; };
 
   function langkah(dt) {
-    waktu += dt; k.perbarui(kamera, wok.p, !!ambil.aktif); bungkus.awal(dt); const apiKini = Math.round(keran.tingkat); api.tingkat = keran.tingkat; masak.api = apiKini;
+    waktu += dt; k.perbarui(kamera, wok.p, !!ambil.aktif); bungkus.awal(dt); const apiKini = Math.round(keran.tingkat); api.tingkat = keran.tingkat; masak.api = apiKini; masak.aman = !!belajar?.aktif || bungkus.aktif; ambil.sekaliSaja = !!belajar?.aktif; // selama belajar dan selama membungkus nasinya tidak bisa gosong
     if (antreLempar > 0) { antreLempar -= dt; if (ambil.kiriSiap && !keran.perlu && tLempar < 0) lemparkan(); } ambil.melempar = tLempar >= 0;
     // wajan
     wok0.p.copy(wok.p); wok0.q.copy(wok.q); let ly = 0, lm = 0;
@@ -153,7 +154,7 @@ async function mulai() {
     bungkus.sutilnya(dt); sutil.grup.position.copy(alat.p); sutil.grup.quaternion.copy(alat.q);
 
     const W = { p: wok.p.toArray(), q: wok.q.toArray() }, S = { p: alat.p.toArray(), q: alat.q.toArray(), aktif: !lempar && !bungkus.sutilBebas }; nasi.f.maju(dt, { p: wok0.p.toArray(), q: wok0.q.toArray() }, W, { p: alat0.p.toArray(), q: alat0.q.toArray() }, S); masak.maju(dt, W, S, [alat.kec.x, alat.kec.y, alat.kec.z]); nasi.maju(dt, W);
-    const penuh = nasi.f.n / nasi.f.kapasitas; api.isi = Math.min(1, penuh * 3 + masak.adaMinyak); api.desis = masak.desis; api.siraman = masak.siraman; masak.siraman = 0; api.uapKuat.value = 0.08 + 0.5 * masak.suhu * Math.min(1, penuh * 1.5) + 0.75 * masak.desis + api.kobar.value * 0.15; api.uapKuat.value *= 1 - 0.92 * bungkus.w; if (bloom) { bloom.strength = 0.32 - 0.26 * bungkus.w; bloom.radius = 0.55 - 0.3 * bungkus.w; } api.maju(dt, waktu); lampu.spot.intensity = 3.4 + 0.05 * Math.sin(waktu * 47); lampu.halo.scale.setScalar(lampu.lebar * jepit(kamera.position.distanceTo(lampu.halo.position) - 0.1, 0.35, 1));
+    const penuh = nasi.f.n / nasi.f.kapasitas; api.isi = Math.min(1, penuh * 3 + masak.adaMinyak); api.desis = masak.desis; api.siraman = masak.siraman; masak.siraman = 0; api.uapKuat.value = 0.08 + 0.5 * masak.suhu * Math.min(1, penuh * 1.5) + 0.75 * masak.desis + api.kobar.value * 0.15; { const hg = Math.min(1, masak.rataHangus * 3.2); api.uapKuat.value += 0.55 * hg; api.semburan.hangus.value += (hg - api.semburan.hangus.value) * Math.min(1, dt * 3); } api.uapKuat.value *= 1 - 0.92 * bungkus.w; if (bloom) { bloom.strength = 0.32 - 0.26 * bungkus.w; bloom.radius = 0.55 - 0.3 * bungkus.w; } api.maju(dt, waktu); lampu.spot.intensity = 3.4 + 0.05 * Math.sin(waktu * 47); lampu.halo.scale.setScalar(lampu.lebar * jepit(kamera.position.distanceTo(lampu.halo.position) - 0.1, 0.35, 1));
 
     { const h = ambil.H.kanan, siap = h.tahap === 'bawa' && !h.picu && h.muatan > 0 && h.t > h.T * 0.5, m = cincin.material; m.opacity += ((siap || belajar.nyala ? 0.78 + 0.22 * Math.sin(waktu * 5) : 0) - m.opacity) * Math.min(1, dt * 12); cincin.visible = m.opacity > 0.01; }
     // tangan mengikuti gagang
@@ -173,7 +174,7 @@ async function mulai() {
   k.padaApi(k.api); masak.suhu = 0.6;
   const tombol = $('#detail'); tombol.querySelector('b').textContent = ringan ? 'ringan' : 'tinggi'; tombol.addEventListener('click', () => { ingat('detail', ringan ? 'tinggi' : 'ringan'); location.reload(); });
   langkah(1 / 60); maju(1); document.body.classList.add('siap'); document.body.classList.toggle('sentuh', k.sentuh);
-  if (uji) { window.game = { THREE, kertas, kresek, bungkus, D: WAJAN.D, genggam: wajan.genggam, keran, RASA, PEGANG, bahuDasar, kanan, kiri, masak, ambil, benda, suara, genangan, kucuran, sudah, tanda: perbaruiTanda, kipas, belajar, cincin, isiSiap() { nasi.siapSaji(DASAR.toArray()); URUT.flat().forEach((i) => sudah.add(i)); for (let i = 0; i < 110; i++) langkah(1 / 50); }, r, k, kamera, adegan, nasi, api, wok, alat, lampu, langkah, gambar, maju: (s, f) => { const n = Math.round(s * 60); for (let i = 0; i < n; i++) { f?.(i / 60); langkah(1 / 60); } } }; document.title = 'siap'; return; }
+  if (uji) { window.game = { THREE, kertas, kresek, bungkus, D: WAJAN.D, genggam: wajan.genggam, keran, RASA, PEGANG, bahuDasar, kanan, kiri, masak, ambil, benda, suara, genangan, kucuran, sudah, tanda: perbaruiTanda, kipas, belajar, hud, cincin, isiSiap() { nasi.siapSaji(DASAR.toArray()); [...URUT, ...PETI].forEach((i) => sudah.add(i)); for (let i = 0; i < 110; i++) langkah(1 / 50); }, r, k, kamera, adegan, nasi, api, wok, alat, lampu, langkah, gambar, maju: (s, f) => { const n = Math.round(s * 60); for (let i = 0; i < n; i++) { f?.(i / 60); langkah(1 / 60); } } }; document.title = 'siap'; return; }
 
   if (ingat('belajar') !== 'sudah') belajar.sapa();
   let lama = performance.now(), n = 0, t0 = lama, lambat = 0; const teks = $('#fps');

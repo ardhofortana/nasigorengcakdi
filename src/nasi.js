@@ -56,7 +56,7 @@ export class Nasi {
   // warna dan ukuran butir ke-i -> this._c, this._s
   rupa(i, y) {
     const m = this.masak, a = this.a[i], b = this.b[i], s = m.saus[i], k = m.kecap[i], u = m.bumbu[i], t = m.matang[i], g = this.g; let R, G, B, z, serapan = 1;
-    if (y === 0) { const w = 0.9 + 0.14 * a, my = jepit(m.minyak[i]) * 0.5; R = 0.5 * w; G = (0.445 - 0.02 * my) * w; B = (0.345 - 0.11 * my) * w; z = g * (0.94 + 0.14 * b); }
+    if (y === 0) { const w = 0.9 + 0.14 * a, my = jepit(m.minyak[i]) * 0.5; R = 0.5 * w; G = (0.445 - 0.02 * my) * w; B = (0.345 - 0.11 * my) * w; G *= 1 - 0.05 * t; B *= 1 - 0.2 * t; z = g * (0.94 + 0.14 * b); }
     else if (y === 1) { const q = 0.5 + 0.5 * jepit(t * 1.4); R = 0.66 * q + 0.02; G = (0.375 + 0.06 * a) * q; B = (0.06 + 0.05 * b) * q; const c = jepit((t - 0.7) * 2.2) * b * 0.5; G *= 1 - 0.35 * c; B *= 1 - 0.6 * c; R *= 1 - 0.18 * c; z = g * (0.78 + a * 0.5); serapan = 0.42; }
     else if (y === 2) { const l = jepit(t * 1.15); R = 0.035 - 0.012 * l + a * 0.03; G = 0.15 - 0.085 * l + a * 0.06; B = 0.012 - 0.008 * l + b * 0.008; z = g * (0.75 + b * 0.5) * (1.42 - 0.5 * l); serapan = 0.2; }
     else if (y === 3) { const l = jepit(t); R = 0.44 + a * 0.1 - 0.03 * l; G = 0.47 + a * 0.06 - 0.13 * l; B = 0.24 + b * 0.08 - 0.14 * l; z = g * (0.75 + b * 0.4) * (1.4 - 0.4 * l); serapan = 0.5; }
@@ -65,6 +65,8 @@ export class Nasi {
     let f = (1 - Math.exp(-u * 1.7)) * 0.55 * serapan; R += (0.56 - R) * f; G += (0.36 - G) * f; B += (0.11 - B) * f;
     f = (1 - Math.exp(-s * 4.2)) * serapan; const p = s > 1.1 ? Math.min(0.35, (s - 1.1) * 0.35) : 0, o = this.or, j = i * 3; R += (o[j] * (1 - p * 0.5) - R) * f; G += (o[j + 1] * (1 - p) - G) * f; B += (o[j + 2] - B) * f;
     f = (1 - Math.exp(-k * 1.35)) * 0.78 * (0.45 + 0.55 * serapan); R += (0.17 - R) * f; G += (0.05 - G) * f; B += (0.012 - B) * f;
+    // hangus: bercak hitam dulu di sebagian butir, lalu menyebar
+    const hg = m.hangus[i]; if (hg > 0.02) { f = jepit((hg - 0.34 * a) / 0.2) * 0.95; R += (0.022 - R) * f; G += (0.011 - G) * f; B += (0.006 - B) * f; }
     const c = this._c ??= [0, 0, 0]; c[0] = R; c[1] = G; c[2] = B; const u2 = Math.min(1, m.umur[i] * 9); this._s = z * (0.6 + 0.4 * u2);
   }
 
@@ -87,6 +89,6 @@ export class Nasi {
 
   // Untuk uji: wajan langsung berisi nasi goreng jadi
   siapSaji(W) {
-    const m = this.masak, k = this.f.kapasitas; m.kosongkan(); for (let i = 0; i < k; i++) { const a = Math.random() * 6.283, d = 0.14 * Math.sqrt(Math.random()), h = Math.random(), j = h < 0.075 ? 'telur' : h < 0.125 ? 'sawi' : h < 0.155 ? 'kol' : h < 0.19 ? 'ayam' : 'nasi'; m.tambah(j, [W[0] + Math.cos(a) * d, W[1] + 0.04 + Math.random() * 0.16, W[2] + Math.sin(a) * d], [0, 0, 0], { saus: 0.9 + Math.random() * 0.4, kecap: 0.12, bumbu: 0.3, matang: 0.8, panas: 0.6 }); }
+    const m = this.masak, k = this.f.kapasitas; m.kosongkan(); for (let i = 0; i < k; i++) { const a = Math.random() * 6.283, d = 0.14 * Math.sqrt(Math.random()), h = Math.random(), j = h < 0.075 ? 'telur' : h < 0.125 ? 'sawi' : h < 0.155 ? 'kol' : h < 0.19 ? 'ayam' : 'nasi'; m.tambah(j, [W[0] + Math.cos(a) * d, W[1] + 0.04 + Math.random() * 0.16, W[2] + Math.sin(a) * d], [0, 0, 0], { saus: 0.9 + Math.random() * 0.4, kecap: 0.12, bumbu: 0.3, matang: 0.8, panas: 0.6 }); } for (const b in m.takar) m.takar[b] = m.porsi;
   }
 }

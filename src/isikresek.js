@@ -98,7 +98,8 @@ export class IsiKresek {
     R.ke((g) => { g.p.copy(SIMPUL).multiply(k.userData.badan.scale).applyQuaternion(k.quaternion).add(k.position); g.p.y += 0.006; g.a.set(-0.9, -0.1, -0.42); g.h.set(0.45, 0.85, 0.3); bahuKanan(g.p.x, g.b); g.pose = 'sendok'; }, 0.13, 0); L.ke((g) => this.kiriSiap(g), 0.5, 0.01);
   }
   selesai() {
-    const { B, M, K } = this, j = M.jadi[this.slot]; j.position.copy(this.tr.p1); j.rotation.set(0, this.tr.ry, 0); M.isikan(j, this.isi.length); j.visible = true; this.urutJ = [...this.urutJ.filter((i) => i !== this.slot), this.slot]; for (const i of this.isi) K.ambil(i); this.isi = []; this.usai = false; M.kerja.visible = false; B.suara.main('kresek_isi', { volume: 0.5, laju: 0.9 }); B.pulangkanKanan(); B.memilih();
+    const { B, M, K } = this, j = M.jadi[this.slot]; j.position.copy(this.tr.p1); j.rotation.set(0, this.tr.ry, 0); M.isikan(j, this.isi.length); j.userData.mutu = this.isi.map((i) => K.jadi[i].userData.mutu); // nilai tiap bungkusan di dalamnya, untuk pembeli nanti
+    j.visible = true; this.urutJ = [...this.urutJ.filter((i) => i !== this.slot), this.slot]; for (const i of this.isi) K.ambil(i); this.isi = []; this.usai = false; M.kerja.visible = false; B.suara.main('kresek_isi', { volume: 0.5, laju: 0.9 }); B.pulangkanKanan(); B.memilih();
   }
   membatalkan(dt) {
     const { B, M } = this, { R, L } = B, t = this.t, y = M.kerja.userData;

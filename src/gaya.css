@@ -24,7 +24,7 @@ kbd{font:inherit;border:2px solid #fff8ea;border-radius:6px;padding:0 8px;margin
 #tanda{position:fixed;inset:0;pointer-events:none;overflow:hidden}#tanda span{position:absolute;left:0;top:0;padding:4px 9px;border-radius:6px;background:rgba(18,13,8,.82);font-size:16px;white-space:nowrap;opacity:0;transition:opacity .18s}#tanda .tampil{opacity:1}
 #tanda .saran{background:#ffd23f;color:#1b1308;font-weight:700}#tanda .saran::after{content:'';position:absolute;left:50%;top:100%;margin-left:-6px;border:6px solid transparent;border-top-color:#ffd23f}
 #tanda .cara{font-size:18px}#pesan{position:fixed;left:50%;top:22%;transform:translateX(-50%);padding:9px 16px;border-radius:8px;background:rgba(18,13,8,.86);opacity:0;transition:opacity .2s;pointer-events:none}#pesan.tampil{opacity:1}
-.sentuh .petunjuk{display:none}.sentuh #tanda span{font-size:13px;padding:2px 6px}.sentuh #tanda .cara{font-size:16px}.sentuh #kanan{flex-direction:row;top:10px;right:auto;left:max(14px,env(safe-area-inset-left))}body.sentuh .jempol{position:fixed;top:60px;left:max(14px,env(safe-area-inset-left));font-size:16px;white-space:nowrap}
+.sentuh .petunjuk{display:none}.sentuh #tanda span{font-size:13px;padding:2px 6px}.sentuh #tanda .cara{font-size:16px}.sentuh #kanan{flex-direction:row;top:10px;right:auto;left:max(14px,env(safe-area-inset-left))}body.sentuh .jempol{position:fixed;top:156px;left:max(14px,env(safe-area-inset-left));font-size:16px;white-space:nowrap}
 .sentuh #kanan button{min-height:40px}.sentuh .jempol:not(.sudah){display:flex}
 #putar,#muat{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#0b0806;font-size:26px}
 #putar{display:none}#putar p,#muat p{margin:0;padding:0 24px;text-align:center}
@@ -35,6 +35,14 @@ kbd{font:inherit;border:2px solid #fff8ea;border-radius:6px;padding:0 8px;margin
 .memilih .petunjuk,.memilih .jempol,.membawa .petunjuk,.membawa .jempol{opacity:0}
 /* di HP wajan bisa berada di bawah ikon lempar saat kepala menoleh; selagi memegang bahan, sentuhannya diteruskan ke wajan */
 .membawa #lempar,.membawa:not(.belajar) .api{pointer-events:none;opacity:.4}.memilih .api{pointer-events:none;opacity:0}
+/* indikator Kematangan dan Rasa. Ukuran dan letaknya mengikuti desain di layar 2047 x 1158: 360 x 140 px, 46 px dari kiri, 40 px dari atas */
+#hud{position:fixed;left:max(2.25vw,env(safe-area-inset-left));top:3.45vh;z-index:1;pointer-events:none;font-size:clamp(14.5px,1.075vw,22px);width:16.4em;height:6.36em;border-radius:.55em;background:rgba(11,8,4,.74);color:#fff8ea}
+#hud .h{position:absolute;left:3.45em;right:.9em;height:2.1em}#hud .h:nth-child(1){top:.72em}#hud .h:nth-child(2){top:3.54em}
+#hud svg{position:absolute;left:-2.68em;top:0;width:2.05em;height:2.05em;padding:.42em;border:.085em solid #fff8ea;border-radius:50%}
+#hud b,#hud em{position:absolute;top:.08em;font-style:normal;font-weight:700;line-height:1.1;white-space:nowrap}#hud b{left:0}#hud em{right:0;transition:color .2s}
+#hud .ruas{position:absolute;left:0;right:0;top:1.48em;height:.27em;display:flex;gap:.27em}#hud i{flex:1;border-radius:.14em;background:#5a5145;transition:background .2s}#hud u{position:absolute;top:-.17em;bottom:-.17em;width:.19em;margin-left:-.09em;border-radius:.09em;background:#fff;transition:left .15s linear}
+.sentuh #hud{left:max(14px,env(safe-area-inset-left));top:56px}.membungkus #hud{display:none}
+#balik.ingat{border-color:#ffd23f;color:#ffd23f;box-shadow:0 0 0 4px rgba(255,210,63,.35)}
 /* membungkus: hanya bar porsi dan panah kembali; semua tombol memasak disembunyikan */
 [hidden]{display:none!important}
 .membungkus .ikon,.membungkus .api,.membungkus .petunjuk,.membungkus .jempol,.membungkus #kanan,.membungkus #tanda,.membungkus #kipas{display:none!important}

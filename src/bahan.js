@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 
 export const T = {};
+// Bohlam: benda yang diangkat sangat dekat ke lampu (misalnya pantat botol saat dituang) tidak jadi putih menyala. Di luar 32 cm cahayanya tidak berubah.
+{ const L = 'lights_pars_begin', a = 'getDistanceAttenuation( lightDistance, spotLight.distance, spotLight.decay )'; if (!THREE.ShaderChunk[L].includes(a)) throw new Error('potongan lampu sorot tidak ditemukan'); THREE.ShaderChunk[L] = THREE.ShaderChunk[L].replace(a, 'getDistanceAttenuation( max( lightDistance, 0.32 ), spotLight.distance, spotLight.decay )'); }
 export const ukuran = { anisotropi: 4 }, LAMPU = [0.2, 0.5, -0.33]; // letak bohlam
 const derau = /* glsl */`
 float h31(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
