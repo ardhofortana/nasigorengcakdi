@@ -8,7 +8,7 @@ import { putarSendok, putarBotol } from './benda.js';
 import { SIKU, ATAS } from './tangan.js';
 import { RAK } from './letak.js';
 const KUCUR = 0.85; // lama satu kucuran botol (detik) untuk sekali sentuh; saus, kecap, dan minyak lebih lama supaya cukup untuk satu porsi
-const V = THREE.Vector3, JANGKAU = (SIKU + ATAS) * 0.99, PUNTIR = -0.3, lunak = (t) => t * t * (3 - 2 * t), jepit = THREE.MathUtils.clamp, campur = THREE.MathUtils.lerp;
+const V = THREE.Vector3, BAWAH = new V(0, -1, 0), JANGKAU = (SIKU + ATAS) * 0.99, PUNTIR = -0.3, lunak = (t) => t * t * (3 - 2 * t), jepit = THREE.MathUtils.clamp, campur = THREE.MathUtils.lerp;
 
 class Tangan {
   constructor(lengan, sisi) {
@@ -156,7 +156,7 @@ export class Ambil {
     else if (it.jenis === 'sendok') { this.u.copy(h.a).negate(); putarSendok(o.quaternion, this.u); o.position.copy(h.p).addScaledVector(this.u, -it.pegang); o.userData.muatan(h.muatan); }
     else if (it.jenis === 'telur') { o.position.copy(h.p).addScaledVector(h.a, 0.03); o.position.y -= 0.01 + 0.01 * (h.urut > 0.62 ? 1 : 0); // di sela ibu jari dan telunjuk, supaya terlihat pemain
       putarBotol(o.quaternion, h.a); o.userData.buka(jepit((h.urut - 0.6) * 9, 0, 1)); }
-    else { o.position.copy(h.p).addScaledVector(h.a, 0.024); o.position.y -= 0.014; o.userData.muatan(h.muatan); }
+    else { o.position.copy(h.p).addScaledVector(h.a, 0.024); o.position.y -= 0.014; o.userData.muatan(h.muatan); const j = o.userData.juntai; if (j) { /* mi menjuntai, tertinggal sedikit saat tangan bergerak */ const y = o.position.y - 0.08; if (j.distanceTo(o.position) > 0.3) j.copy(o.position).setY(y); j.lerp(this.u.copy(o.position).setY(y), 0.2); o.quaternion.setFromUnitVectors(BAWAH, this.u.copy(j).sub(o.position).normalize()); } }
   }
   taruh(h, it) {
     const o = it.obj; if (it.jenis === 'botol') { o.position.copy(it.rumah); o.quaternion.identity(); this.suara.main(it.id === 'minyak' ? 'taruh_plastik' : 'taruh_botol'); }
@@ -196,7 +196,7 @@ export class Ambil {
     if (h.picu && h.tp > 0.17 && h.muatan > 0) {
       const n0 = Math.round(it.butir * this.k), habis = jepit((h.tp - 0.17) / 0.1, 0, 1), n = Math.max(1, Math.ceil(n0 * (h.muatan - (1 - habis)))); if (!h.pernah) { this.suara.main('sayur', { kuat: this.masak.suhu }); h.ty = this.permukaan(h.bx, h.bz, W) + 0.01; this.selesai(it.id); } h.pernah = true;
       for (let m = 0; m < n && h.muatan > 0; m++) {
-        const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * 0.06, T = 0.2 + Math.random() * 0.13, c = this.c.copy(h.p).addScaledVector(h.a, 0.024); c.x += (Math.random() - 0.5) * 0.05; c.y += (Math.random() - 0.7) * 0.03; c.z += (Math.random() - 0.5) * 0.05;
+        const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * (it.id === 'mi' ? 0.036 : 0.06), T = 0.2 + Math.random() * 0.13, c = this.c.copy(h.p).addScaledVector(h.a, 0.024); c.x += (Math.random() - 0.5) * 0.05; c.y += (Math.random() - 0.7) * 0.03; c.z += (Math.random() - 0.5) * 0.05;
         const i = this.masak.tambah(it.id, [c.x, c.y, c.z], [(W.p[0] + h.bx + Math.cos(a) * r - c.x) / T, (h.ty - c.y) / T + 4.905 * T, (W.p[2] + h.bz + Math.sin(a) * r - c.z) / T]);
         if (i < 0) { this.pesan('Wajan sudah penuh'); this.kembali(h, true); return; } h.muatan = h.muatan - 1 / n0 < 0.5 / n0 ? 0 : h.muatan - 1 / n0;
       }

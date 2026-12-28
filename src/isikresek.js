@@ -22,14 +22,14 @@ export class IsiKresek {
   get jumlah() { return this.isi.length + this.antre.length + (this.gp && !this.gp.keluar ? 1 : 0); }
   // bungkusan yang masih bisa disentuh
   get sisa() { return this.K.urut.filter((i) => !this.isi.includes(i) && !this.antre.includes(i) && this.gp?.i !== i); }
-  get capai() { return this.isi.length ? 10 : 9; }
+  get capai() { return this.isi.length ? 12 : 11; }
   ke(f) { this.fase = f; this.t = 0; }
 
   // ---------- masukan pemain
   mulai() {
     const { B } = this; if (!this.siap) return; this.asal = B.tahap; B.padaMain?.(); if (this.asal === 'luar') B.buka('luas'); this.isi = []; this.antre = []; this.gp = null; this.usai = false; this.diam = 0; B.ke('krAmbil'); this.ke(0); B.pasangUi();
   }
-  // titik di layar untuk lingkaran petunjuk
+  // titik di layar yang harus disentuh, untuk belajar
   titik(apa) { const { B } = this, p = apa === 'kresek' ? this.M.pTumpuk : apa === 'isi' ? this.K.jadi[this.sisa[this.sisa.length - 1] ?? 0].position : ALAS; return B.layar(this._b.set(p.x, p.y, p.z + (apa === 'kresek' ? -0.13 : 0)), apa === 'kresek' ? 0 : apa === 'isi' ? 0.09 : 0.1); }
   // sentuhan di layar: bungkusan terdekat yang kena, atau kreseknya
   turun(x, y) {
@@ -94,7 +94,7 @@ export class IsiKresek {
     if (this.isi.length) this.ikutKresek(this.fase > 1 ? 1 : this.fase ? lunak(this.geserA * 1.2) : 0);
   }
   angkut() {
-    const { B, M } = this, { R, L } = B, k = M.kerja; let s = M.jadi.findIndex((e) => !e.visible); if (s < 0) { s = this.urutJ.shift(); M.jadi[s].visible = false; } const [x, z, ry] = RAPI[s]; this.slot = s; this.tr = { p0: k.position.clone(), p1: v(x, 0.002, z), ry }; this.ke(4); B.capai = Math.max(B.capai, 11); B.lihat('luas'); B.catat('kresek');
+    const { B, M } = this, { R, L } = B, k = M.kerja; let s = M.jadi.findIndex((e) => !e.visible); if (s < 0) { s = this.urutJ.shift(); M.jadi[s].visible = false; } const [x, z, ry] = RAPI[s]; this.slot = s; this.tr = { p0: k.position.clone(), p1: v(x, 0.002, z), ry }; this.ke(4); B.capai = Math.max(B.capai, 13); B.lihat('luas'); B.catat('kresek');
     R.ke((g) => { g.p.copy(SIMPUL).multiply(k.userData.badan.scale).applyQuaternion(k.quaternion).add(k.position); g.p.y += 0.006; g.a.set(-0.9, -0.1, -0.42); g.h.set(0.45, 0.85, 0.3); bahuKanan(g.p.x, g.b); g.pose = 'sendok'; }, 0.13, 0); L.ke((g) => this.kiriSiap(g), 0.5, 0.01);
   }
   selesai() {
@@ -115,7 +115,7 @@ export class IsiKresek {
 
   // ---------- yang boleh disentuh menyala: tumpukan di rak, bungkusan, lalu bibir kresek
   terang(dt) {
-    const { B, M, K } = this, denyut = 0.74 + 0.26 * Math.sin(performance.now() / 210), l = Math.min(1, dt * 9), isi = B.tahap === 'krIsi' && !this.usai, sisa = isi && this.jumlah < MUAT ? this.sisa : [];
+    const { B, M, K } = this, denyut = B.paksa ? 0 : 0.74 + 0.26 * Math.sin(performance.now() / 210), l = Math.min(1, dt * 9), isi = B.tahap === 'krIsi' && !this.usai, sisa = isi && this.jumlah < MUAT ? this.sisa : [];
     this.nT += ((this.siap ? denyut : 0) - this.nT) * l; M.nyala.visible = this.nT > 0.01; M.nyala.material.opacity = this.nT; this.nB += ((sisa.length ? denyut : 0) - this.nB) * l; K.nyalaB.opacity = this.nB; for (let i = 0; i < K.jadi.length; i++) K.jadi[i].userData.nyala.visible = this.nB > 0.02 && sisa.includes(i);
     this.nM += ((isi && this.isi.length && !this.gp && !this.antre.length && this.isi.length < MUAT ? denyut : 0) - this.nM) * l; M.nyalaBibir.visible = this.nM > 0.01; M.nyalaBibir.material.opacity = this.nM;
     // angka kecil di dekat kresek menghitung isinya

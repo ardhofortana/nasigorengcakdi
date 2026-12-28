@@ -2,15 +2,16 @@
 import * as THREE from 'three';
 import * as B from './bahan.js';
 import { bahanIsi, geoIsi } from './nasi.js';
+import { juntaiMi } from './makanan.js';
 import { LETAK, RAK } from './letak.js';
 const campur = THREE.MathUtils.lerp, V = THREE.Vector3, V2 = THREE.Vector2, acak = Math.random, Y = new V(0, 1, 0);
 
 const pusatkan = (m) => { m.castShadow = m.receiveShadow = true; return m; };
 const lathe = (p, s = 32) => new THREE.LatheGeometry(p.map(([a, b]) => new V2(Math.max(a, 1e-4), b)), s);
 // kumpulan bahan kecil di tangan atau di centong; jumlah yang tampak mengikuti sisa muatan
-function gumpalan(jenis, n, ringan, letak, warna) {
-  const G = geoIsi(jenis, ringan), g = new THREE.Group(), M = new THREE.Matrix4(), p = new V(), q = new THREE.Quaternion(), s = new V(), c = new THREE.Color(), per = Math.ceil(n / G.length);
-  const L = G.map((geo) => { const m = pusatkan(new THREE.InstancedMesh(geo, bahanIsi()[jenis], per)); for (let i = 0; i < per; i++) { const u = letak(p); q.set(acak() - 0.5, acak() - 0.5, acak() - 0.5, acak() - 0.5).normalize(); M.compose(p, q, s.setScalar(u)); m.setMatrixAt(i, M); m.setColorAt(i, warna(c)); } m.frustumCulled = false; g.add(m); return m; });
+function gumpalan(jenis, n, ringan, letak, warna, bentuk = null) {
+  const G = bentuk ?? geoIsi(jenis, ringan), g = new THREE.Group(), M = new THREE.Matrix4(), p = new V(), q = new THREE.Quaternion(), s = new V(), c = new THREE.Color(), per = Math.ceil(n / G.length);
+  const L = G.map((geo) => { const m = pusatkan(new THREE.InstancedMesh(geo, bahanIsi()[jenis], per)); for (let i = 0; i < per; i++) { const u = letak(p); if (bentuk) q.identity(); else q.set(acak() - 0.5, acak() - 0.5, acak() - 0.5, acak() - 0.5).normalize(); M.compose(p, q, s.setScalar(u)); m.setMatrixAt(i, M); m.setColorAt(i, warna(c)); } m.frustumCulled = false; g.add(m); return m; });
   g.userData.muatan = (t) => { for (const m of L) m.count = Math.ceil(per * t); g.visible = t > 0.01; }; return g;
 }
 const rgb = (r, g, b, v = 0.12) => (c) => { const k = 1 - v + acak() * 2 * v; return c.setRGB(r * k, g * k, b * k, THREE.LinearSRGBColorSpace); };
@@ -42,23 +43,25 @@ export function buatBenda(rombong, ringan) {
   const R = rombong.userData.benda, luar = new THREE.Group(), D = {}, kotak = (x, y, z, w, h, d) => new THREE.Box3(new V(x - w / 2, y, z - d / 2), new V(x + w / 2, y + h, z + d / 2));
   const kuah = (warna, bening, jari, gelombang) => ({ warna, bening, jari, gelombang });
   // ---- botol. `pegang` = tinggi genggaman, `mulut` = tinggi lubang, `kuat` = pekatnya dibanding saus biasa
-  const botol = (id, nama, cair, laju, kuat, k, o = {}) => { const b = R[id], p = b.position; D[id] = { id, nama, jenis: 'botol', obj: b, rumah: p.clone(), pegang: 0.178, mulut: 0.263, cair, laju, kuat, kucur: k, miring: 1.95, pose: 'botol', kotak: kotak(p.x, 0, p.z, 0.075, 0.275, 0.075), tanda: new V(p.x, 0.29, p.z), ...o }; };
-  botol('minyak', 'Minyak goreng', 'minyak', 14, 1, kuah(0xe0a030, 0.72, 0.0021, 0.06), { sekali: 1.1, pegang: 0.12, naikBahu: 0.5, mulut: 0.185, miring: 2.25, kotak: kotak(LETAK.minyak[0], 0, LETAK.minyak[2], 0.08, 0.2, 0.08), tanda: new V(LETAK.minyak[0], 0.2, LETAK.minyak[2]) });
+  const botol = (id, nama, cair, laju, kuat, k, o = {}) => { const b = R[id], p = b.position; D[id] = { id, nama, jenis: 'botol', obj: b, rumah: p.clone(), pegang: 0.178, mulut: 0.263, cair, laju, kuat, kucur: k, miring: 1.95, pose: 'botol', kotak: kotak(p.x, 0, p.z, 0.075, 0.275, 0.075), ...o }; };
+  botol('minyak', 'Minyak goreng', 'minyak', 14, 1, kuah(0xe0a030, 0.72, 0.0021, 0.06), { sekali: 1.1, pegang: 0.12, naikBahu: 0.5, mulut: 0.185, miring: 2.25, kotak: kotak(LETAK.minyak[0], 0, LETAK.minyak[2], 0.08, 0.2, 0.08) });
   botol('sambal', 'Saus sambal', 'saus', 20, 1.05, kuah(0xb51a07, 0.98, 0.0036, 0.2), { sekali: 1.8 }); botol('tomat', 'Saus tomat', 'saus', 20, 0.95, kuah(0xc92f0b, 0.98, 0.0038, 0.22), { sekali: 1.8 });
   botol('kecap', 'Kecap manis', 'kecap', 9, 1, kuah(0x120603, 0.99, 0.0031, 0.1), { sekali: 1.15 }); botol('asin', 'Kecap asin', 'kecap', 6, 0.45, kuah(0x2a0f04, 0.9, 0.0022, 0.08)); botol('ikan', 'Minyak ikan', 'kecap', 6, 0.22, kuah(0x8a4208, 0.7, 0.0022, 0.08));
   // ---- sendok bumbu, centong nasi, telur, dan segenggam sayur
   const alat = (id, nama, obj, rumah, u, o) => { obj.position.copy(rumah); luar.add(obj); obj.userData.muatan(0); putarSendok(obj.quaternion, u.normalize()); D[id] = { id, nama, jenis: 'sendok', obj, rumah, u, pegang: 0.195, pose: 'dasar', ...o }; };
-  alat('bumbu', 'Bumbu halus', sendok(), new V(LETAK.bumbu[0] - 0.003, 0.072, LETAK.bumbu[2] + 0.004), new V(0.32, 0.8, 0.5), { kecil: true, naikBahu: 0.35, pegang: 0.066, pose: 'sendok', kotak: kotak(LETAK.bumbu[0], 0, LETAK.bumbu[2], 0.13, 0.13, 0.13), tanda: new V(LETAK.bumbu[0], 0.13, LETAK.bumbu[2]), ml: 4.5 });
-  alat('nasi', 'Nasi putih', centong(ringan), new V(LETAK.nasi[0] - 0.045, 0.142, LETAK.nasi[2] + 0.03), new V(0.16, 0.22, 0.95), { kotak: kotak(LETAK.nasi[0], 0, LETAK.nasi[2], 0.36, 0.17, 0.33), tanda: new V(LETAK.nasi[0], 0.2, LETAK.nasi[2] + 0.1), butir: 320, waktu: 0.75 });
-  const jumput = (id, nama, n, ukur, warna, sebar) => { const [x, y, z] = LETAK[id], obj = gumpalan(id, n, ringan, (p) => { const a = acak() * 6.283, r = Math.sqrt(acak()); p.set(Math.cos(a) * r * sebar, (acak() - 0.72) * sebar * 1.25, Math.sin(a) * r * sebar); return ukur * (0.8 + acak() * 0.4); }, warna); luar.add(obj); obj.visible = false; obj.userData.muatan(0); D[id] = { id, nama, jenis: 'jumput', obj, rumah: new V(x, y + 0.078, z), pose: 'telur', kotak: kotak(x, y, z, 0.088, 0.1, 0.165), tanda: new V(x, y + 0.115, z) }; };
+  alat('bumbu', 'Bumbu halus', sendok(), new V(LETAK.bumbu[0] - 0.003, 0.072, LETAK.bumbu[2] + 0.004), new V(0.32, 0.8, 0.5), { kecil: true, naikBahu: 0.35, pegang: 0.066, pose: 'sendok', kotak: kotak(LETAK.bumbu[0], 0, LETAK.bumbu[2], 0.13, 0.13, 0.13), ml: 4.5 });
+  alat('nasi', 'Nasi putih', centong(ringan), new V(LETAK.nasi[0] - 0.045, 0.142, LETAK.nasi[2] + 0.03), new V(0.16, 0.22, 0.95), { kotak: kotak(LETAK.nasi[0], 0, LETAK.nasi[2], 0.36, 0.17, 0.33), butir: 320, waktu: 0.75 });
+  const jumput = (id, nama, n, ukur, warna, sebar, bentuk) => { const [x, y, z] = LETAK[id], obj = gumpalan(id, n, ringan, (p) => { const a = acak() * 6.283, r = Math.sqrt(acak()); p.set(Math.cos(a) * r * sebar, (acak() - 0.72) * sebar * 1.25, Math.sin(a) * r * sebar); return ukur * (0.8 + acak() * 0.4); }, warna, bentuk); luar.add(obj); obj.visible = false; obj.userData.muatan(0); D[id] = { id, nama, jenis: 'jumput', obj, rumah: new V(x, y + 0.078, z), pose: 'telur', kotak: kotak(x, y, z, 0.088, 0.1, 0.165) }; };
   jumput('sawi', 'Sawi', 14, 1.75, rgb(0.05, 0.17, 0.014, 0.25), 0.032); D.sawi.butir = 60;
   jumput('kol', 'Kol', 22, 1.5, rgb(0.66, 0.69, 0.4, 0.15), 0.03); D.kol.butir = 50;
   jumput('tauge', 'Tauge', 30, 1.1, rgb(0.72, 0.66, 0.46, 0.1), 0.03); D.tauge.butir = 50;
   jumput('ayam', 'Ayam suwir', 24, 1.15, rgb(0.58, 0.39, 0.22, 0.2), 0.028); D.ayam.butir = 45;
+  // mi: wadahnya lebih besar dan membujur ke dalam rak, jadi diambil dari bagian depannya
+  jumput('mi', 'Mi telur', 20, 1, rgb(0.6, 0.34, 0.045, 0.14), 0.016, [3, 14, 27, 58, 91].map((b) => juntaiMi(b, ringan))); D.mi.obj.userData.juntai = new V(0, -9, 0); { const [x, y, z] = LETAK.mi; Object.assign(D.mi, { butir: 90, rumah: new V(x, y + 0.08, z + 0.07), kotak: kotak(x, y, z, 0.16, 0.1, 0.35) }); }
   // telur diambil satu per satu dari rak
   const rak = R.telur, baki = rak.userData.telur, M = new THREE.Matrix4(), nol = new THREE.Matrix4().makeScale(0, 0, 0), asli = []; rak.updateMatrixWorld(true); for (let i = 0; i < baki.count; i++) { baki.getMatrixAt(i, M); asli.push(M.clone()); } const urut = asli.map((m, i) => i).sort((a, b) => asli[b].elements[14] - asli[b].elements[12] * 0.6 - asli[a].elements[14] + asli[a].elements[12] * 0.6); let ke = 0;
   const ob = telur(); ob.visible = false; luar.add(ob); const isi = new THREE.Group(), kn = pusatkan(new THREE.Mesh(new THREE.SphereGeometry(0.0155, 24, 18), new THREE.MeshPhysicalMaterial({ color: 0xe88407, roughness: 0.14, clearcoat: 0.7 }))), pt = new THREE.Mesh(new THREE.SphereGeometry(0.021, 24, 18).scale(1, 1.5, 1), new THREE.MeshPhysicalMaterial({ color: 0xe9d9a8, transparent: true, opacity: 0.42, roughness: 0.05, depthWrite: false })); isi.add(kn, pt); isi.visible = false; luar.add(isi);
-  D.telur = { id: 'telur', nama: 'Telur', jenis: 'telur', obj: ob, isi, pose: 'telur', rumah: new V(), kotak: kotak(LETAK.telur[0], RAK.y2, LETAK.telur[2], 0.155, 0.08, 0.34), tanda: new V(LETAK.telur[0], RAK.y2 + 0.1, LETAK.telur[2] + 0.06),
+  D.telur = { id: 'telur', nama: 'Telur', jenis: 'telur', obj: ob, isi, pose: 'telur', rumah: new V(), kotak: kotak(LETAK.telur[0], RAK.y2, LETAK.telur[2], 0.155, 0.08, 0.34),
     siapkan() { if (ke >= urut.length) this.penuhi(); this.no = urut[ke++]; this.rumah.setFromMatrixPosition(asli[this.no]).applyMatrix4(rak.matrixWorld); }, angkat() { baki.setMatrixAt(this.no, nol); baki.instanceMatrix.needsUpdate = true; ob.visible = true; ob.userData.buka(0); }, taruh() { baki.setMatrixAt(this.no, asli[this.no]); baki.instanceMatrix.needsUpdate = true; ke--; ob.visible = false; }, penuhi() { asli.forEach((m, i) => baki.setMatrixAt(i, m)); baki.instanceMatrix.needsUpdate = true; ke = 0; } };
   // bentuk yang benar-benar terlihat; dicoba dulu sebelum kotak longgarnya
   for (const e of Object.values(D)) { const { x, z } = e.kotak.getCenter(new V()), u = e.kotak.getSize(new V()), y = e.kotak.min.y; e.badan = e.jenis === 'botol' ? (e.id === 'minyak' ? [kotak(x, 0, z, 0.062, 0.13, 0.062), kotak(x, 0.13, z, 0.024, 0.055, 0.024)] : [kotak(x, 0, z, 0.06, 0.17, 0.06), kotak(x, 0.17, z, 0.034, 0.1, 0.034)]) : [kotak(x, y, z, u.x - 0.008, e.id === 'nasi' ? 0.13 : Math.min(u.y, 0.075), u.z - 0.015)]; e.bidik = new V(x, y + (e.id === 'nasi' ? 0.12 : 0) || (e.id === 'minyak' ? 0.15 : e.id === 'tomat' || e.id === 'asin' ? 0.252 : e.jenis === 'botol' ? 0.2 : 0.07), z); if (y) e.bidik.y = y + 0.055; }

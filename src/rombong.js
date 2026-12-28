@@ -12,7 +12,7 @@ const lingkar = (p, s = 40) => new THREE.LatheGeometry(p.map(([a, b]) => new V2(
 function mesh(geo, mat, x = 0, y = 0, z = 0, bayang = true) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = bayang; m.receiveShadow = true; return m; }
 // Tumpukan benda kecil di atas gundukan
 function tumpuk(geo, mat, n, bentuk, warna) {
-  const m = new THREE.InstancedMesh(geo, mat, n), M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new V(), p = new V(), c = new THREE.Color();
+  n = Math.round(n); const m = new THREE.InstancedMesh(geo, mat, n), M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new V(), p = new V(), c = new THREE.Color();
   for (let i = 0; i < n; i++) { const r = bentuk(p, e, s, i); q.setFromEuler(e); M.compose(p, q, s); m.setMatrixAt(i, M); if (warna) m.setColorAt(i, warna(c, i, r)); }
   m.castShadow = false; m.receiveShadow = true; m.instanceMatrix.needsUpdate = true; return m;
 }
@@ -78,7 +78,7 @@ export function buatRombong(ringan) {
     G.forEach((geo) => { const m = tumpuk(geo, bahan, per, (p, e, s) => { const r = 0.137 * Math.sqrt(acak()), a = acak() * 6.28; p.set(Math.cos(a) * r, kubah(r) + (acak() - 0.35) * 0.008 + 0.009 * Math.sin(a * 3 + r * 45) * Math.sin(a * 2 - r * 30), Math.sin(a) * r); e.set(acak() * 6, acak() * 6, acak() * 6); s.setScalar((ringan ? 1.35 : 1.1) * (0.95 + acak() * 0.45)); }, (c) => c.setHSL(0.1, 0.2, 0.6 + acak() * 0.09)); m.castShadow = false; bas.add(m); }); }
   bas.position.set(...LETAK.nasi); g.add(bas);
 
-  ['sawi', 'kol', 'tauge', 'ayam'].forEach((j, i) => g.add(sayur(j, 0.084, 0.15, 0.048, LETAK[j], [-0.03, 0.02, 0.01, -0.02][i], ringan))); g.add(sayur('mi', 0.34, 0.15, 0.05, LETAK.mi, 0.01, ringan));
+  const wd = Object.fromEntries(['sawi', 'kol', 'tauge', 'ayam'].map((j, i) => [j, sayur(j, 0.084, 0.15, 0.048, LETAK[j], [-0.03, 0.02, 0.01, -0.02][i], ringan)])); wd.mi = sayur('mi', 0.34, 0.15, 0.05, LETAK.mi, Math.PI / 2, ringan); tambah(...Object.values(wd));
   // bumbu halus
   const bh = new THREE.Group(), tb = mesh(lingkar([[0.044, 0], [0.047, 0.003], [0.055, 0.078], [0.058, 0.079], [0.058, 0.074]], 44), B.plastikBening(0xe8e6da, 0.36)); tb.renderOrder = 2; bh.add(tb);
   // permukaannya landai dan bekas disendok; minyak menggenang di bagian yang rendah
@@ -100,6 +100,9 @@ export function buatRombong(ringan) {
   const motif = B.kanvas(1024, 1024, (c, w) => { c.fillStyle = '#eee9dd'; c.fillRect(0, 0, w, w); c.translate(w / 2, w / 2); c.strokeStyle = '#2b57a5'; c.lineWidth = 9; c.beginPath(); c.arc(0, 0, 494, 0, 7); c.stroke(); const bunga = (x, y, s, w1) => { c.save(); c.translate(x, y); c.scale(s, s); c.fillStyle = '#2d8a3f'; for (const a of [0.4, 2.2, 4.4]) { c.beginPath(); c.ellipse(Math.cos(a) * 44, Math.sin(a) * 44, 30, 12, a, 0, 7); c.fill(); } c.fillStyle = w1; for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28; c.beginPath(); c.arc(Math.cos(a) * 19, Math.sin(a) * 19, 17, 0, 7); c.fill(); } c.fillStyle = '#f4c430'; c.beginPath(); c.arc(0, 0, 10, 0, 7); c.fill(); c.restore(); }; for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283; bunga(Math.cos(a) * 420, Math.sin(a) * 420, 1, i % 2 ? '#d7322c' : '#2f62b8'); } bunga(0, 0, 2.3, '#d7322c'); bunga(-95, 40, 1.1, '#e88b2a'); bunga(90, 50, 1.2, '#2f62b8'); });
   for (let i = 0; i < 6; i++) { const p = lingkar([[0, 0.003], [0.06, 0.002], [0.075, 0.006], [0.112, 0.018], [0.115, 0.0185], [0.114, 0.0165], [0.076, 0.0035], [0.055, 0], [0, 0]], 64), P = p.attributes.position, U = p.attributes.uv; for (let j = 0; j < P.count; j++) U.setXY(j, 0.5 + P.getX(j) / 0.232, 0.5 + P.getZ(j) / 0.232); const m = mesh(p, new THREE.MeshPhysicalMaterial({ map: motif, roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.2, side: THREE.DoubleSide }), LETAK.piring[0] + (acak() - 0.5) * 0.004, LETAK.piring[1] + i * 0.0062, LETAK.piring[2]); m.scale.setScalar(0.88); m.rotation.y = i * 0.7; g.add(m); }
   { const tumpukan = new THREE.Group(); for (let i = 0; i < 5; i++) { const p = mesh(lingkar([[0, 0.004], [0.045, 0.003], [0.085, 0.022], [0.087, 0.021], [0.048, 0], [0, 0]], 48), new THREE.MeshPhysicalMaterial({ color: 0xe9e4d8, roughness: 0.3, clearcoat: 0.5, side: THREE.DoubleSide }), 0, i * 0.008, 0); tumpukan.add(p); } tumpukan.position.set(...LETAK.piringPutih); g.add(tumpukan); }
+  // benda yang menyala selama belajar, per kategori (pendar.js). Botol cukup kulit luarnya: isi dan labelnya berlapis-lapis
+  const semua = (...o) => { const L = []; for (const e of o) e.traverse((m) => { if (m.isMesh) L.push(m); }); return L; }, tinggi = (m) => { m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox; return b.max.y - b.min.y; }, { benda } = g.userData;
+  g.userData.pendar = { botol: [...['sambal', 'tomat', 'kecap', 'asin', 'ikan'].flatMap((j) => semua(benda[j]).filter((m) => tinggi(m) >= 0.24)), ...semua(mi).filter((m) => tinggi(m) > 0.06), tb], sayur: semua(wd.sawi, wd.kol, wd.tauge), lauk: semua(rak, wd.ayam), pokok: semua(bas, wd.mi) };
   return g;
 }
 

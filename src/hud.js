@@ -18,7 +18,7 @@ export class Hud {
   maju(dt) { if ((this.jeda -= dt) <= 0) { this.jeda = 0.12; this.tulis(); } }
   // selama belum ada nasi keduanya abu-abu: belum ada yang bisa dinilai
   tulis() {
-    const ada = this.masak.jumlah.nasi > 0, q = this.masak.nilai, m = ada ? q.matang : -1, r = ada ? q.rasa : 0; this.m.penanda.style.left = `${(q.penanda * 100).toFixed(1)}%`;
+    const ada = this.masak.pokok > 0, q = this.masak.nilai, m = ada ? q.matang : -1, r = ada ? q.rasa : 0; this.m.penanda.style.left = `${(q.penanda * 100).toFixed(1)}%`;
     if (m !== this.mLalu) { this.mLalu = m; this.m.kata.textContent = ada ? TINGKAT_MATANG[m] : 'Belum ada nasi'; this.m.kata.style.color = ada ? WARNA_MATANG[m] : ABU; this.m.ruas.forEach((e, i) => { e.style.background = i === m ? WARNA_MATANG[m] : ''; }); this.m.penanda.hidden = !ada; }
     if (r !== this.rLalu) { this.rLalu = r; this.r.kata.textContent = TINGKAT_RASA[r]; this.r.kata.style.color = WARNA_RASA[r]; this.r.ruas.forEach((e, i) => { e.style.background = i < r ? WARNA_RASA[r] : ''; }); }
   }

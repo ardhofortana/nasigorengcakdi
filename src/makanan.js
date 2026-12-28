@@ -1,6 +1,7 @@
 // Bentuk makanan: telur, sawi, kol, dan ayam dari Blender (alat/makanan), butir nasi dibuat di sini.
 // Tiap titik membawa `sifat`: x = bayangan sela, y = nomor acak butir, z = penanda khusus (urat daun dll).
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const buka = (b64, Tipe) => new Tipe(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)).buffer);
 export const bentuk = {};
@@ -32,15 +33,34 @@ function butirNasi(benih, { jumlah, sisi, ruas, sebar = 0.0088, panjang = 0.0047
   }
   const g = new THREE.BufferGeometry(), at = (n, a, k = 3) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); at('position', P); at('normal', N); at('sifat', S); at('pusat', C); at('poros', A); at('dasar', new Float32Array(P.length / 3 * 4), 4); g.setIndex(I); return g;
 }
+// Mi: beberapa helai panjang yang meliuk di sekitar titik asal. `pusat` = garis tengah helainya, supaya helai bisa
+// direbahkan di atas nasi (`dasar`) tanpa ikut menjadi pipih.
+function tabungMi(F, ruas, sisi, tebal, nomor) {
+  const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(F), ruas, tebal, sisi), P = g.attributes.position, n = P.count, m = sisi + 1, C = new Float32Array(n * 3), S = new Float32Array(n * 3);
+  for (let j = 0; j <= ruas; j++) { const o = [0, 0, 0]; for (let i = 0; i < sisi; i++) { o[0] += P.getX(j * m + i) / sisi; o[1] += P.getY(j * m + i) / sisi; o[2] += P.getZ(j * m + i) / sisi; } const ujung = j === 0 || j === ruas ? 0.25 : 1; for (let i = 0; i < m; i++) { const q = j * m + i; C.set(o, q * 3); S.set([0.92, nomor, j / ruas], q * 3); P.setXYZ(q, o[0] + (P.getX(q) - o[0]) * ujung, o[1] + (P.getY(q) - o[1]) * ujung, o[2] + (P.getZ(q) - o[2]) * ujung); } }
+  g.setAttribute('pusat', new THREE.BufferAttribute(C, 3)); g.setAttribute('sifat', new THREE.BufferAttribute(S, 3)); g.setAttribute('dasar', new THREE.BufferAttribute(new Float32Array(n * 4), 4)); g.deleteAttribute('uv'); return g;
+}
+function helaiMi(benih, { helai, ruas, sisi, tebal = 0.00125 }) {
+  let s = benih; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647), L = [];
+  for (let k = 0; k < helai; k++) { const A = [0, 1, 2].map(() => [0.012 + 0.008 * r(), 2.6 + 3 * r(), r() * 6.283]), c = [0, 1, 2].map(() => (r() - 0.5) * 0.012); L.push(tabungMi(Array.from({ length: 12 }, (_, i) => new THREE.Vector3(...A.map(([a, w, f], j) => c[j] + a * Math.sin(w * i / 11 + f)))), ruas, sisi, tebal * (0.92 + 0.16 * r()), r())); }
+  return mergeGeometries(L);
+}
+// segenggam mi: helai yang tersampir di jari dan menjuntai di kedua sisinya
+export function juntaiMi(benih, ringan) {
+  let s = benih; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647), L = [];
+  for (let k = 0; k < 2; k++) { const a = r() * 6.283, buka = 0.011 + 0.013 * r(), f = r() * 6.283, x = (r() - 0.5) * 0.03, z = (r() - 0.5) * 0.026, F = []; const p = [0.05 + 0.05 * r(), 0.045 + 0.055 * r()]; for (let i = -6; i <= 6; i++) { const u = Math.abs(i) / 6, l = p[i < 0 ? 0 : 1], b = Math.sign(i) * buka * Math.min(1, u * 2.4) * (1 + 0.5 * u), g = 0.0042 * u; F.push(new THREE.Vector3(x + Math.cos(a) * b + g * Math.sin(i * 1.3 + f), 0.006 - l * u ** 1.25, z + Math.sin(a) * b + g * Math.cos(i * 1.6 + f))); } L.push(tabungMi(F, ringan ? 20 : 34, ringan ? 4 : 6, ringan ? 0.0015 : 0.00135, r())); }
+  return mergeGeometries(L);
+}
 const jepit1 = (x) => Math.min(1, Math.max(0, x));
 function buatButir() {
   bentuk.butir = [11, 23, 37, 53, 71].map((b) => butirNasi(b, { jumlah: 16, sisi: 6, ruas: 3 }));
+  bentuk.mi = [5, 17, 29, 43].map((b) => helaiMi(b, { helai: 3, ruas: 26, sisi: 5 })); bentuk.miR = [5, 17, 29, 43, 61, 77].map((b) => helaiMi(b, { helai: 3, ruas: 18, sisi: 3, tebal: 0.0014 }));
   bentuk.butirR = [11, 23, 37, 53].map((b) => butirNasi(b, { jumlah: 14, sisi: 5, ruas: 3 }));
 }
 
 // `warna` = potongan GLSL yang mengubah diffuseColor.rgb; `s` = sifat titik.
 // Cahaya dibuat sedikit tembus supaya makanan terlihat lembap dan lunak, bukan plastik.
-export function bahanMakanan({ warna = '', kasar = '', butir = false, sela = [0.5, 0.75, 0.9], tembus = [0.3, 0.2, 0.1], ...o } = {}) {
+export function bahanMakanan({ warna = '', kasar = '', butir = false, helai = false, sela = [0.5, 0.75, 0.9], tembus = [0.3, 0.2, 0.1], ...o } = {}) {
   const v = (a) => (typeof a === 'string' ? a : `vec3(${a.map((x) => x.toFixed(3)).join(',')})`), m = new THREE.MeshPhysicalMaterial({ roughness: 0.45, specularIntensity: 0.6, envMapIntensity: 0.7, ...o });
   m.onBeforeCompile = (h) => {
     h.vertexShader = h.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 sifat; varying vec3 vSifat;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSifat = sifat;');
@@ -50,6 +70,8 @@ attribute vec3 pusat, poros; attribute vec4 dasar; vec3 alas; float rebah;
 vec3 rebahkan(vec3 v){ vec3 t = normalize(poros - alas * dot(poros, alas) * rebah), k = cross(poros, t); float c = dot(poros, t); return v * c + cross(k, v) + k * dot(k, v) / (1. + c); }`)
       .replace('#include <beginnormal_vertex>', 'rebah = length(dasar.xyz); alas = rebah > .001 ? dasar.xyz / rebah : vec3(0., 1., 0.); vec3 objectNormal = rebahkan(normal);')
       .replace('#include <begin_vertex>', 'float tn = dot(pusat, alas); vec3 transformed = rebahkan(position) + (pusat - alas * tn) * (1. + dasar.w) + alas * (tn * (1. - .8 * rebah + .5 * dasar.w) - .0034 * rebah);');
+    // helai mi: garis tengahnya merebah ke `dasar`, sedikit terangkat supaya terlihat di atas nasi
+    if (helai) h.vertexShader = h.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 pusat; attribute vec4 dasar;').replace('#include <begin_vertex>', 'float rb = length(dasar.xyz); vec3 al = rb > .001 ? dasar.xyz / rb : vec3(0., 1., 0.); vec3 transformed = position - al * dot(pusat, al) * rb * .82 + al * .005 * rb + pusat * .3 * dasar.w;');
     h.fragmentShader = h.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSifat;')
       .replace('#include <color_fragment>', `#include <color_fragment>\n{ vec3 s = vSifat; ${warna} diffuseColor.rgb *= 1. - (1. - smoothstep(.05, .9, s.x)) * ${v(sela)}; }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n{ vec3 s = vSifat; ${kasar} }`)
@@ -57,5 +79,5 @@ vec3 rebahkan(vec3 v){ vec3 t = normalize(poros - alas * dot(poros, alas) * reba
         'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseContribution );',
         `vec3 tembus = ${v(tembus)}; reflectedLight.directDiffuse += clamp( ( dot( geometryNormal, directLight.direction ) + tembus ) / ( 1. + tembus ), 0., 1. ) * directLight.color * BRDF_Lambert( material.diffuseContribution );`));
   };
-  m.customProgramCacheKey = () => butir + warna + kasar + sela + tembus; return m;
+  m.customProgramCacheKey = () => butir + '' + helai + warna + kasar + sela + tembus; return m;
 }

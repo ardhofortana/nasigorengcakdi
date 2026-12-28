@@ -1,19 +1,19 @@
 // Nasi goreng yang sudah keluar dari wajan: muatan di sutil, yang berjatuhan, dan gundukan di atas kertas bungkus.
 // Butirnya memakai bentuk dan bahan yang sama dengan isi wajan; warnanya disalin dari butir yang diambil.
 import * as THREE from 'three';
-import { geoIsi, bahanIsi } from './nasi.js';
+import { geoIsi, bahanIsi, denganDasar } from './nasi.js';
 import { NAMA } from './masak.js';
 import { LEMBAR, TUMPUK } from './kertas.js';
 const V = THREE.Vector3, acak = Math.random, jepit = THREE.MathUtils.clamp, lunak = (t) => t * t * (3 - 2 * t);
 
 class Tabur {
   constructor(ringan, maks, bayang = false) {
-    this.grup = new THREE.Group(); this.L = NAMA.map((j, y) => { const G = geoIsi(j, ringan), m = Math.ceil(maks * (y ? 0.3 : 1) / G.length) + 3; return G.map((geo) => { const e = new THREE.InstancedMesh(geo, bahanIsi()[j], m); e.instanceMatrix.setUsage(THREE.DynamicDrawUsage); e.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(m * 3), 3); e.frustumCulled = false; e.receiveShadow = true; e.castShadow = bayang && y > 0; e.count = 0; e.visible = false; this.grup.add(e); return { e, m, k: 0 }; }); });
-    this.M = new THREE.Matrix4(); this.S = new V(); this.C = new THREE.Color();
+    this.grup = new THREE.Group(); this.L = NAMA.map((j, y) => { const G = geoIsi(j, ringan), m = Math.ceil(maks * (y ? 0.3 : 1) / G.length) + 3; return G.map((geo) => { let D = null; if (j === 'mi') [geo, D] = denganDasar(geo, m); const e = new THREE.InstancedMesh(geo, bahanIsi()[j], m); e.instanceMatrix.setUsage(THREE.DynamicDrawUsage); e.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(m * 3), 3); e.frustumCulled = false; e.receiveShadow = true; e.castShadow = bayang && y > 0; e.count = 0; e.visible = false; this.grup.add(e); return { e, m, k: 0, D }; }); });
+    this.M = new THREE.Matrix4(); this.S = new V(); this.C = new THREE.Color(); this.A = new V(); this.Q = new THREE.Quaternion();
   }
   mulai() { for (const l of this.L) for (const e of l) e.k = 0; }
-  taruh(r, no, p, q, s, gelap = 1) { const L = this.L[r.y], e = L[no % L.length]; if (e.k >= e.m) return; e.e.setMatrixAt(e.k, this.M.compose(p, q, this.S.setScalar(r.s * s))); e.e.setColorAt(e.k++, this.C.setRGB(r.c[0] * gelap, r.c[1] * gelap, r.c[2] * gelap, THREE.LinearSRGBColorSpace)); }
-  selesai() { for (const l of this.L) for (const e of l) { e.e.count = e.k; e.e.visible = e.k > 0; if (e.k) e.e.instanceMatrix.needsUpdate = e.e.instanceColor.needsUpdate = true; } }
+  taruh(r, no, p, q, s, gelap = 1) { const L = this.L[r.y], e = L[no % L.length]; if (e.k >= e.m) return; if (e.D) { const { A } = this; A.set(0, 1, 0).applyQuaternion(this.Q.copy(q).conjugate()); e.D.setXYZW(e.k, A.x, A.y, A.z, 0); } e.e.setMatrixAt(e.k, this.M.compose(p, q, this.S.setScalar(r.s * s))); e.e.setColorAt(e.k++, this.C.setRGB(r.c[0] * gelap, r.c[1] * gelap, r.c[2] * gelap, THREE.LinearSRGBColorSpace)); }
+  selesai() { for (const l of this.L) for (const e of l) { e.e.count = e.k; e.e.visible = e.k > 0; if (e.k) { e.e.instanceMatrix.needsUpdate = e.e.instanceColor.needsUpdate = true; if (e.D) e.D.needsUpdate = true; } } }
 }
 const putarAcak = () => new THREE.Quaternion(acak() - 0.5, acak() - 0.5, acak() - 0.5, acak() - 0.5).normalize();
 
