@@ -108,7 +108,7 @@ async function mulai() {
   // membungkus di meja tengah
   bungkus = new Bungkus({ ringan, adegan, kertas, kresek, nasi, masak, alat, sutil, kanan, kiri, kiriB: new Lengan(tBungkus, true), bahu, ambil, k, suara, kamera, pesan: ambil.pesan, ui: { balik: $('#balik'), porsi: $('#porsi'), isi: $('#porsi i'), angka: $('#angka') } }); bungkus.fovDasar = kamera.fov;
   bungkus.padaMain = () => belajar.mainSendiri(); $('#balik').addEventListener('click', (e) => { suara.mulai(); e.currentTarget.blur(); bungkus.kembali(); });
-  belajar = new Belajar({ k, ambil, bungkus, masak, benda, area, kamera, wok, alat, kosongkan, lempar: $('#lempar'), pesan: ambil.pesan, padaBeres: () => suara.main('dentang', { volume: 0.35 }), padaTutup: (tuntas) => { ingat('belajar', 'sudah'); if (tuntas) document.querySelectorAll('[data-petunjuk]').forEach((e) => e.classList.add('sudah')); } });
+  belajar = new Belajar({ k, ambil, bungkus, masak, benda, area, kamera, wok, alat, kosongkan, lempar: $('#lempar'), pesan: ambil.pesan, kotakMeja: (n) => pendar.D[n].kotak(), kresek, padaBeres: () => suara.main('dentang', { volume: 0.35 }), padaTutup: (tuntas) => { ingat('belajar', 'sudah'); if (tuntas) document.querySelectorAll('[data-petunjuk]').forEach((e) => e.classList.add('sudah')); } });
   area.padaTolak = (id) => belajar.boleh(id);
   // yang bisa berpendar selama belajar
   const pendar = new Pendar(ringan, adegan); { const R = rombong.userData.pendar, B = new THREE.Box3(), P = kresek.kerja.position; for (const a in KATEGORI) pendar.daftar(a, R[a], () => KATEGORI[a].isi.reduce((b, i) => b.union(benda.D[i].kotak), new THREE.Box3()));

@@ -17,7 +17,7 @@ export class Area {
     const e = this.e = document.createElement('div'); e.id = 'daftar'; e.setAttribute('role', 'menu'); e.hidden = true; document.body.append(e);
     e.addEventListener('click', (v) => { const b = v.target.closest('button'); if (b && performance.now() - this.waktu > 170) this.pilih(b.dataset.id); }); e.addEventListener('contextmenu', (v) => v.preventDefault()); // sentuhan yang membuka daftar tidak boleh sekaligus memilih
     // menyentuh di luar daftar menutupnya. Sentuhan di wajan hanya menutup, tidak ikut menuang; kategori lain langsung berganti
-    addEventListener('pointerdown', (v) => { if (!this.terbuka || e.contains(v.target)) return; const kini = this.terbuka, layar = v.target.id === 'layar', a = layar ? cari(v.clientX, v.clientY) : null; this.tutup(); if (layar && (!KATEGORI[a] || a === kini)) { v.stopPropagation(); v.preventDefault(); } }, true);
+    addEventListener('pointerdown', (v) => { if (!this.terbuka || e.contains(v.target) || v.target.closest?.('#belajar')) return; const kini = this.terbuka, layar = v.target.id === 'layar', a = layar ? cari(v.clientX, v.clientY) : null; this.tutup(); if (layar && (!KATEGORI[a] || a === kini)) { v.stopPropagation(); v.preventDefault(); } }, true);
     // B = buka kategori, panah kiri kanan = kategori lain, panah atas bawah = pilihan, Enter = ambil
     addEventListener('keydown', (v) => {
       if (v.ctrlKey || v.metaKey || v.altKey) return; if (v.code === 'KeyB' && !v.repeat && !document.body.classList.contains('membungkus')) { if (this.terbuka) this.tutup(); else { this.buka(kategoriDari[this.saran] ?? 'botol'); this.tandai(0); } return; } if (!this.terbuka) return;
@@ -35,17 +35,19 @@ export class Area {
   }
   // coba keempat sisinya, lalu pakai yang paling sedikit menutupi benda itu sendiri, wajan, ikon, dan kategori lain
   tempatkan(a) {
-    const K = this.kotak(a), w = this.e.offsetWidth, h = this.e.offsetHeight, W = innerWidth, H = innerHeight, tx = (K[0] + K[2]) / 2 - w / 2, ty = (K[1] + K[3]) / 2 - h / 2, jaga = [[this.wajan(), 3]]; for (const [s, b] of [['#lempar', 3], ['.api', 3], ['#hud', 2], ['#gear', 3], ['#belajar .ajaran', 3]]) { const r = document.querySelector(s)?.getBoundingClientRect(); if (r?.width) jaga.push([[r.left, r.top, r.right, r.bottom], b]); } let baik = null; const G = document.querySelector('#gear')?.getBoundingClientRect(); // tepat di bawah ikon gear, bukan menyentuhnya
+    const K = this.kotak(a), w = this.e.offsetWidth, h = this.e.offsetHeight, W = innerWidth, H = innerHeight, tx = (K[0] + K[2]) / 2 - w / 2, ty = (K[1] + K[3]) / 2 - h / 2, jaga = [[this.wajan(), 3]]; for (const [s, b] of [['#lempar', 3], ['.api', 3], ['#hud', 2], ['#gear', 3], ['#belajar .lewati', 3]]) { const r = document.querySelector(s)?.getBoundingClientRect(); if (r?.width) jaga.push([[r.left, r.top, r.right, r.bottom], b]); } let baik = null; const G = this.pojok(); // tepat di bawah tombol di pojok kanan atas, bukan menyentuhnya
     for (const [x0, y0, b] of [[K[2] + SELA, ty, 0], [K[2] + SELA, K[3] - h, 1], [K[0] - SELA - w, ty, 5], [K[0] - SELA - w, K[3] - h, 5], [tx, K[1] - SELA - h, 1], [tx, K[3] + SELA, 1]]) {
-      const x = jepit(x0, TEPI, W - w - TEPI); let y = jepit(y0, TEPI, H - h - TEPI); if (G?.width && x + w > G.left - 6 && y < G.bottom + 6 && y + h < H - (G.bottom + 6 - y)) y = G.bottom + 6; const R = [x, y, x + w, y + h]; let n = b * 400 + 2.5 * tindih(R, K) + Math.hypot(x - x0, y - y0) * 8; for (const [j, q] of jaga) n += q * tindih(R, j); for (const l of URUT) if (l !== a) n += 0.35 * tindih(R, this.kotak(l)); if (!baik || n < baik.n) baik = { n, x, y };
+      const x = jepit(x0, TEPI, W - w - TEPI); let y = jepit(y0, TEPI, H - h - TEPI); if (G && x + w > G.left - 6 && y < G.bottom + 6 && y + h < H - (G.bottom + 6 - y)) y = G.bottom + 6; const R = [x, y, x + w, y + h]; let n = b * 400 + 2.5 * tindih(R, K) + Math.hypot(x - x0, y - y0) * 8; for (const [j, q] of jaga) n += q * tindih(R, j); for (const l of URUT) if (l !== a) n += 0.35 * tindih(R, this.kotak(l)); if (!baik || n < baik.n) baik = { n, x, y };
     }
     this.letak = { x: baik.x, y: baik.y, w, h, cx: (K[0] + K[2]) / 2, cy: (K[1] + K[3]) / 2 }; this.pasang();
   }
-  // badan yang masih condong ke rak menggeser pandangan; daftarnya ikut bendanya, dan menyingkir dari teks onboarding
+  // tombol yang sedang tampil di pojok kanan atas: ikon gear, atau Lewati selama belajar
+  pojok() { for (const s of ['#gear', '#belajar .lewati']) { const r = document.querySelector(s)?.getBoundingClientRect(); if (r?.width) return r; } return null; }
+  // badan yang masih condong ke rak menggeser pandangan; daftarnya ikut bendanya
   maju() { if (this.terbuka) this.pasang(); }
   pasang() {
-    const K = this.kotak(this.terbuka), L = this.letak, y = jepit(L.y + (K[1] + K[3]) / 2 - L.cy, TEPI, innerHeight - L.h - TEPI); let x = jepit(L.x + (K[0] + K[2]) / 2 - L.cx, TEPI, innerWidth - L.w - TEPI); const r = document.querySelector('#belajar .ajaran')?.getBoundingClientRect();
-    if (r?.width && y < r.bottom + 6 && y + L.h > r.top - 6 && x < r.right + 6 && x + L.w > r.left - 6) x = x + L.w / 2 > (r.left + r.right) / 2 ? Math.min(r.right + 6, innerWidth - L.w - TEPI) : Math.max(TEPI, r.left - 6 - L.w); this.e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+    const K = this.kotak(this.terbuka), L = this.letak, G = this.pojok(); let y = jepit(L.y + (K[1] + K[3]) / 2 - L.cy, TEPI, innerHeight - L.h - TEPI); const x = jepit(L.x + (K[0] + K[2]) / 2 - L.cx, TEPI, innerWidth - L.w - TEPI);
+    if (G && x + L.w > G.left - 6 && y < G.bottom + 6) y = Math.min(G.bottom + 6, innerHeight - L.h - TEPI); this.e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
   }
   tandai(i) { this.sorot = i; this.tombol.forEach((b, j) => b.classList.toggle('kena', j === i)); }
   tutup() { if (!this.terbuka) return; this.terbuka = null; this.e.hidden = true; document.body.classList.remove('memilih'); }

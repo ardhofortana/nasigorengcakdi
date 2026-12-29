@@ -347,7 +347,7 @@ export class Bungkus {
   }
   // petunjuk untuk belajar: panah geser atau titik yang harus disentuh, dalam piksel layar
   petunjuk(apa) {
-    const s = (x, y, z) => this.layar(this._b.set(P.x + x, y, P.z + z)); if (apa === 'kertas') return { titik: s(0.055, 0, 0.06) }; if (apa === 'porsi') return { titik: s(0.02, 0, 0.1) }; if (PELENGKAP[apa]) return { titik: this.layar(this.pelengkap.bidik[apa]) }; if (apa === 'kresek' || apa === 'isi' || apa === 'ikat') return { titik: this.kr.titik(apa) }; if (apa === 'karet') return { titik: this.layar(this.kertas.pPaku, -0.022) };
+    const s = (x, y, z) => this.layar(this._b.set(P.x + x, y, P.z + z)); if (apa === 'kertas' || apa === 'porsi') return { titik: s(0.1, 0, -0.035) }; /* sisi kanan atas: yang tidak tertutup lengan */ if (PELENGKAP[apa]) return { titik: this.layar(this.pelengkap.bidik[apa]) }; if (apa === 'kresek' || apa === 'isi' || apa === 'ikat') return { titik: this.kr.titik(apa) }; if (apa === 'karet') return { titik: this.layar(this.kertas.pPaku, -0.022) };
     const T = { bawah: [[0, 0.06, -0.1], [0.006, 0, 0.13]], atas: [[0.008, 0, 0.2], [0, 0.05, -0.04]], kanan: [[-0.085, 0, 0.15], [0.1, 0, 0.15]], kiri: [[0.1, 0, 0.14], [-0.09, 0, 0.14]], tutup: [[-0.006, 0.19, 0.05], [-0.004, 0.06, 0.07]] }[apa]; if (!T) return null; const [a, b] = T.map((e) => s(...e)), m = innerHeight - 26; if (apa === 'kiri' && a[1] > m) { b[1] += m - a[1] + 6; a[1] = m; } return { panah: [a, b] };
   }
 }

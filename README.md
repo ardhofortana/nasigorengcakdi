@@ -45,7 +45,7 @@ npm run build
 - `pelengkap.js`: irisan timun dan cabai rawit di atas nasi
 - `letak.js`: letak benda di rombong
 - `area.js`: empat kategori bahan di rombong dan daftarnya
-- `belajar.js`, `pendar.js`: cara masak langkah demi langkah, dan benda yang berpendar
+- `belajar.js`, `balon.js`, `pendar.js`: cara masak langkah demi langkah, balon percakapan yang menunjuk benda yang harus disentuh, dan benda yang berpendar
 - `rasa.js`, `hud.js`: penilaian kematangan dan rasa, dan indikatornya
 - `menu.js`: menu di balik ikon gear
 - `suara.js`: suara berlapis yang mengikuti keadaan wajan
