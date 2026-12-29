@@ -1,6 +1,6 @@
 // Wajan, kompor, dan sutil.
 import * as THREE from 'three';
-import { WAJAN, BILAH } from './fisika.js';
+import { WAJAN, BILAH } from '../inti/fisika.js';
 import { bajaWajan, bajaSutil, besiKompor, kayuGagang } from './bahan.js';
 
 const V = THREE.Vector3;

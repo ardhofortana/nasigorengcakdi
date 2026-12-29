@@ -1,5 +1,5 @@
 // Uji fisika tanpa grafis: node uji/fisika.mjs
-import { Butiran, WAJAN } from '../src/fisika.js';
+import { Butiran, WAJAN } from '../src/inti/fisika.js';
 let seed = 1; const acak = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const W = { p: [0, 0, 0], q: [0, 0, 0, 1] }, S = { p: [9, 9, 9], q: [0, 0, 0, 1], aktif: false };
 const cek = (nama, ok, info) => { console.log(ok ? 'OK  ' : 'GAGAL', nama, info); if (!ok) process.exitCode = 1; };

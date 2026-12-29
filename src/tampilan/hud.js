@@ -1,6 +1,6 @@
 // Indikator Kematangan dan Rasa di kiri atas, menurut desain HUD-Masak: tiga ruas dengan penanda yang bergeser, dan lima ruas yang terisi.
 // Ikon Soup dan Star dari Lucide (lisensi ISC, lihat public/lisensi.txt).
-import { TINGKAT_MATANG, TINGKAT_RASA } from './rasa.js';
+import { TINGKAT_MATANG, TINGKAT_RASA } from '../inti/rasa.js';
 
 const ABU = '#cfc3aa', WARNA_MATANG = ['#FFDA55', '#57E58A', '#FF685C'], WARNA_RASA = [ABU, '#FF685C', '#FF9E49', '#FFDA55', '#A2E761', '#57E58A'];
 const IKON = {

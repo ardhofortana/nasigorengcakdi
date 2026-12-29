@@ -1,6 +1,6 @@
 // Yang cair: genangan di dasar wajan, kuning telur, dan kucuran dari mulut botol.
 import * as THREE from 'three';
-import { WAJAN } from './fisika.js';
+import { WAJAN } from '../inti/fisika.js';
 const V = THREE.Vector3, H = THREE.DataUtils.toHalfFloat, DERAU = `float hc(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float nc(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hc(i),hc(i+vec2(1,0)),f.x),mix(hc(i+vec2(0,1)),hc(i+vec2(1,1)),f.x),f.y);}
 float fc(vec2 p){return nc(p)*.55+nc(p*2.1+3.)*.28+nc(p*4.3+9.)*.17;}`;

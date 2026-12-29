@@ -1,6 +1,6 @@
 // Uji proses masak tanpa grafis: node uji/masak.mjs
-import { Butiran, WAJAN } from '../src/fisika.js';
-import { Masakan, JENIS } from '../src/masak.js';
+import { Butiran, WAJAN } from '../src/inti/fisika.js';
+import { Masakan, JENIS } from '../src/inti/masak.js';
 let seed = 1; const acak = () => ((seed = (seed * 16807) % 2147483647) / 2147483647); Math.random = acak;
 const cek = (nama, ok, info) => { console.log(ok ? 'OK  ' : 'GAGAL', nama, JSON.stringify(info)); if (!ok) process.exitCode = 1; };
 const W = { p: [0, 0, 0], q: [0, 0, 0, 1] }, diam = { p: [9, 9, 9], q: [0, 0, 0, 1], aktif: false };

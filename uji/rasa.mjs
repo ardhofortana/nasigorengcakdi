@@ -1,7 +1,7 @@
 // Penilaian rasa dan kematangan, tanpa grafis.
-import { nilaiRasa, nilaiMatang, nilai, takarKosong, BUMBU, HANGUS } from '../src/rasa.js';
-import { Butiran } from '../src/fisika.js';
-import { Masakan } from '../src/masak.js';
+import { nilaiRasa, nilaiMatang, nilai, takarKosong, BUMBU, HANGUS } from '../src/inti/rasa.js';
+import { Butiran } from '../src/inti/fisika.js';
+import { Masakan } from '../src/inti/masak.js';
 let gagal = 0; const cek = (n, ok, d = '') => { if (!ok) gagal++; console.log(ok ? 'ok  ' : 'SALAH', n, d); };
 const semua = (x) => Object.fromEntries(BUMBU.map((b) => [b, x])), r = (t, p = 1) => nilaiRasa(t, p);
 cek('satu sentuhan tiap bumbu untuk satu bungkus: istimewa', r(semua(1)).tingkat === 5);

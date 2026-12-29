@@ -3,7 +3,7 @@
 // Tangan kiri memegang gagang wajan, dan turun sebentar untuk memutar keran LPG.
 //   siap -> kran -> kranputar (-> kranlepas -> kranputar) -> pulang -> siap
 import * as THREE from 'three';
-import { WAJAN } from './fisika.js';
+import { WAJAN } from '../inti/fisika.js';
 import { putarSendok, putarBotol } from './benda.js';
 import { SIKU, ATAS } from './tangan.js';
 import { RAK } from './letak.js';

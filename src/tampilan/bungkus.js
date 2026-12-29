@@ -5,14 +5,14 @@
 // `bawah` dan `kanan`, geseran kebalikannya searah dengan lipatan berikutnya; di situ bagian yang dipegang yang menentukan (`dipegang`).
 import * as THREE from 'three';
 import { DASAR } from './wajan.js';
-import { WAJAN } from './fisika.js';
+import { WAJAN } from '../inti/fisika.js';
 import { Gundukan, Muatan } from './tabur.js';
 import { LEMBAR, TEMPAT, muka } from './kertas.js';
 import { LETAK } from './letak.js';
 import { redamMeja } from './bahan.js';
 import { IsiKresek } from './isikresek.js';
-import { nilai, takarKosong } from './rasa.js';
-import { JENIS } from './masak.js';
+import { nilai, takarKosong } from '../inti/rasa.js';
+import { JENIS } from '../inti/masak.js';
 import { Pelengkap, PELENGKAP } from './pelengkap.js';
 
 const V = THREE.Vector3, Q4 = THREE.Quaternion, jepit = THREE.MathUtils.clamp, campur = THREE.MathUtils.lerp, lunak = (t) => { t = jepit(t, 0, 1); return t * t * (3 - 2 * t); }, v = (...a) => new V(...a), P = LEMBAR.p;

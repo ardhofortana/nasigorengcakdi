@@ -1,8 +1,8 @@
 // Tampilan isi wajan: tiap bola fisika menggambar belasan butir nasi lepas, atau sepotong telur, sayur, atau ayam.
 // Warnanya mengikuti proses masak: putih, lalu berbumbu, lalu oranye oleh saus dan cokelat oleh kecap.
 import * as THREE from 'three';
-import { Butiran, WAJAN } from './fisika.js';
-import { Masakan, JENIS } from './masak.js';
+import { Butiran, WAJAN } from '../inti/fisika.js';
+import { Masakan, JENIS } from '../inti/masak.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bentuk, bahanMakanan } from './makanan.js';
 

@@ -1,7 +1,7 @@
 // Api dan asap dari simulasi Blender, diputar sebagai lembar gambar bergerak (lihat alat/api).
 // Tiap petak punya data arah gerak, jadi peralihan antarframe digeser mengikuti alirannya, bukan cuma dilebur.
 import * as THREE from 'three';
-import { WAJAN } from './fisika.js';
+import { WAJAN } from '../inti/fisika.js';
 import { DASAR } from './wajan.js';
 
 const TUNDUK = 0.655, SIN = Math.sin(TUNDUK), COS = Math.cos(TUNDUK), NAMA = ['sambar', 'lidah', 'asap', 'kepul'], ACAK = () => (Math.random() < 0.5 ? -1 : 1);

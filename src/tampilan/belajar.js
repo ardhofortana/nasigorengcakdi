@@ -2,7 +2,7 @@
 // Petunjuknya balon percakapan kuning yang ekornya menunjuk benda yang harus disentuh (balon.js). Begitu disentuh, balonnya hilang lalu pindah ke sasaran berikutnya.
 // Bendanya sendiri dan bibir wajan berpendar biru (pendar.js); pilihan di daftar, ikon, dan panah geser kuning. Tombol Lewati selalu di pojok kanan atas.
 import * as THREE from 'three';
-import { WAJAN } from './fisika.js';
+import { WAJAN } from '../inti/fisika.js';
 import { KATEGORI, kategoriDari } from './area.js';
 import { LIPAT } from './bungkus.js';
 import { Balon } from './balon.js';

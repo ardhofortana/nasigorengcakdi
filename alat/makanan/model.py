@@ -1,4 +1,4 @@
-# Potongan telur, sawi, kol, dan ayam (butir nasi dibuat di src/makanan.js), dengan bayangan sela (AO) dari Cycles sebagai warna titik
+# Potongan telur, sawi, kol, dan ayam (butir nasi dibuat di src/tampilan/makanan.js), dengan bayangan sela (AO) dari Cycles sebagai warna titik
 import bpy,sys,json,base64,numpy as np
 out=sys.argv[1];rng=np.random.default_rng(11);mm=.001
 bpy.ops.wm.read_factory_settings(use_empty=True);S=bpy.context.scene;S.render.engine='CYCLES';S.cycles.device='CPU';S.cycles.samples=48;w=bpy.data.worlds.new('w');S.world=w;w.light_settings.distance=.006

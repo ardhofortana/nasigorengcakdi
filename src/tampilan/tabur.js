@@ -2,7 +2,7 @@
 // Butirnya memakai bentuk dan bahan yang sama dengan isi wajan; warnanya disalin dari butir yang diambil.
 import * as THREE from 'three';
 import { geoIsi, bahanIsi, denganDasar } from './nasi.js';
-import { NAMA } from './masak.js';
+import { NAMA } from '../inti/masak.js';
 import { LEMBAR, TUMPUK } from './kertas.js';
 const V = THREE.Vector3, acak = Math.random, jepit = THREE.MathUtils.clamp, lunak = (t) => t * t * (3 - 2 * t);
 
