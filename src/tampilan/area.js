@@ -1,13 +1,9 @@
 // Memilih bahan dengan menyentuh rombongnya langsung. Bahan dibagi empat kategori menurut letaknya; menyentuh salah satunya
 // membuka daftar nama tepat di sebelah benda itu, di sisi yang tidak menutupi wajan, indikator, dan ikon.
 import * as THREE from 'three';
-export const KATEGORI = {
-  botol: { nama: 'Botol dan bumbu', isi: ['minyak', 'bumbu', 'sambal', 'tomat', 'kecap', 'asin', 'ikan'] },
-  sayur: { nama: 'Sayur', isi: ['sawi', 'kol', 'tauge'] },
-  lauk: { nama: 'Telur dan ayam', isi: ['telur', 'ayam'] },
-  pokok: { nama: 'Nasi dan mi', isi: ['nasi', 'mi'] },
-};
-export const kategoriDari = Object.fromEntries(Object.entries(KATEGORI).flatMap(([a, k]) => k.isi.map((i) => [i, a])));
+import { KATEGORI, kategoriDari } from '../data/bahan.js';
+import { t } from '../data/teks.js';
+
 const URUT = Object.keys(KATEGORI), SELA = 10, TEPI = 6, jepit = THREE.MathUtils.clamp, tindih = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
 
 export class Area {
@@ -25,13 +21,13 @@ export class Area {
     }, true); addEventListener('resize', () => this.tutup());
   }
   // kotak sebuah kategori di layar: [kiri, atas, kanan, bawah]
-  kotak(a) { const o = [1e9, 1e9, -1e9, -1e9], v = this._v; for (const i of KATEGORI[a].isi) { const { min, max } = this.benda.D[i].kotak; for (let k = 0; k < 8; k++) { v.set(k & 1 ? max.x : min.x, k & 2 ? max.y : min.y, k & 4 ? max.z : min.z).project(this.kamera); const x = (v.x + 1) / 2 * innerWidth, y = (1 - v.y) / 2 * innerHeight; o[0] = Math.min(o[0], x); o[1] = Math.min(o[1], y); o[2] = Math.max(o[2], x); o[3] = Math.max(o[3], y); } } return o; }
+  kotak(a) { const o = [1e9, 1e9, -1e9, -1e9], v = this._v; for (const i of KATEGORI[a]) { const { min, max } = this.benda.D[i].kotak; for (let k = 0; k < 8; k++) { v.set(k & 1 ? max.x : min.x, k & 2 ? max.y : min.y, k & 4 ? max.z : min.z).project(this.kamera); const x = (v.x + 1) / 2 * innerWidth, y = (1 - v.y) / 2 * innerHeight; o[0] = Math.min(o[0], x); o[1] = Math.min(o[1], y); o[2] = Math.max(o[2], x); o[3] = Math.max(o[3], y); } } return o; }
   // jari yang meleset sedikit tetap masuk ke kategori terdekat
   dekat(x, y, jauh = 14) { let id = null; for (const a of URUT) { const K = this.kotak(a), j = Math.hypot(Math.max(K[0] - x, 0, x - K[2]), Math.max(K[1] - y, 0, y - K[3])); if (j < jauh) { jauh = j; id = a; } } return id; }
 
   buka(a) {
-    this.terbuka = a; this.sorot = -1; this.waktu = performance.now(); const { e, benda } = this, isi = KATEGORI[a].isi, muat = Math.floor((innerHeight - 2 * TEPI + 2) / 40), baris = isi.length > Math.min(7, muat) ? Math.ceil(isi.length / 2) : isi.length;
-    e.setAttribute('aria-label', KATEGORI[a].nama); e.style.gridTemplateRows = `repeat(${baris},38px)`; this.tombol = isi.map((id, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.dataset.id = id; b.textContent = id === this.pegang ? 'Taruh lagi' : benda.D[id].nama; b.tabIndex = -1; b.style.animationDelay = `${(baris - 1 - i % baris) * 14}ms`; b.classList.toggle('saran', id === this.saran); return b; }); e.replaceChildren(...this.tombol); e.hidden = false; document.body.classList.add('memilih'); this.tempatkan(a); this.padaBuka(a);
+    this.terbuka = a; this.sorot = -1; this.waktu = performance.now(); const { e, benda } = this, isi = KATEGORI[a], muat = Math.floor((innerHeight - 2 * TEPI + 2) / 40), baris = isi.length > Math.min(7, muat) ? Math.ceil(isi.length / 2) : isi.length;
+    e.setAttribute('aria-label', t(`kategori.${a}`)); e.style.gridTemplateRows = `repeat(${baris},38px)`; this.tombol = isi.map((id, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.dataset.id = id; b.textContent = id === this.pegang ? t('ambil.taruh') : benda.D[id].nama; b.tabIndex = -1; b.style.animationDelay = `${(baris - 1 - i % baris) * 14}ms`; b.classList.toggle('saran', id === this.saran); return b; }); e.replaceChildren(...this.tombol); e.hidden = false; document.body.classList.add('memilih'); this.tempatkan(a); this.padaBuka(a);
   }
   // coba keempat sisinya, lalu pakai yang paling sedikit menutupi benda itu sendiri, wajan, ikon, dan kategori lain
   tempatkan(a) {

@@ -22,7 +22,7 @@ const campur = (A, B, t) => {
 };
 
 export class Butiran {
-  constructor(n, r, acak = Math.random) {
+  constructor(n, r, acak) {
     this.kapasitas = n; this.n = n; this.r = r; this.acak = acak; // n = butir yang sedang ada di permainan
     this.x = new Float32Array(n * 3); this.x0 = new Float32Array(n * 3); this.v = new Float32Array(n * 3);
     this.q = new Float32Array(n * 4); this.w = new Float32Array(n * 3); this.kena = new Uint8Array(n);

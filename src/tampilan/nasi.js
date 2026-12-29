@@ -33,7 +33,7 @@ export function denganDasar(geo, maks) { const g = new THREE.BufferGeometry(); f
 export class Nasi {
   constructor(ringan) {
     const n = ringan ? 850 : 1700, r = ringan ? 0.0074 : 0.0059, g = r / 0.0059, acak = Math.random, c = new THREE.Color();
-    this.f = new Butiran(n, r); this.masak = new Masakan(this.f, ringan ? 48 : 64); this.grup = new THREE.Group(); this.r = r; const bahan = bahanIsi();
+    this.f = new Butiran(n, r, Math.random); this.masak = new Masakan(this.f, ringan ? 48 : 64); this.grup = new THREE.Group(); this.r = r; const bahan = bahanIsi();
     const buat = (geo, mat, maks, bayang) => { const m = new THREE.InstancedMesh(geo, mat, maks); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.castShadow = bayang; m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(maks * 3), 3); m.instanceColor.setUsage(THREE.DynamicDrawUsage); this.grup.add(m); return { m, M: m.instanceMatrix.array, C: m.instanceColor.array, maks, k: 0 }; };
     this.lapis = NAMA.map((j) => { const G = geoIsi(j, ringan), maks = j === 'nasi' ? Math.ceil(n / G.length) : Math.ceil(n * 0.32 / G.length) + 8; return G.map((geo) => { if (j !== 'nasi' && j !== 'mi') return buat(geo, bahan[j], maks, true); const [g, D] = denganDasar(geo, maks); return { ...buat(g, bahan[j], maks, false), D }; }); });
     const bola = new THREE.IcosahedronGeometry(1.08, 0); bola.deleteAttribute('uv'); bola.deleteAttribute('normal'); const isi = mergeVertices(bola); isi.computeVertexNormals(); // hampir seluruhnya tertutup butir, jadi 20 segitiga cukup

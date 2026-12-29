@@ -128,7 +128,7 @@ export class Masakan {
     for (let i = this.utuh.length - 1; i >= 0; i--) { const t = this.utuh[i]; if (Math.hypot(t.x - px, t.z - pz) < L * 0.8 + t.r) { this.pecahkan(t); this.utuh.splice(i, 1); } }
     // tiap cukup telur terkumpul di depan bilah, jadilah satu gumpalan
     const isi = 4 / 3 * Math.PI * (this.f.r * 1000) ** 3 * 0.95; let n = 0;
-    while (this.telurTunggu > isi && n < 7) { this.telurTunggu -= isi; n++; const a = (Math.random() * 2 - 1) * BILAH.lebar, x = px + ux * a + dx * 0.02, z = pz + uz * a + dz * 0.02, y = WAJAN.Rs - Math.sqrt(Math.max(0.01, WAJAN.Rs ** 2 - x * x - z * z)); this.tambah('telur', [W.p[0] + x, W.p[1] + y + this.f.r * (1.1 + n * 0.6), W.p[2] + z], [v[0] * 0.8, 0.12, v[2] * 0.8], { matang: this._mt ?? 0.3, panas: 0.6 }); }
+    while (this.telurTunggu > isi && n < 7) { this.telurTunggu -= isi; n++; const a = (this.f.acak() * 2 - 1) * BILAH.lebar, x = px + ux * a + dx * 0.02, z = pz + uz * a + dz * 0.02, y = WAJAN.Rs - Math.sqrt(Math.max(0.01, WAJAN.Rs ** 2 - x * x - z * z)); this.tambah('telur', [W.p[0] + x, W.p[1] + y + this.f.r * (1.1 + n * 0.6), W.p[2] + z], [v[0] * 0.8, 0.12, v[2] * 0.8], { matang: this._mt ?? 0.3, panas: 0.6 }); }
   }
   pecahkan(t) { const n = this.sel, R = Math.ceil(0.03 / n); for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) { const d = Math.hypot(i, j) * n; if (d > 0.03) continue; const k = this.petak(t.x + i * n, t.z + j * n); if (k >= 0 && this.c_telur[k] > 0.1) this.kuning[k] = Math.min(this.c_telur[k], this.kuning[k] + 3.4 * Math.exp(-((d / 0.016) ** 2))); } }
 

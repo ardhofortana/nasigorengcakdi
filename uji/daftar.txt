@@ -1,0 +1,77 @@
+# kelompok | perintah. Kelompok: aturan (tanpa layar), main (server pengembangan), jadi (hasil build, satu per satu)
+aturan | node uji/fisika.mjs
+aturan | node uji/masak.mjs
+aturan | node uji/masak.mjs ringan
+aturan | node uji/rasa.mjs
+aturan | node uji/warung.mjs
+aturan | node uji/batas.mjs
+main | node uji/wajan.cjs
+main | node uji/lengan.cjs aduk
+main | node uji/lengan.cjs bahan
+main | node uji/lengan.cjs botol
+main | node uji/lengan.cjs bungkus
+main | node uji/ambil.cjs mouse
+main | node uji/ambil.cjs sentuh
+main | node uji/ambil.cjs acak
+main | node uji/area.cjs mouse
+main | node uji/area.cjs sentuh
+main | BAGIAN=masak node uji/belajar.cjs mouse
+main | BAGIAN=bungkus node uji/belajar.cjs mouse
+main | node uji/bungkus.cjs mouse alur
+main | node uji/bungkus.cjs mouse habis
+main | BAGIAN=masak node uji/belajar.cjs sentuh
+main | BAGIAN=bungkus node uji/belajar.cjs sentuh
+main | node uji/bungkus.cjs sentuh alur
+main | node uji/bungkus.cjs sentuh habis
+main | node uji/mouse.cjs
+main | node uji/tangan.cjs
+main | node uji/keran.cjs urut
+main | node uji/keran.cjs acak
+main | node uji/hp.cjs $HASIL
+main | node uji/suara.cjs $HASIL/s.wav
+main | node uji/rak.cjs nasi,sawi,kol
+main | node uji/rak.cjs tauge,ayam,telur,mi
+main | node uji/pandang.cjs
+main | node uji/rak.cjs 'kecap,kecap>sawi,kecap>telur,telur>ikan,sawi>kecap'
+main | node uji/rak.cjs 'nasi>sawi,nasi>telur,sawi>nasi,telur>nasi,ayam>telur'
+main | node uji/klik.cjs mouse 0.05
+main | node uji/klik.cjs mouse 0.0166
+main | node uji/klik.cjs sentuh 0.05
+main | node uji/ikon.cjs
+main | node uji/bunyi.cjs mouse
+main | node uji/bunyi.cjs sentuh
+main | node uji/kresek.cjs mouse alur
+main | node uji/kresek.cjs mouse batal
+main | node uji/kresek.cjs sentuh alur
+main | node uji/kresek.cjs sentuh batal
+main | node uji/lengan.cjs kresek
+main | HP=1 node uji/lengan.cjs kresek
+main | node uji/nilai.cjs mouse pas
+main | node uji/nilai.cjs mouse salah
+main | node uji/nilai.cjs mouse gosong
+main | node uji/nilai.cjs mouse bungkus
+main | node uji/nilai.cjs sentuh pas
+main | node uji/nilai.cjs sentuh dobel
+main | node uji/nilai.cjs sentuh salah
+main | node uji/nilai.cjs sentuh gosong
+main | node uji/menu.cjs mouse
+main | node uji/menu.cjs sentuh
+main | node uji/kedip.cjs
+main | node uji/kedip.cjs ringan
+main | node uji/pelengkap.cjs mouse
+main | node uji/pelengkap.cjs sentuh
+main | HP=1 node uji/lengan.cjs bungkus
+main | node uji/buka.cjs mouse
+main | node uji/buka.cjs sentuh
+main | BAGIAN=belajar node uji/buka.cjs mouse
+main | BAGIAN=belajar node uji/buka.cjs sentuh
+main | node uji/lengan.cjs buka
+main | HP=1 node uji/lengan.cjs buka
+main | node uji/pintu.cjs uji-ringan
+main | node uji/pulih.cjs uji
+main | node uji/pulih.cjs uji-ringan
+jadi | node uji/luring.cjs mati
+jadi | node uji/luring.cjs versi
+jadi | node uji/jadi.cjs $HASIL 5188 masak
+jadi | node uji/jadi.cjs $HASIL 5188 detail
+jadi | node uji/jadi.cjs $HASIL 5188 tombol

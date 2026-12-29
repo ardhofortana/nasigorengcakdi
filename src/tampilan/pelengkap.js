@@ -3,12 +3,13 @@
 //   cabai   satu sentuhan = sejumput, tiga biji
 // Talenan, pisau, dan mangkuk cabainya di meja, di antara kertas dan botol.
 import * as THREE from 'three';
+import { PELENGKAP } from '../data/bahan.js';
+import { t as teks } from '../data/teks.js';
 import * as B from './bahan.js';
 import { LETAK } from './letak.js';
 import { LEMBAR, TUMPUK } from './kertas.js';
 const V = THREE.Vector3, Q4 = THREE.Quaternion, v = (...a) => new V(...a), jepit = THREE.MathUtils.clamp, campur = THREE.MathUtils.lerp, lunak = (t) => { t = jepit(t, 0, 1); return t * t * (3 - 2 * t); }, Y = v(0, 1, 0), P = LEMBAR.p;
 const R = 0.0213, L0 = 0.165, TEBAL = 0.0085, PENDEK = 0.12, PEGANG = 0.04, PAPAN = 0.014; // timun: jari-jari, panjang utuh, tebal irisan, panjang yang diganti baru, letak genggaman dari pangkal
-export const PELENGKAP = { timun: { nama: 'Timun', sekali: 2, maks: 6 }, cabai: { nama: 'Cabai rawit', sekali: 3, maks: 9 } };
 const IRIS = v(0.992, 0.087, 0.087).normalize(), MATA = v(-0.082, 0.342, -0.936).normalize(), UJUNG = v(P.x + 0.012, 0.142, P.z - 0.006), REBAH_PISAU = v(-0.927, 0, -0.375).normalize(); // arah timun dan pisau saat memotong, dan pisau di talenan
 // bahu saat meraih ke talenan (badan condong ke depan) dan saat bekerja di atas nasi; dipilih supaya pergelangannya nyaman
 const RAIH = { pisau: v(0.82, 0.17, 0.4), timun: v(0.36, 0.17, 0.42), cabai: v(0.72, 0.17, 0.42) }, KERJA = { pisau: v(0.69, 0.43, 0.78), timun: v(0.35, 0.38, 0.7), cabai: v(0.76, 0.42, 0.62) };
@@ -69,7 +70,7 @@ export class Pelengkap {
     const { bk } = this, { ray } = bk.sinarDari(x, y); for (const j in this.kotak) if (ray.intersectBox(this.kotak[j], this._a)) return j; if (!bk.k.sentuh) return null;
     let id = null, jauh = 13; for (const j in this.kotak) { const { min, max } = this.kotak[j], o = [1e9, 1e9, -1e9, -1e9]; for (let i = 0; i < 8; i++) { const [a, b] = bk.layar(this._b.set(i & 1 ? max.x : min.x, i & 2 ? max.y : min.y, i & 4 ? max.z : min.z)); o[0] = Math.min(o[0], a); o[1] = Math.min(o[1], b); o[2] = Math.max(o[2], a); o[3] = Math.max(o[3], b); } const d = Math.hypot(Math.max(o[0] - x, 0, x - o[2]), Math.max(o[1] - y, 0, y - o[3])); if (d < jauh) { jauh = d; id = j; } } return id;
   }
-  minta(apa) { const { sekali, maks, nama } = PELENGKAP[apa], nanti = this.antre.filter((j) => j === apa).length + (this.apa === apa && !this.dihitung ? 1 : 0); if (this.isi[apa] + (nanti + 1) * sekali > maks) { this.bk.pesan(`${nama}nya sudah cukup`); return; } if (this.antre.length < 2) this.antre.push(apa); }
+  minta(apa) { const { sekali, maks } = PELENGKAP[apa], nanti = this.antre.filter((j) => j === apa).length + (this.apa === apa && !this.dihitung ? 1 : 0); if (this.isi[apa] + (nanti + 1) * sekali > maks) { this.bk.pesan(teks('bungkus.sudah_cukup', { nama: teks(`pelengkap.${apa}`) })); return; } if (this.antre.length < 2) this.antre.push(apa); }
   mulai(apa) {
     this.bk.lihat('raihL');
     const { R: kn, L: kr } = this.bk; this.apa = apa; this.fase = 0; this.t = 0; this.dihitung = false; this.nPotong = 0;
@@ -113,7 +114,7 @@ export class Pelengkap {
     G.ke((g) => { g.p.copy(p); g.p.y += 0.012 * lunak(this.t / 0.2); g.a.copy(a); g.h.copy(h); g.b.copy(KERJA.cabai); g.pose = 'buka'; }, 0.12, 0);
   }
   ke(f) { this.fase = f; this.t = 0; }
-  catat() { this.dihitung = true; this.isi[this.apa] += PELENGKAP[this.apa].sekali; this.bk.mutu[this.apa] = this.isi[this.apa]; this.bk.catat(this.apa); }
+  catat() { this.dihitung = true; this.isi[this.apa] += PELENGKAP[this.apa].sekali; this.bk.catatan[this.apa] = this.isi[this.apa]; this.bk.catat(this.apa); }
   jatuhkan(j, p, q, tunda) { const i = j === 'timun' ? this.isi.timun + this.nPotong : this.jatuh.filter((e) => e.j === j).length + this.isi.cabai, o = this.ada[j][i], tuju = this.letak[j][i]; if (!o) return; o.visible = true; o.position.copy(p); o.quaternion.copy(q); this.jatuh.push({ j, o, i, p0: p.clone(), q0: q.clone(), tuju, t: -tunda, T: Math.sqrt(2 * Math.max(0.01, p.y - tuju.p.y) / 9.81) * 1.1 }); }
 
   // ---- tiap frame setelah tangan: benda yang dipegang, yang jatuh, dan yang di atas nasi

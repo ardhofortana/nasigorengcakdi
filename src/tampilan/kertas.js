@@ -1,6 +1,7 @@
 // Kertas bungkus: lembar di meja, lima lipatannya, kantong jadi, karet gelang, dan tumpukan kertas minyak di rak atas.
 // Semua bentuk dihitung dari satu angka kemajuan tiap lipatan (0..1), jadi bisa mengikuti jari pemain ke depan maupun mundur.
 import * as THREE from 'three';
+import { nilaiBungkus } from '../inti/bungkusan.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as B from './bahan.js';
 import { LETAK, RAK } from './letak.js';
@@ -181,7 +182,7 @@ export class Kertas {
 
   // ---- bungkusan jadi pindah ke jajaran di kanan meja; kalau penuh, yang paling lama diambil dulu
   tempatBaru() { const i = this.jadi.findIndex((_, i) => !this.urut.includes(i)); return i < 0 ? this.urut[0] : i; }
-  simpan(i, p, q, mutu = null) { const k = this.jadi[i]; k.userData.mutu = mutu; k.position.copy(p); k.quaternion.copy(q); k.visible = true; this.urut = [...this.urut.filter((j) => j !== i), i]; }
+  simpan(i, p, q, catatan = null) { const k = this.jadi[i]; k.userData.catatan = catatan; k.userData.mutu = catatan && nilaiBungkus(catatan); k.position.copy(p); k.quaternion.copy(q); k.visible = true; this.urut = [...this.urut.filter((j) => j !== i), i]; }
   ambil(i) { this.jadi[i].visible = false; this.urut = this.urut.filter((j) => j !== i); }
   bersihkan() { for (const k of this.jadi) k.visible = false; this.urut = []; }
 }

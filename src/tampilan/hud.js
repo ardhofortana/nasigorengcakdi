@@ -1,6 +1,6 @@
 // Indikator Kematangan dan Rasa di kiri atas, menurut desain HUD-Masak: tiga ruas dengan penanda yang bergeser, dan lima ruas yang terisi.
 // Ikon Soup dan Star dari Lucide (lisensi ISC, lihat public/lisensi.txt).
-import { TINGKAT_MATANG, TINGKAT_RASA } from '../inti/rasa.js';
+import { t } from '../data/teks.js';
 
 const ABU = '#cfc3aa', WARNA_MATANG = ['#FFDA55', '#57E58A', '#FF685C'], WARNA_RASA = [ABU, '#FF685C', '#FF9E49', '#FFDA55', '#A2E761', '#57E58A'];
 const IKON = {
@@ -10,16 +10,16 @@ const IKON = {
 
 export class Hud {
   constructor(masak) {
-    this.masak = masak; this.jeda = 0; const e = this.e = document.createElement('div'); e.id = 'hud'; e.setAttribute('role', 'group'); e.setAttribute('aria-label', 'Kualitas masakan');
+    this.masak = masak; this.jeda = 0; const e = this.e = document.createElement('div'); e.id = 'hud'; e.setAttribute('role', 'group'); e.setAttribute('aria-label', t('hud.nama'));
     const baris = (id, nama, n, tambahan = '') => `<div class="h"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${IKON[id]}</svg><b>${nama}</b><em role="status"></em><div class="ruas">${'<i></i>'.repeat(n)}${tambahan}</div></div>`;
-    e.innerHTML = baris('matang', 'Kematangan', 3, '<u></u>') + baris('rasa', 'Rasa', 5); document.body.append(e);
+    e.innerHTML = baris('matang', t('hud.matang'), 3, '<u></u>') + baris('rasa', t('hud.rasa'), 5); document.body.append(e);
     const [m, r] = e.children; this.m = { kata: m.querySelector('em'), ruas: [...m.querySelectorAll('i')], penanda: m.querySelector('u') }; this.r = { kata: r.querySelector('em'), ruas: [...r.querySelectorAll('i')] }; this.tulis();
   }
   maju(dt) { if ((this.jeda -= dt) <= 0) { this.jeda = 0.12; this.tulis(); } }
   // selama belum ada nasi keduanya abu-abu: belum ada yang bisa dinilai
   tulis() {
     const ada = this.masak.pokok > 0, q = this.masak.nilai, m = ada ? q.matang : -1, r = ada ? q.rasa : 0; this.m.penanda.style.left = `${(q.penanda * 100).toFixed(1)}%`;
-    if (m !== this.mLalu) { this.mLalu = m; this.m.kata.textContent = ada ? TINGKAT_MATANG[m] : 'Belum ada nasi'; this.m.kata.style.color = ada ? WARNA_MATANG[m] : ABU; this.m.ruas.forEach((e, i) => { e.style.background = i === m ? WARNA_MATANG[m] : ''; }); this.m.penanda.hidden = !ada; }
-    if (r !== this.rLalu) { this.rLalu = r; this.r.kata.textContent = TINGKAT_RASA[r]; this.r.kata.style.color = WARNA_RASA[r]; this.r.ruas.forEach((e, i) => { e.style.background = i < r ? WARNA_RASA[r] : ''; }); }
+    if (m !== this.mLalu) { this.mLalu = m; this.m.kata.textContent = ada ? t('hud.tingkat_matang')[m] : t('hud.kosong'); this.m.kata.style.color = ada ? WARNA_MATANG[m] : ABU; this.m.ruas.forEach((e, i) => { e.style.background = i === m ? WARNA_MATANG[m] : ''; }); this.m.penanda.hidden = !ada; }
+    if (r !== this.rLalu) { this.rLalu = r; this.r.kata.textContent = t('hud.tingkat_rasa')[r]; this.r.kata.style.color = WARNA_RASA[r]; this.r.ruas.forEach((e, i) => { e.style.background = i < r ? WARNA_RASA[r] : ''; }); }
   }
 }

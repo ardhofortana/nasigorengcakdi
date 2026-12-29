@@ -1,10 +1,4 @@
 import * as THREE from 'three';
-import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { muatTekstur, ukuran } from './tampilan/bahan.js';
 import { WAJAN, BILAH, RASA } from './inti/fisika.js';
 import { buatWajan, buatKompor, buatSutil, DASAR } from './tampilan/wajan.js';
@@ -24,55 +18,46 @@ import { Api } from './tampilan/api.js';
 import { Keran } from './tampilan/keran.js';
 import { muatSemburan } from './tampilan/semburan.js';
 import { Kontrol } from './tampilan/kontrol.js';
-import { PELENGKAP } from './tampilan/pelengkap.js';
-import { Area, KATEGORI, kategoriDari } from './tampilan/area.js';
+import { Area } from './tampilan/area.js';
 import { Pendar, SOROT } from './tampilan/pendar.js';
 import { Belajar } from './tampilan/belajar.js';
 import { Hud } from './tampilan/hud.js';
 import { Menu } from './tampilan/menu.js';
+import { Panggung } from './tampilan/panggung.js';
+import { pasangTeks } from './tampilan/pasangteks.js';
+import { KATEGORI, kategoriDari, PELENGKAP } from './data/bahan.js';
+import { t as teks, kalimatNilai } from './data/teks.js';
+import { Simpanan, wadahBrowser, nomorBaru } from './perangkat/simpanan.js';
+import { KUNCI } from './perangkat/saluran.js';
+import { pantauJeda, jagaGrafis } from './perangkat/hidup.js';
+import { siapkanLuring } from './perangkat/luring.js';
+import { Pintu } from './jaringan/pintu.js';
+import { ServerLokal } from './jaringan/lokal.js';
 
 const V = THREE.Vector3, $ = (s) => document.querySelector(s), uji = location.hash.startsWith('#uji');
-const ingat = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
+pasangTeks(); const simpanan = await Simpanan.buka(wadahBrowser(), KUNCI);
 const kasar = matchMedia('(pointer: coarse)').matches;
-const ringan = location.hash === '#uji-ringan' || (ingat('detail') ?? (kasar ? 'ringan' : 'tinggi')) === 'ringan';
+const ringan = location.hash === '#uji-ringan' || (simpanan.get('detail') ?? (kasar ? 'ringan' : 'tinggi')) === 'ringan';
 const lunak = (t) => t * t * (3 - 2 * t), jepit = THREE.MathUtils.clamp;
 
 let persen = 0; const maju = (d) => { persen = Math.min(1, persen + d); $('#isi').style.width = `${Math.round(persen * 100)}%`; };
 
 async function mulai() {
   const kanvas = $('#layar');
-  const r = new THREE.WebGLRenderer({ canvas: kanvas, antialias: ringan, powerPreference: 'high-performance' });
-  r.shadowMap.enabled = true; r.shadowMap.type = ringan ? THREE.PCFShadowMap : THREE.PCFShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.02; r.info.autoReset = false;
+  const panggung = new Panggung(kanvas, ringan), { r, adegan, kamera } = panggung;
   ukuran.anisotropi = Math.min(8, r.capabilities.getMaxAnisotropy()); ukuran.ringan = ringan;
   const unduh = async (u, b) => { const j = await (await fetch(u)).json(); maju(b); return j; };
   const [cahaya, tKanan, tKiri, tBungkus] = await Promise.all([unduh('./assets/cahaya.json', 0.3), ...['kanan', 'kiri'].map((n) => muatTangan(n, ringan ? 'ringan' : 'tinggi').then((t) => (maju(0.1), t))), muatTangan('kanan', ringan ? 'ringan' : 'tinggi'), muatTekstur((d) => maju(d * 0.4)), muatMakanan(), muatLabel(), muatSemburan(ringan)]);
 
-  const adegan = new THREE.Scene(); adegan.background = new THREE.Color(0x05060a); adegan.fog = new THREE.Fog(0x07080c, 7, 20);
-  { // pantulan lampu malam dari HDRI Poly Haven
-    const buf = Uint8Array.from(atob(cahaya.hdr), (c) => c.charCodeAt(0)).buffer, d = new HDRLoader().setDataType(THREE.HalfFloatType).parse(buf);
-    const t = new THREE.DataTexture(d.data, d.width, d.height, THREE.RGBAFormat, d.type); t.mapping = THREE.EquirectangularReflectionMapping; t.minFilter = t.magFilter = THREE.LinearFilter; t.flipY = true; t.colorSpace = THREE.LinearSRGBColorSpace; t.needsUpdate = true;
-    const p = new THREE.PMREMGenerator(r); adegan.environment = p.fromEquirectangular(t).texture; adegan.environmentIntensity = 0.55; adegan.environmentRotation.y = 0.6; p.dispose(); t.dispose();
-  }
-  adegan.add(new THREE.HemisphereLight(0x5a6478, 0x3a2a1a, 0.9));
-  { const isi = new THREE.DirectionalLight(0xffe2c4, 0.42); isi.position.set(-0.3, 1.2, 1.4); adegan.add(isi); }
-  const kamera = new THREE.PerspectiveCamera(60, 1, 0.03, 60), dasarMata = new V(0.15, 0.785, 0.85);
-  const lampu = buatLampu(ringan), api = new Api(ringan), kompor = buatKompor(), wajan = buatWajan(), sutil = buatSutil(), nasi = new Nasi(ringan), { masak } = nasi, rombong = buatRombong(ringan), suara = new Suara(ingat('suara') !== 'mati');
+  panggung.pantulan(cahaya.hdr); const dasarMata = new V(0.15, 0.785, 0.85);
+  const lampu = buatLampu(ringan), api = new Api(ringan), kompor = buatKompor(), wajan = buatWajan(), sutil = buatSutil(), nasi = new Nasi(ringan), { masak } = nasi, rombong = buatRombong(ringan), suara = new Suara(simpanan.get('suara') !== 'mati');
   api.grup.position.copy(DASAR).setY(0); adegan.add(rombong, buatJalan(ringan), lampu.grup, api.grup, kompor, wajan.grup, sutil.grup, nasi.grup); maju(0.1);
   const kanan = new Lengan(tKanan), kiri = new Lengan(tKiri, true); adegan.add(kanan.grup, kiri.grup); maju(0.1);
   const benda = buatBenda(rombong, ringan), genangan = new Genangan(masak, ringan), kucuran = new Kucuran(), keran = new Keran(), ambil = new Ambil({ kanan, kiri, benda, masak, nasi, kucuran, suara, keran, jumlah: nasi.f.kapasitas / 1700 }); const kertas = new Kertas(ringan), kresek = new Kresek(ringan, kertas); adegan.add(benda.luar, kucuran.mesh, keran.grup, kertas.grup, kresek.grup);
   // bibir wajan menyala selama ada bahan yang siap dimasukkan
   const cincin = new THREE.Mesh(new THREE.TorusGeometry(WAJAN.R + 0.003, 0.0032, 8, 112).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(SOROT).multiplyScalar(ringan ? 1 : 1.9), transparent: true, opacity: 0, depthWrite: false, fog: false })); cincin.position.y = WAJAN.D + 0.004; wajan.grup.add(genangan.grup, cincin);
 
-  // efek kamera
-  let komposer = null, bloom = null;
-  if (!ringan) {
-    komposer = new EffectComposer(r, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 })); komposer.addPass(new RenderPass(adegan, kamera));
-    bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.32, 0.55, 1.15); komposer.addPass(bloom); komposer.addPass(new OutputPass());
-    komposer.addPass(komposer.film = new ShaderPass({ uniforms: { tDiffuse: { value: null }, t: { value: 0 } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform sampler2D tDiffuse;uniform float t;varying vec2 u;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}void main(){vec4 c=texture2D(tDiffuse,u);vec2 d=u-.5;c.rgb=mix(c.rgb,c.rgb*c.rgb*(3.-2.*c.rgb),.42);float l=dot(c.rgb,vec3(.3,.59,.11));c.rgb=mix(vec3(l),c.rgb,1.13);c.rgb*=1.-dot(d,d)*.62;c.rgb+=(h(u*vec2(913.,517.)+t)-.5)*.022;gl_FragColor=c;}' }));
-  }
-  let rasio = Math.min(devicePixelRatio || 1, ringan ? 1.5 : 1.75), bungkus = null;
-  const ubah = () => { const w = innerWidth, h = innerHeight; r.setPixelRatio(rasio); r.setSize(w, h, false); komposer?.setPixelRatio(rasio); komposer?.setSize(w, h); bloom?.setSize(w * rasio / 2, h * rasio / 2); kamera.aspect = w / h; kamera.fov = w / h > 1.9 ? 56 : w / h < 1.5 ? 68 : 61; const geser = h < 520 ? 0.01 : 0; if (geser) kamera.setViewOffset(w, h, 0, h * geser, w, h); else kamera.clearViewOffset(); if (bungkus) bungkus.fovDasar = kamera.fov; kamera.updateProjectionMatrix(); };
-  addEventListener('resize', ubah); ubah();
+  panggung.efek(); const { bloom } = panggung; let bungkus = null; panggung.padaUbah = (fov) => { if (bungkus) bungkus.fovDasar = fov; }; addEventListener('resize', () => panggung.ubah()); panggung.ubah();
 
   // ---------- keadaan permainan ----------
   const k = new Kontrol(kanvas); let waktu = 0, lajuS = 24, geserP = 0, ayun = 0, tLempar = -1, sudahLempar = false, tekan = 0;
@@ -102,27 +87,29 @@ async function mulai() {
   const area = new Area({ benda, kamera, cari: (x, y) => k.cari(ndcA.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2)), wajan: () => { const T = belajar.kotakWajan(); return [T.x, T.y, T.x + T.w, T.y + T.h]; }, padaPilih: ambilBahan, padaBuka: () => { suara.mulai(); k.sorot = null; } });
   k.padaBenda = (id) => { if (id === 'kertas') { belajar.mainSendiri(); bungkus.masuk(); } else if (id === 'kresek') bungkus.kr.mulai(); else if (id in PELENGKAP) bungkus.mintaLengkap(id); else if (id === 'keran') k.aturApi((k.api + 1) % 3); else if (belajar.bolehArea(id)) area.buka(id); }; k.padaMulai = () => suara.mulai(); k.bolehKunci = () => !ambil.aktif; addEventListener('pointerup', () => suara.mulai());
   // nama kategori di bawah kursor
-  const hud = new Hud(masak), wadahT = $('#tanda'), pesanE = $('#pesan'); let tPesan = 0; const tulisan = (t, kelas = '') => { const s = document.createElement('span'); s.textContent = t; s.className = kelas; wadahT.append(s); return s; }, tanda = Object.entries(KATEGORI).map(([a, q]) => { const K = q.isi.reduce((b, i) => b.union(benda.D[i].kotak), new THREE.Box3()); return [a, tulisan(q.nama), new V((K.min.x + K.max.x) / 2, K.max.y + 0.02, a === 'botol' ? K.min.z : K.max.z)]; }), tandaK = tulisan('Keran gas'), tandaP = Object.entries(PELENGKAP).map(([a, q]) => [a, tulisan(q.nama)]), cara = tulisan('', 'cara');
+  const hud = new Hud(masak), wadahT = $('#tanda'), pesanE = $('#pesan'); let tPesan = 0; const tulisan = (t, kelas = '') => { const s = document.createElement('span'); s.textContent = t; s.className = kelas; wadahT.append(s); return s; }, tanda = Object.entries(KATEGORI).map(([a, isi]) => { const K = isi.reduce((b, i) => b.union(benda.D[i].kotak), new THREE.Box3()); return [a, tulisan(teks(`kategori.${a}`)), new V((K.min.x + K.max.x) / 2, K.max.y + 0.02, a === 'botol' ? K.min.z : K.max.z)]; }), tandaK = tulisan(teks('tombol.keran')), tandaP = Object.keys(PELENGKAP).map((a) => [a, tulisan(teks(`pelengkap.${a}`))]), cara = tulisan('', 'cara');
   const pernahJ = {}; let itemLalu = null; ambil.selesai = (id) => belajar.catat(id); ambil.pesan = (t, lama = 2.2) => { pesanE.textContent = t; pesanE.classList.add('tampil'); tPesan = lama; };
-  const kosongkan = (semua = false) => { bungkus.ulang(semua); ambil.kosongkan(); masak.kosongkan(); suara.main('dentang'); }; k.padaUlang = () => { if (belajar.aktif) belajar.mulai(); else kosongkan(); };
+  const kosongkan = (semua = false) => { bungkus.ulang(semua); if (semua) pintu.minta('meja_kosong'); ambil.kosongkan(); masak.kosongkan(); suara.main('dentang'); }; k.padaUlang = () => { if (belajar.aktif) belajar.mulai(); else kosongkan(); };
+  // pesanan, kresek, dan uang selalu lewat pintu ini. Isinya sekarang server lokal; nanti diganti saluran ke server asli
+  const server = new ServerLokal({ warung: simpanan.data.warung, simpan: (w) => { simpanan.data.warung = w; simpanan.simpan(); }, jam: () => Date.now() }), pintu = new Pintu({ saluran: server, nomorBaru }); pintu.minta('masuk');
   // membungkus di meja tengah
-  bungkus = new Bungkus({ ringan, adegan, kertas, kresek, nasi, masak, alat, sutil, kanan, kiri, kiriB: new Lengan(tBungkus, true), bahu, ambil, k, suara, kamera, pesan: ambil.pesan, ui: { balik: $('#balik'), porsi: $('#porsi'), isi: $('#porsi i'), angka: $('#angka') } }); bungkus.fovDasar = kamera.fov;
+  bungkus = new Bungkus({ ringan, adegan, kertas, kresek, nasi, masak, alat, sutil, kanan, kiri, kiriB: new Lengan(tBungkus, true), bahu, ambil, k, suara, kamera, pesan: ambil.pesan, ui: { balik: $('#balik'), porsi: $('#porsi'), isi: $('#porsi i'), angka: $('#angka') } }); bungkus.fovDasar = kamera.fov; bungkus.padaKresek = (isi) => pintu.minta('kresek_jadi', { bungkus: isi });
   bungkus.padaMain = () => belajar.mainSendiri(); $('#balik').addEventListener('click', (e) => { suara.mulai(); e.currentTarget.blur(); bungkus.kembali(); });
-  belajar = new Belajar({ k, ambil, bungkus, masak, benda, area, kamera, wok, alat, kosongkan, lempar: $('#lempar'), pesan: ambil.pesan, kotakMeja: (n) => pendar.D[n].kotak(), kresek, padaBeres: () => suara.main('dentang', { volume: 0.35 }), padaTutup: (tuntas) => { ingat('belajar', 'sudah'); if (tuntas) document.querySelectorAll('[data-petunjuk]').forEach((e) => e.classList.add('sudah')); } });
+  belajar = new Belajar({ k, ambil, bungkus, masak, benda, area, kamera, wok, alat, kosongkan, lempar: $('#lempar'), pesan: ambil.pesan, kotakMeja: (n) => pendar.D[n].kotak(), kresek, padaBeres: () => suara.main('dentang', { volume: 0.35 }), padaTutup: (tuntas) => { simpanan.atur('belajar', 'sudah'); if (tuntas) document.querySelectorAll('[data-petunjuk]').forEach((e) => e.classList.add('sudah')); } });
   area.padaTolak = (id) => belajar.boleh(id);
   // yang bisa berpendar selama belajar
-  const pendar = new Pendar(ringan, adegan, [kanan.grup, kiri.grup, bungkus.kiriB.grup, sutil.grup]); { const R = rombong.userData.pendar, B = new THREE.Box3(), P = kresek.kerja.position; for (const a in KATEGORI) pendar.daftar(a, R[a], () => KATEGORI[a].isi.reduce((b, i) => b.union(benda.D[i].kotak), new THREE.Box3()));
+  const pendar = new Pendar(ringan, adegan, [kanan.grup, kiri.grup, bungkus.kiriB.grup, sutil.grup]); { const R = rombong.userData.pendar, B = new THREE.Box3(), P = kresek.kerja.position; for (const a in KATEGORI) pendar.daftar(a, R[a], () => KATEGORI[a].reduce((b, i) => b.union(benda.D[i].kotak), new THREE.Box3()));
     pendar.daftar('kertas', [kertas.lembar.mesh], () => bungkus.kotak, 0.9, 0.8); pendar.daftar('karet', [kertas.ikat], () => B.setFromCenterAndSize(titikK.copy(kertas.pPaku).setY(kertas.pPaku.y - 0.03), new V(0.07, 0.09, 0.07)), 1.6); pendar.daftar('kresek', [kresek.tumpuk], () => kresek.kotak, ringan ? 1 : 2.2); { const Q = bungkus.pelengkap; pendar.daftar('timun', [Q.papan, ...Q.timun.map((e) => e.b)], () => Q.kotak.timun, 1.5); pendar.daftar('cabai', [Q.tumpukan, Q.mangkuk], () => Q.kotak.cabai); }
     pendar.daftar('bungkusan', kertas.jadi.map((g) => g.children[0]), () => { B.makeEmpty(); for (const g of kertas.jadi) if (g.visible) B.union(new THREE.Box3().setFromCenterAndSize(titikK.copy(g.position).setY(0.075), new V(0.13, 0.16, 0.08))); return B; }); pendar.daftar('kantong', [kresek.kerja.userData.badan.children[1]], () => B.setFromCenterAndSize(titikK.copy(P).setY(P.y + 0.14), new V(0.3, 0.28, 0.2)), 0.8); }
   const menu = new Menu($('#gear'), $('#menu')); $('#cara').addEventListener('click', () => { suara.mulai(); menu.atur(false); belajar.sapa(); }); $('#ulang').addEventListener('click', () => { suara.mulai(); menu.atur(false); k.padaUlang(); });
-  const tS = $('#suara'), tulisS = () => { tS.querySelector('b').textContent = suara.nyala ? 'Nyala' : 'Mati'; tS.setAttribute('aria-pressed', suara.nyala); }; tulisS(); tS.addEventListener('click', () => { suara.mulai(); suara.aktifkan(!suara.nyala); ingat('suara', suara.nyala ? 'nyala' : 'mati'); tulisS(); tS.blur(); });
+  const tS = $('#suara'), tulisS = () => { tS.querySelector('b').textContent = teks(suara.nyala ? 'menu.nyala' : 'menu.mati'); tS.setAttribute('aria-pressed', suara.nyala); }; tulisS(); tS.addEventListener('click', () => { suara.mulai(); suara.aktifkan(!suara.nyala); simpanan.atur('suara', suara.nyala ? 'nyala' : 'mati'); tulisS(); tS.blur(); });
   const proy = new V(), pasangT = (el, p, tampil) => { if (tampil) { proy.copy(p).project(kamera); el.style.transform = `translate(${((proy.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - proy.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-100%)`; } if (el._t !== tampil) { el._t = tampil; el.classList.toggle('tampil', tampil); } };
   function perbaruiTanda(dt) {
     const h = ambil.aktif; hud.maju(dt); area.pegang = h?.item && !h.picu && ['raih', 'cekal', 'bawa'].includes(h.tahap) ? h.item.id : null; area.maju(); for (const [a, e, p] of tanda) pasangT(e, p, k.sorot === a && !k.sentuh && !area.terbuka);
     pasangT(tandaK, keran.tanda, k.sorot === 'keran' && !k.sentuh); for (const [a, e] of tandaP) pasangT(e, titikK.copy(bungkus.pelengkap.bidik[a]).setY(0.07), k.sorot === a && !k.sentuh);
     // petunjuk menuang hanya untuk dua kali pertama tiap cara; setelah itu bibir wajan yang menyala sudah cukup
     document.body.classList.toggle('membawa', !!h?.item); const it = h?.item, caraT = it && h.tahap === 'bawa' && !h.picu && !h.pernah && (pernahJ[it.jenis] ?? 0) < 3; if (h?.tahap === 'bawa' && itemLalu !== it) { itemLalu = it; pernahJ[it.jenis] = (pernahJ[it.jenis] ?? 0) + 1; } if (!it) itemLalu = null;
-    if (caraT) { const s = k.sentuh ? 'sentuh' : 'klik', t = `${it.nama}: ${s} wajan untuk ${it.jenis === 'telur' ? 'memecah' : it.jenis === 'jumput' ? 'melempar' : it.jenis === 'botol' ? 'menuang, tahan untuk lebih banyak' : 'memasukkan'}`; if (cara.textContent !== t) cara.textContent = t; } pasangT(cara, titikK.set(0, 0.03, 0.1), !!caraT);
+    if (caraT) { const s = teks(k.sentuh ? 's.sentuh' : 's.klik').toLowerCase(), t = teks('ambil.cara', { nama: it.nama, s, apa: teks(`ambil.untuk.${it.jenis}`) }); if (cara.textContent !== t) cara.textContent = t; } pasangT(cara, titikK.set(0, 0.03, 0.1), !!caraT);
     belajar.maju(dt); pendar.atur(belajar.pendar); pendar.maju(dt); if (tPesan > 0 && (tPesan -= dt) <= 0) pesanE.classList.remove('tampil');
   }
   const petunjuk = { aduk: 0, lempar: 0, ambil: 0 }; function selesai(n) { if (++petunjuk[n] === { aduk: 60, lempar: 2, ambil: 3 }[n]) document.querySelectorAll(`[data-petunjuk=${n}]`).forEach((e) => e.classList.add('sudah')); }
@@ -177,21 +164,24 @@ async function mulai() {
     lihatX += (tx - lihatX) * Math.min(1, dt * 3.2); lihatY += (ty - lihatY) * Math.min(1, dt * 3.2);
     mata.set(-0.615 + lihatY * 0.045 + ly * 0.35, -0.245 - lihatX * (lihatX > 0 ? 0.13 : 0.085) - ambil.condong.x * 0.3, 0); kamera.quaternion.setFromEuler(mata); kamera.position.copy(dasarMata).add(ambil.condong); kamera.position.y -= ambil.condong.length() * 0.13; kamera.position.x += lihatX * 0.022; kamera.position.y += Math.sin(waktu * 1.35) * 0.0016 + ly * 0.12; kamera.updateMatrixWorld(); bungkus.mata(dt);
   }
-  function gambar() { r.info.reset(); nasi.gambar(); genangan.gambar(waktu); if (komposer) { komposer.film.uniforms.t.value = waktu % 7; komposer.render(); } else r.render(adegan, kamera); }
+  function gambar() { r.info.reset(); nasi.gambar(); genangan.gambar(waktu); panggung.gambar(waktu); }
+  // grafisnya mati lalu menyala lagi: isi wajan dan semua keadaan tetap, hanya gambarnya yang dibuat ulang
+  let mati = false; jagaGrafis(kanvas, { mati: () => { mati = true; k.lepaskan(); suara.jeda(); ambil.pesan(teks('layar.pulih'), 30); }, hidup: () => { panggung.pantulan(); mati = false; suara.lanjut(); tPesan = 0.01; padaHidup(); } }); let padaHidup = () => {};
 
   k.padaApi(k.api); masak.suhu = 0.6;
-  const tombol = $('#detail'); tombol.querySelector('b').textContent = ringan ? 'Ringan' : 'Tinggi'; tombol.addEventListener('click', () => { ingat('detail', ringan ? 'tinggi' : 'ringan'); location.reload(); });
+  const tombol = $('#detail'); tombol.querySelector('b').textContent = teks(ringan ? 'menu.ringan' : 'menu.tinggi'); tombol.addEventListener('click', async () => { await simpanan.atur('detail', ringan ? 'tinggi' : 'ringan'); location.reload(); });
   langkah(1 / 60); maju(1); document.body.classList.add('siap'); document.body.classList.toggle('sentuh', k.sentuh);
-  if (uji) { window.game = { THREE, kertas, kresek, bungkus, D: WAJAN.D, genggam: wajan.genggam, keran, RASA, PEGANG, bahuDasar, kanan, kiri, masak, ambil, benda, suara, genangan, kucuran, tanda: perbaruiTanda, ambilBahan, area, pendar, belajar, hud, cincin, isiSiap() { nasi.siapSaji(DASAR.toArray()); for (let i = 0; i < 110; i++) langkah(1 / 50); }, r, k, kamera, adegan, nasi, api, wok, alat, lampu, langkah, gambar, maju: (s, f) => { const n = Math.round(s * 60); for (let i = 0; i < n; i++) { f?.(i / 60); langkah(1 / 60); } } }; document.title = 'siap'; return; }
+  if (uji) { window.game = { THREE, panggung, simpanan, server, pintu, kalimatNilai, kertas, kresek, bungkus, D: WAJAN.D, genggam: wajan.genggam, keran, RASA, PEGANG, bahuDasar, kanan, kiri, masak, ambil, benda, suara, genangan, kucuran, tanda: perbaruiTanda, ambilBahan, area, pendar, belajar, hud, cincin, isiSiap() { nasi.siapSaji(DASAR.toArray()); for (let i = 0; i < 110; i++) langkah(1 / 50); }, r, k, kamera, adegan, nasi, api, wok, alat, lampu, langkah, gambar, maju: (s, f) => { const n = Math.round(s * 60); for (let i = 0; i < n; i++) { f?.(i / 60); langkah(1 / 60); } } }; document.title = 'siap'; return; }
 
-  if (ingat('belajar') !== 'sudah') belajar.sapa();
-  let lama = performance.now(), n = 0, t0 = lama, lambat = 0; const teks = $('#fps'), rendah = $('#terendah'), riwayat = []; // 10 detik terakhir, supaya fps saat mengaduk tetap terbaca sesudahnya
+  siapkanLuring(); if (simpanan.get('belajar') !== 'sudah') belajar.sapa();
+  let lama = performance.now(), n = 0, t0 = lama, lambat = 0; const angka = $('#fps'), rendah = $('#terendah'), riwayat = []; // 10 detik terakhir, supaya fps saat mengaduk tetap terbaca sesudahnya
   r.setAnimationLoop((t) => {
+    if (mati) return;
     const dt = Math.min(0.05, Math.max(0.001, (t - lama) / 1000)); lama = t; langkah(dt); perbaruiTanda(dt); gambar(); n++;
-    if (t - t0 > 1000) { const f = n * 1000 / (t - t0); teks.textContent = Math.round(f); riwayat.push(Math.round(f)); if (riwayat.length > 10) riwayat.shift(); rendah.textContent = `, terendah ${Math.min(...riwayat)}`; n = 0; t0 = t; document.body.classList.toggle('sentuh', k.sentuh);
+    if (t - t0 > 1000) { const f = n * 1000 / (t - t0); angka.textContent = Math.round(f); riwayat.push(Math.round(f)); if (riwayat.length > 10) riwayat.shift(); rendah.textContent = teks('menu.terendah', { n: Math.min(...riwayat) }); n = 0; t0 = t; document.body.classList.toggle('sentuh', k.sentuh);
       // turunkan ketajaman pelan-pelan kalau perangkat kewalahan
-      if (f < 42 && !document.hidden) { if (++lambat >= 2 && rasio > 0.8) { rasio = Math.max(0.75, rasio * 0.85); lambat = 0; ubah(); } } else lambat = 0; }
+      if (f < 42 && !document.hidden) { if (++lambat >= 2) { panggung.ringankan(); lambat = 0; } } else lambat = 0; }
   });
-  document.addEventListener('visibilitychange', () => { lama = t0 = performance.now(); n = 0; });
+  padaHidup = () => { lama = t0 = performance.now(); n = 0; }; pantauJeda({ jeda: () => suara.jeda(), lanjut: () => { padaHidup(); if (!mati) suara.lanjut(); } });
 }
-mulai().catch((e) => { console.error(e); $('#muat p').textContent = 'Game gagal dimuat. Coba buka di Chrome atau Safari versi terbaru.'; });
+mulai().catch((e) => { console.error(e); $('#muat p').textContent = teks('layar.gagal'); });

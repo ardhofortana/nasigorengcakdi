@@ -3,58 +3,30 @@
 // Bendanya sendiri dan bibir wajan berpendar biru (pendar.js); pilihan di daftar, ikon, dan panah geser kuning. Tombol Lewati selalu di pojok kanan atas.
 import * as THREE from 'three';
 import { WAJAN } from '../inti/fisika.js';
-import { KATEGORI, kategoriDari } from './area.js';
+import { KATEGORI, kategoriDari } from '../data/bahan.js';
+import { LANGKAH } from '../data/tutorial.js';
+import { t } from '../data/teks.js';
 import { LIPAT } from './bungkus.js';
 import { Balon } from './balon.js';
 
-export const LANGKAH = [
-  { bahan: ['minyak'] },
-  { bahan: ['telur'] },
-  { aduk: 2.2, teks: 'Aduk telurnya', cara: true },
-  { bahan: ['bumbu'] },
-  { aduk: 1.8, teks: 'Aduk bumbunya' },
-  { bahan: ['nasi'], kali: 2 },
-  { aduk: 3, teks: 'Aduk nasinya' },
-  { bahan: ['ayam'] },
-  { bahan: ['sawi', 'kol', 'tauge'] },
-  { bahan: ['sambal'] },
-  { bahan: ['kecap'] },
-  { bahan: ['asin', 'ikan', 'tomat'] },
-  { api: 2, teks: 'Besarkan apinya' },
-  { lempar: 2, teks: 'Lempar 2 kali' },
-  { aduk: 3.5, rata: true, teks: 'Aduk sampai oranye' },
-  { bungkus: 'kertas', teks: 'kertasnya\nuntuk membungkus' },
-  { bungkus: 'porsi', teks: 'untuk\nmenaruh satu sutil' },
-  { bungkus: 'timun', teks: 'timunnya' },
-  { bungkus: 'cabai', teks: 'cabai rawitnya' },
-  { bungkus: 'bawah', teks: 'Geser ke bawah' },
-  { bungkus: 'atas', teks: 'Geser ke atas' },
-  { bungkus: 'kanan', teks: 'Geser ke kanan' },
-  { bungkus: 'kiri', teks: 'Geser ke kiri' },
-  { bungkus: 'tutup', teks: 'Tutup, geser ke bawah' },
-  { bungkus: 'karet', teks: 'Ambil karet' },
-  { bungkus: 'kresek' },
-  { bungkus: 'isi' },
-  { bungkus: 'ikat' },
-];
 export const MASAK = LANGKAH.findIndex((l) => l.bungkus), BUNGKUS = LANGKAH.length - MASAK;
 // tiga langkah kresek dibaca dari keadaannya, jadi teksnya tetap benar walau pemain membatalkan kreseknya
-const KRESEK = { kresek: 'kreseknya', isi: 'bungkusannya', ikat: 'kresek' }, langkahKresek = (B) => (!['krAmbil', 'krBuka', 'krIsi', 'krIkat'].includes(B.tahap) ? 'kresek' : B.kr.isi.length ? 'ikat' : 'isi');
+const KRESEK = ['kresek', 'isi', 'ikat'], langkahKresek = (B) => (!['krAmbil', 'krBuka', 'krIsi', 'krIkat'].includes(B.tahap) ? 'kresek' : B.kr.isi.length ? 'ikat' : 'isi');
 // begitu juga langkah melipat: kalau pemain membuka lipatannya lagi atau kembali ke wajan, petunjuknya ikut mundur
-const langkahMeja = (B, apa) => { if (KRESEK[apa]) return langkahKresek(B); if (apa !== 'kertas' && !B.aktif) return 'kertas'; return (LIPAT.includes(apa) || apa === 'karet') && (B.tahap === 'lipat' || B.tahap === 'cukup') ? LIPAT[B.i] : apa; };
+const langkahMeja = (B, apa) => { if (KRESEK.includes(apa)) return langkahKresek(B); if (apa !== 'kertas' && !B.aktif) return 'kertas'; return (LIPAT.includes(apa) || apa === 'karet') && (B.tahap === 'lipat' || B.tahap === 'cukup') ? LIPAT[B.i] : apa; };
 const jepit = THREE.MathUtils.clamp, h = (nama, kelas, induk) => { const e = document.createElement(nama); if (kelas) e.className = kelas; induk?.append(e); return e; };
 
 export class Belajar {
   constructor(o) {
     Object.assign(this, o, { aktif: false, tawaran: null, nyala: false, pendar: null, ikonP: null, i: 0, n: 0, jeda: 0, sudah: new Set() });
     const w = this.wadah = h('div', '', document.body); w.id = 'belajar'; w.insertAdjacentHTML('beforeend', '<svg id="geser" fill="none" stroke="#ffd23f" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path/><circle fill="#ffd23f" stroke="none"/></svg>'); this.panah = w.lastChild;
-    const g = this.balon = new Balon(w, () => this.wakili()); this.kartu = g.e; this.judul = g.judul; this.ya = g.ya; this.tidak = g.tidak; this.lewati = h('button', 'lewati', w); this.ke = h('small', '', this.lewati); this.lewati.append('Lewati tutorial');
+    const g = this.balon = new Balon(w, () => this.wakili()); this.kartu = g.e; this.judul = g.judul; this.ya = g.ya; this.tidak = g.tidak; this.lewati = h('button', 'lewati', w); this.ke = h('small', '', this.lewati); this.lewati.append(t('belajar.lewati'));
     this.ya.addEventListener('click', () => { const f = this.padaYa; this.ya.blur(); f?.(); }); this.tidak.addEventListener('click', () => { this.tidak.blur(); this.padaTidak?.(); }); this.lewati.addEventListener('click', () => { this.lewati.blur(); this.tutup(); });
     // selama tawaran di awal atau akhir tampil: Enter atau Spasi = ya, Esc = tidak
     addEventListener('keydown', (e) => { if (!this.tawaran || e.repeat || e.ctrlKey || e.metaKey || e.altKey || this.area.terbuka) return; const t = e.code === 'Escape' ? this.tidak : ['Enter', 'Space'].includes(e.code) ? (document.activeElement === this.tidak ? this.tidak : this.ya) : null; if (t) { e.preventDefault(); e.stopImmediatePropagation(); t.click(); } }, true);
   }
   get langkah() { return LANGKAH[this.i]; }
-  sapa() { this.tawarkan('awal', 'Belajar masak dulu?', 'Mulai', () => this.mulai(), 'Lewati', () => this.tutup()); }
+  sapa() { this.tawarkan('awal', t('belajar.tawaran'), t('belajar.mulai'), () => this.mulai(), t('belajar.tidak'), () => this.tutup()); }
   // tawaran di awal dan akhir. Gamenya tetap bisa dimainkan di belakangnya; mulai memasak sendiri = tidak perlu diajari
   tawarkan(jenis, judul, ya, padaYa, tidak, padaTidak) {
     this.aktif = this.nyala = false; this.lepasBungkus(); this.tawaran = jenis; this.lama = 0; this.padam(); this.wadah.className = 'tampil tawaran'; document.body.classList.add('belajar'); document.body.dataset.sorot = ''; this.teksT = judul; this.ya.textContent = ya; this.tidak.textContent = tidak; this.padaYa = padaYa; this.padaTidak = padaTidak;
@@ -67,8 +39,8 @@ export class Belajar {
   mulai() { this.tawaran = null; this.kosongkan(true); this.k.aturApi(1); this.aktif = true; this.wadah.className = 'tampil'; document.body.classList.add('belajar'); this.ganti(0); }
   tutup(selesai = false) { this.aktif = this.nyala = false; this.tawaran = null; this.padam(); this.lepasBungkus(); this.balon.maju(0, null); this.wadah.className = ''; document.body.classList.remove('belajar'); this.padaTutup(selesai); }
   ganti(i) {
-    this.i = i; this.n = 0; this.jeda = 0; this.sudah.clear(); this.nasi0 = this.masak.jumlah.nasi; if (i >= LANGKAH.length) { this.tawarkan('akhir', 'Satu kresek jadi!', 'Main bebas', () => this.tutup(true), 'Ulangi', () => this.mulai()); return; }
-    this.ke.textContent = i < MASAK ? `${i + 1}/${MASAK}` : `${i - MASAK + 1}/${BUNGKUS}`; this.bungkus.tahan = i < MASAK; this.bungkus.paksa = i >= MASAK; this.bungkus.hanya = KRESEK[LANGKAH[i].bungkus] ? 'kresek' : null; this.bungkus.tunggu = { kertas: 'timun', porsi: 'timun', timun: 'timun', cabai: 'cabai' }[LANGKAH[i].bungkus] ?? null; // belum boleh melipat sebelum timun dan cabainya
+    this.i = i; this.n = 0; this.jeda = 0; this.sudah.clear(); this.nasi0 = this.masak.jumlah.nasi; if (i >= LANGKAH.length) { this.tawarkan('akhir', t('belajar.selesai'), t('belajar.bebas'), () => this.tutup(true), t('belajar.ulangi'), () => this.mulai()); return; }
+    this.ke.textContent = i < MASAK ? `${i + 1}/${MASAK}` : `${i - MASAK + 1}/${BUNGKUS}`; this.bungkus.tahan = i < MASAK; this.bungkus.paksa = i >= MASAK; this.bungkus.hanya = KRESEK.includes(LANGKAH[i].bungkus) ? 'kresek' : null; this.bungkus.tunggu = { kertas: 'timun', porsi: 'timun', timun: 'timun', cabai: 'cabai' }[LANGKAH[i].bungkus] ?? null; // belum boleh melipat sebelum timun dan cabainya
   }
   // dipanggil game: bahan masuk ke wajan, atau wajan dilempar
   catat(apa) { if (!this.aktif || this.jeda) return; const L = this.langkah; if (L.bahan?.includes(apa)) this.sudah.add(apa); else if (L.lempar && apa === 'lempar') this.n++; }
@@ -76,28 +48,30 @@ export class Belajar {
   get perlu() { return this.jeda ? [] : (this.langkah.bahan ?? []).filter((b) => b === 'nasi' || !this.sudah.has(b)); }
   boleh(id) { if (!this.aktif || this.perlu.includes(id)) return true; this.tolak(); return false; }
   // kategori yang disentuh: hanya yang berisi bahan giliran ini, dan hanya kalau tangannya belum memegangnya
-  bolehArea(a) { if (!this.aktif) return true; if (this.memegang) { this.pesan(this.k.sentuh ? 'Sentuh wajannya' : 'Klik wajannya'); return false; } if (KATEGORI[a].isi.some((i) => this.perlu.includes(i))) return true; this.tolak(); return false; }
+  bolehArea(a) { if (!this.aktif) return true; if (this.memegang) { this.pesan(this.kata('belajar.wajan')); return false; } if (KATEGORI[a].some((i) => this.perlu.includes(i))) return true; this.tolak(); return false; }
   get memegang() { const H = this.ambil.H.kanan; return !!H.item && this.perlu.includes(H.item.id) && ['letak', 'raih', 'cekal', 'bawa'].includes(H.tahap); }
-  tolak() { this.balon.goyang(); const L = this.langkah; this.pesan(L.bahan ? `Sekarang giliran ${this.benda.D[this.perlu[0] ?? L.bahan[0]].nama.toLowerCase()} dulu` : `Sekarang: ${this.kata(L).toLowerCase()}`); }
-  kata(L) { const s = this.k.sentuh ? 'Sentuh' : 'Klik'; if (KRESEK[L.bungkus]) { const a = langkahKresek(this.bungkus); return a === 'ikat' ? `Cukup? ${s} ${KRESEK.ikat}` : `${s} ${KRESEK[a]}`; } if (!L.bungkus) return L.teks; const a = langkahMeja(this.bungkus, L.bungkus), { teks } = LANGKAH.find((l) => l.bungkus === a); return a === 'kertas' && L.bungkus !== a ? `${s} kertasnya lagi` : a === 'porsi' && this.bungkus.bar > 0.1 ? 'Lagi, sampai\nbarnya penuh' : ['kertas', 'timun', 'cabai', 'porsi'].includes(a) ? `${s} ${teks}` : teks; }
+  tolak() { this.balon.goyang(); const L = this.langkah; this.pesan(L.bahan ? t('belajar.giliran', { nama: this.benda.D[this.perlu[0] ?? L.bahan[0]].nama.toLowerCase() }) : t('belajar.sekarang', { apa: this.ajakan(L).toLowerCase() })); }
+  // kalimat dengan "Klik" atau "Sentuh" menurut cara bermainnya
+  kata(kunci, isi) { return t(kunci, { s: t(this.k.sentuh ? 's.sentuh' : 's.klik'), ...isi }); }
+  ajakan(L) { if (!L.bungkus) return this.kata(`belajar.langkah.${L.teks}`); const a = langkahMeja(this.bungkus, L.bungkus); return this.kata(a === 'kertas' && L.bungkus !== a ? 'belajar.kertas_lagi' : a === 'porsi' && this.bungkus.bar > 0.1 ? 'belajar.porsi_lagi' : `belajar.langkah.${a}`); }
 
   maju(dt) {
     if (this.tawaran === 'akhir' && (this.lama += dt) > 12) this.tutup(true); if (this.tawaran) this.balon.maju(dt, this.balonTawaran()); if (!this.aktif) return; const L = this.langkah, { k, ambil, area } = this;
-    if (this.jeda) { if ((this.jeda -= dt) <= 0) this.ganti(this.i + 1); if (this.jeda <= 0) return; } let u = 0, teks = L.teks, T, kunci = this.i, tunda = 0.12, tampak = true; const s = k.sentuh ? 'Sentuh' : 'Klik';
+    if (this.jeda) { if ((this.jeda -= dt) <= 0) this.ganti(this.i + 1); if (this.jeda <= 0) return; } let u = 0, teks = L.teks ? this.kata(`belajar.langkah.${L.teks}`) : '', T, kunci = this.i, tunda = 0.12, tampak = true;
     if (L.bahan) {
       const id = this.perlu[0];
       if (L.kali) { const c = this.benda.D[L.bahan[0]].butir * ambil.k * 0.94; this.n = Math.floor((this.masak.jumlah.nasi - this.nasi0) / c + 0.02); u = this.n / L.kali; } else u = this.sudah.size / L.bahan.length;
-      area.saran = id ?? null; const D = this.benda.D, nama = id && D[id].nama.toLowerCase(); teks = id ? `${s} ${nama}${L.kali && this.n ? ' lagi' : ''}` : ''; tampak = !!id && ['siap', 'pulang'].includes(ambil.H.kanan.tahap);
-      if (area.terbuka && id) { T = this.diDaftar(id); teks = `Pilih ${nama}`; } else if (this.memegang) { T = this.kotakWajan(); tampak = ambil.H.kanan.tahap === 'bawa' && !ambil.H.kanan.picu; teks = `${s} wajan${{ botol: '\nuntuk menuang', telur: ' untuk\nmemecah telurnya' }[D[id].jenis] ?? '\nuntuk memasukkan'}`; } else { const e = D[id ?? L.bahan[0]], [x, y] = this.bungkus.layar(e.bidik); T = { x, y, w: 0, h: 0, letak: 'benda', pendar: tampak && kategoriDari[id], kotak: this.kotakLayar(e.kotak) }; } kunci += `${T.letak}${id}${this.n}`;
+      area.saran = id ?? null; const D = this.benda.D, nama = id && D[id].nama.toLowerCase(); teks = id ? this.kata(L.kali && this.n ? 'belajar.bahan_lagi' : 'belajar.bahan', { nama }) : ''; tampak = !!id && ['siap', 'pulang'].includes(ambil.H.kanan.tahap);
+      if (area.terbuka && id) { T = this.diDaftar(id); teks = t('belajar.pilih', { nama }); } else if (this.memegang) { T = this.kotakWajan(); tampak = ambil.H.kanan.tahap === 'bawa' && !ambil.H.kanan.picu; teks = this.kata(`belajar.masukkan.${D[id].jenis}`); } else { const e = D[id ?? L.bahan[0]], [x, y] = this.bungkus.layar(e.bidik); T = { x, y, w: 0, h: 0, letak: 'benda', pendar: tampak && kategoriDari[id], kotak: this.kotakLayar(e.kotak) }; } kunci += `${T.letak}${id}${this.n}`;
     } else if (L.aduk) {
-      if (k.tekan && !ambil.aktif && Math.hypot(this.alat.kec.x, this.alat.kec.z) > 0.05) this.n += dt; u = this.n / L.aduk; if (L.cara) teks = k.sentuh ? 'Geser jari untuk\nmengaduk telurnya' : 'Tahan klik, lalu\naduk telurnya'; tampak = !k.tekan && ambil.H.kanan.tahap === 'siap'; if (this.n) tunda = 0.7;
+      if (k.tekan && !ambil.aktif && Math.hypot(this.alat.kec.x, this.alat.kec.z) > 0.05) this.n += dt; u = this.n / L.aduk; if (L.cara) teks = t(k.sentuh ? 'belajar.cara_aduk_sentuh' : 'belajar.cara_aduk_klik'); tampak = !k.tekan && ambil.H.kanan.tahap === 'siap'; if (this.n) tunda = 0.7;
       // langkah terakhir selesai kalau nasinya memang sudah oranye merata; batas waktunya supaya tidak pernah macet
       if (L.rata) { if ((this.cekRata = (this.cekRata ?? 0) - dt) <= 0) { this.cekRata = 0.25; this.putih = this.masak.ringkas().putih ?? 0; } u = Math.max(this.n / 14, Math.min(u, (1 - this.putih) / 0.9)); } T = this.kotakWajan();
     } else if (L.bungkus) {
       // selesainya dibaca dari keadaan bungkusannya, bukan dari kejadian, jadi geseran secepat apa pun tidak terlewat
-      const B = this.bungkus, no = this.i - MASAK; teks = this.kata(L); u = B.capai > no ? 1 : L.bungkus === 'porsi' ? Math.min(0.99, B.bar) : 0; T = this.petaBungkus(B, u >= 1 || this.jeda ? null : L.bungkus); tampak = T.letak === 'meja' || !!T.geser; kunci += `${T.apa}${L.bungkus === 'porsi' && B.aktif ? Math.round(B.bar * 4) : ''}`; if (T.apa === 'porsi' && B.bar > 0.1) tunda = 1.1;
+      const B = this.bungkus, no = this.i - MASAK; teks = this.ajakan(L); u = B.capai > no ? 1 : L.bungkus === 'porsi' ? Math.min(0.99, B.bar) : 0; T = this.petaBungkus(B, u >= 1 || this.jeda ? null : L.bungkus); tampak = T.letak === 'meja' || !!T.geser; kunci += `${T.apa}${L.bungkus === 'porsi' && B.aktif ? Math.round(B.bar * 4) : ''}`; if (T.apa === 'porsi' && B.bar > 0.1) tunda = 1.1;
     } else if (L.api) { u = k.api === L.api ? 1 : 0; T = this.kotakIkon(document.querySelector(`[data-api="${L.api}"]`), 'api'); tampak = !ambil.aktif; }
-    else { u = this.n / L.lempar; T = this.kotakIkon(this.lempar, 'lempar'); tampak = !ambil.aktif; teks = this.n ? 'Sekali lagi' : `${s} untuk\nmelempar wajan`; kunci += `l${this.n}`; if (this.n) tunda = 1.3; }
+    else { u = this.n / L.lempar; T = this.kotakIkon(this.lempar, 'lempar'); tampak = !ambil.aktif; teks = this.n ? t('belajar.lempar_lagi') : this.kata('belajar.cara_lempar'); kunci += `l${this.n}`; if (this.n) tunda = 1.3; }
     area.hanya = this.perlu; if (!this.jeda && u >= 0.999) { this.jeda = L.bungkus ? 0.32 : 0.5; this.padaBeres(); }
     this.nyala = T.letak === 'wajan' && !this.jeda; document.body.dataset.sorot = T.letak; this.pendar = (!this.jeda && T.pendar) || null; this.sinariIkon(this.jeda ? null : T.ikon ?? null); this.sasaran = T;
     this.balon.maju(dt, this.jeda || !tampak || !teks ? null : { kunci, teks, tunda, ujung: this.ujung(T), jaga: () => this.jaga(T), ketuk: !L.aduk && !T.geser, bar: L.aduk && this.n ? jepit(u, 0, 1) : 0 });
@@ -125,7 +99,7 @@ export class Belajar {
   kotakLayar({ min, max }) { const o = [1e9, 1e9, -1e9, -1e9], v = this._v ??= new THREE.Vector3(); for (let k = 0; k < 8; k++) { v.set(k & 1 ? max.x : min.x, k & 2 ? max.y : min.y, k & 4 ? max.z : min.z).project(this.kamera); if (v.z > 1) return null; const x = (v.x + 1) / 2 * innerWidth, y = (1 - v.y) / 2 * innerHeight; o[0] = Math.min(o[0], x); o[1] = Math.min(o[1], y); o[2] = Math.max(o[2], x); o[3] = Math.max(o[3], y); } return o; }
   // kertas, karet, kresek, atau bungkusan yang berpendar, atau panah arah menggeser; hilang selama tangannya sedang bergerak sendiri
   petaBungkus(B, apa) {
-    if (apa) apa = langkahMeja(B, apa); const boleh = KRESEK[apa] ? (apa === 'kresek' ? B.kr.siap && B.t > 0.35 : B.tahap === 'krIsi' && B.kr.t > 0.5 && !B.kr.gp && !B.kr.antre.length && !B.kr.usai) : apa === 'kertas' ? B.siap : apa === 'porsi' ? B.tahap === 'sendok' && !B.sk && !B.antre : apa === 'karet' ? B.tahap === 'karet' && B.t > 0.3 : apa === 'timun' || apa === 'cabai' ? B.tahap === 'cukup' && B.t > 0.3 : B.bisaLipat && !B.mulaiJari && B.t > 0.5, g = boleh ? B.petunjuk(apa) : null, k = innerHeight < 480 ? 0.78 : 1, e = this.panah; e.classList.toggle('ada', !!g?.panah);
+    if (apa) apa = langkahMeja(B, apa); const boleh = KRESEK.includes(apa) ? (apa === 'kresek' ? B.kr.siap && B.t > 0.35 : B.tahap === 'krIsi' && B.kr.t > 0.5 && !B.kr.gp && !B.kr.antre.length && !B.kr.usai) : apa === 'kertas' ? B.siap : apa === 'porsi' ? B.tahap === 'sendok' && !B.sk && !B.antre : apa === 'karet' ? B.tahap === 'karet' && B.t > 0.3 : apa === 'timun' || apa === 'cabai' ? B.tahap === 'cukup' && B.t > 0.3 : B.bisaLipat && !B.mulaiJari && B.t > 0.5, g = boleh ? B.petunjuk(apa) : null, k = innerHeight < 480 ? 0.78 : 1, e = this.panah; e.classList.toggle('ada', !!g?.panah);
     if (g?.panah) { const [[a, b], [c, d]] = g.panah, w = Math.atan2(d - b, c - a), t = 17 * k, s = `M${a} ${b}L${c} ${d}M${c - t * Math.cos(w - 0.5)} ${d - t * Math.sin(w - 0.5)}L${c} ${d}L${c - t * Math.cos(w + 0.5)} ${d - t * Math.sin(w + 0.5)}`; if (this.s !== s) { this.s = s; e.style.strokeWidth = 5.5 * k; e.children[0].setAttribute('d', s); e.children[0].style.setProperty('--p', Math.hypot(c - a, d - b) + 4 * t); e.children[1].setAttribute('r', 11 * k); e.children[1].setAttribute('cx', a); e.children[1].setAttribute('cy', b); } }
     const n = { porsi: 'kertas', isi: 'bungkusan', ikat: 'kantong' }[apa] ?? apa; if (g?.titik) return { x: g.titik[0], y: g.titik[1], w: 0, h: 0, apa, letak: 'meja', pendar: n, kotak: n === 'kertas' ? null : this.kotakLayar(this.kotakMeja(n)) }; return { x: 0, y: 0, w: 0, h: 0, letak: 'tiada', apa, geser: g?.panah };
   }

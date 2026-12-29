@@ -6,7 +6,6 @@ import { LETAK, RAK } from './letak.js';
 import { SOROT } from './pendar.js';
 
 const V = THREE.Vector3, jepit = THREE.MathUtils.clamp, ss = THREE.MathUtils.smoothstep, campur = THREE.MathUtils.lerp, lunak = (t) => { t = jepit(t, 0, 1); return t * t * (3 - 2 * t); };
-export const MUAT = 4; // bungkus untuk satu kresek
 // ukuran lembar (m): lebar, lipatan samping, badan, gagang; SET = setengah keliling. A, B = setengah alas saat berdiri
 const W = 0.24, GS = 0.17, HB = 0.285, HT = 0.125, L = HB + HT, SET = W + GS, A = 0.127, B = 0.082, ISI = 0.15;
 export const GENGGAM = new V(0, 0.3, 0), SIMPUL = new V(0.012, 0.287, 0.01), GAGANG = [new V(-0.135, 0.305, 0.02), new V(0.17, 0.262, 0.03)];

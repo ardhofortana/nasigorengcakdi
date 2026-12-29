@@ -16,7 +16,7 @@ export class Suara {
     this.mentah = Promise.all([...PUTAR, ...SEKALI].map(async (n) => [n, await (await fetch(`./assets/suara/${n}.mp3`)).arrayBuffer()])).catch(() => []); }
   // dipanggil pada sentuhan atau klik pertama, karena browser melarang suara sebelum itu
   async mulai(Ctx = globalThis.AudioContext ?? globalThis.webkitAudioContext) {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; } if (!Ctx) return;
+    if (this.ctx) { if (!this.dijeda && ['suspended', 'interrupted'].includes(this.ctx.state)) this.ctx.resume(); return; } if (!Ctx) return;
     const c = this.ctx = new Ctx({ latencyHint: 'interactive' }); c.resume?.(); await this.rakit(c); this.siap = true;
   }
   async rakit(c) {
@@ -27,6 +27,9 @@ export class Suara {
     const v = c.createConvolver(); v.buffer = ir; const w = c.createGain(); w.gain.value = 0.2; this.masuk = c.createGain(); this.masuk.connect(this.utama); this.masuk.connect(v); v.connect(w).connect(this.utama);
     for (const n of PUTAR) { const s = c.createBufferSource(); s.buffer = this.buf[n]; s.loop = true; const P = PANJANG[n]; s.loopStart = PINGGIR * 0.7; s.loopEnd = PINGGIR * 0.7 + P; const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 18000; const g = c.createGain(); g.gain.value = 0; s.connect(f).connect(g).connect(n === 'jalan' ? this.utama : this.masuk); s.start(0, PINGGIR * 0.7 + Math.random() * P * 0.8); this.loop[n] = { s, f, g }; }
   }
+  // aplikasinya ditinggalkan: desisnya ikut berhenti, lalu lanjut saat pemain kembali
+  jeda() { this.dijeda = true; this.ctx?.suspend?.(); }
+  lanjut() { this.dijeda = false; this.ctx?.resume?.(); }
   aktifkan(n) { this.nyala = n; if (this.utama) this.utama.gain.setTargetAtTime(n ? 0.9 : 0, this.ctx.currentTime, 0.05); }
 
   main(nama, { kuat = 1, volume = 1, saat = 0, laju = 1 } = {}) {

@@ -5,7 +5,9 @@
 //   krIkat   kedua gagang disatukan, diangkat, disimpul, lalu ditaruh di ujung kanan meja
 //   krBatal  bungkusan kembali ke meja satu per satu, kreseknya kembali ke tumpukan
 import * as THREE from 'three';
-import { MUAT, RAPAT, SELA, SIMPUL } from './kresek.js';
+import { MUAT } from '../data/resep.js';
+import { t as teks } from '../data/teks.js';
+import { RAPAT, SELA, SIMPUL } from './kresek.js';
 
 const V = THREE.Vector3, Q4 = THREE.Quaternion, jepit = THREE.MathUtils.clamp, campur = THREE.MathUtils.lerp, lunak = (t) => { t = jepit(t, 0, 1); return t * t * (3 - 2 * t); }, v = (...a) => new V(...a);
 const ALAS = v(0.72, 0.002, 0.29), GANTUNG = v(0.85, 0.6, 0.31), DA = GANTUNG.clone().sub(ALAS); // kresek berdiri terbuka; kresek menggantung sebelum dibuka
@@ -38,7 +40,7 @@ export class IsiKresek {
     if (id < 0) { k.min.set(ALAS.x - 0.15, 0, ALAS.z - 0.1); k.max.set(ALAS.x + 0.15, 0.32, ALAS.z + 0.1); if (B.tahap === 'krIsi' && s.ray.intersectBox(k, o)) { this.cukup(); return; } let r = 44; for (const i of this.sisa) { const [a, b] = B.layar(this.K.jadi[i].position, 0.085), j = Math.hypot(a - x, b - y); if (j < r) { r = j; id = i; } } } if (id >= 0) this.pilih(id);
   }
   pilih(i) { if (this.jumlah < MUAT && !this.usai && this.sisa.includes(i)) this.antre.push(i); }
-  cukup() { if (this.B.tahap !== 'krIsi') return; if (this.jumlah) this.usai = true; else this.B.pesan('Masukkan bungkusannya dulu'); }
+  cukup() { if (this.B.tahap !== 'krIsi') return; if (this.jumlah) this.usai = true; else this.B.pesan(teks('bungkus.isi_dulu')); }
   // Spasi atau Enter = masukkan bungkusan berikutnya, atau ikat kalau tidak ada lagi; K = ikat
   tombol(e) { if (e.code === 'KeyK') this.cukup(); else if (e.code === 'Space' || e.code === 'Enter') { const i = this.sisa[0]; if (i !== undefined && this.jumlah < MUAT) this.pilih(i); else this.cukup(); } }
   batal() { if (this.B.tahap !== 'krIsi') return; this.antre = []; this.usai = false; this.B.ke('krBatal'); this.ke(0); this.B.pasangUi(); }
@@ -99,7 +101,7 @@ export class IsiKresek {
   }
   selesai() {
     const { B, M, K } = this, j = M.jadi[this.slot]; j.position.copy(this.tr.p1); j.rotation.set(0, this.tr.ry, 0); M.isikan(j, this.isi.length); j.userData.mutu = this.isi.map((i) => K.jadi[i].userData.mutu); // nilai tiap bungkusan di dalamnya, untuk pembeli nanti
-    j.visible = true; this.urutJ = [...this.urutJ.filter((i) => i !== this.slot), this.slot]; for (const i of this.isi) K.ambil(i); this.isi = []; this.usai = false; M.kerja.visible = false; B.suara.main('kresek_isi', { volume: 0.5, laju: 0.9 }); B.pulangkanKanan(); B.memilih();
+    B.padaKresek?.(this.isi.map((i) => K.jadi[i].userData.catatan)); j.visible = true; this.urutJ = [...this.urutJ.filter((i) => i !== this.slot), this.slot]; for (const i of this.isi) K.ambil(i); this.isi = []; this.usai = false; M.kerja.visible = false; B.suara.main('kresek_isi', { volume: 0.5, laju: 0.9 }); B.pulangkanKanan(); B.memilih();
   }
   membatalkan(dt) {
     const { B, M } = this, { R, L } = B, t = this.t, y = M.kerja.userData;

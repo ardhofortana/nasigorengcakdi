@@ -3,11 +3,11 @@
 // Tangan kiri memegang gagang wajan, dan turun sebentar untuk memutar keran LPG.
 //   siap -> kran -> kranputar (-> kranlepas -> kranputar) -> pulang -> siap
 import * as THREE from 'three';
+import { t as teks } from '../data/teks.js';
 import { WAJAN } from '../inti/fisika.js';
 import { putarSendok, putarBotol } from './benda.js';
 import { SIKU, ATAS } from './tangan.js';
 import { RAK } from './letak.js';
-const KUCUR = 0.85; // lama satu kucuran botol (detik) untuk sekali sentuh; saus, kecap, dan minyak lebih lama supaya cukup untuk satu porsi
 const V = THREE.Vector3, BAWAH = new V(0, -1, 0), JANGKAU = (SIKU + ATAS) * 0.99, PUNTIR = -0.3, lunak = (t) => t * t * (3 - 2 * t), jepit = THREE.MathUtils.clamp, campur = THREE.MathUtils.lerp;
 
 class Tangan {
@@ -168,7 +168,7 @@ export class Ambil {
     const tiba = h.t > h.T * 0.8, botol = it.jenis === 'botol'; let ucur = false;
     if (h.picu) h.tp += dt; else if (tiba && h.muatan > 0 && !(botol && this.sekaliSaja && h.pernah) && (this.picu || (botol && k.tekan && k.diWajan))) { if (!this.picu) { h.bx = k.bidik.x; h.bz = k.bidik.y; } h.picu = true; h.tp = 0; this.picu = false; }
     // botol: sekali sentuh satu kucuran, ditahan = lebih banyak (selama belajar selalu satu takaran). Yang lain langsung habis sekali sentuh
-    if (botol && h.picu && (this.sekaliSaja || !(k.tekan && (k.diWajan || k.digeser === false))) && h.tp > (it.sekali ?? KUCUR)) h.picu = false; const ingin = h.picu && h.muatan > 0; if (it.jenis === 'jumput') { this.lemparBahan(h, it, dt, W); return false; }
+    if (botol && h.picu && (this.sekaliSaja || !(k.tekan && (k.diWajan || k.digeser === false))) && h.tp > it.sekali) h.picu = false; const ingin = h.picu && h.muatan > 0; if (it.jenis === 'jumput') { this.lemparBahan(h, it, dt, W); return false; }
     if (it.jenis === 'telur') { this.pecah(h, it, dt, ingin, W); return false; }
     h.tuang += jepit((ingin ? 1 : 0) - h.tuang, -dt * 5.5, dt * 5); const { masak } = this;
     if (it.kecil) { // sesendok bubur bumbu meluncur dari ujung sendok sebagai satu gumpal lunak
@@ -179,14 +179,14 @@ export class Ambil {
       this.v.copy(h.a).multiplyScalar(0.24); const x = M.x + this.v.x * 0.16 - W.p[0], z = M.z + this.v.z * 0.16 - W.p[2]; this._dasar = this.permukaan(x, z, W); if (buka) this.kucuran.atur(it.kucur);
       const kena = this.kucuran.maju(dt, buka, M, this.v, this._dasar, waktu); ucur = true;
       if (buka) { h.pernah = true; this.mengucur = 1; }
-      if (kena && (buka || this.kucuran.nyala)) { const K = this.kucuran.kena, kx = K.x - W.p[0], kz = K.z - W.p[2]; if (Math.hypot(kx, kz) < 0.19) { masak.tuang(it.cair, kx, kz, it.laju * it.kuat * dt, W, 0.012); masak.bumbuMasuk(it.id, dt / (it.sekali ?? KUCUR)); this.selesai(it.id); if (!this._siram && it.cair !== 'minyak') { this.suara.main('siram', { kuat: masak.suhu }); } this._siram = true; } }
+      if (kena && (buka || this.kucuran.nyala)) { const K = this.kucuran.kena, kx = K.x - W.p[0], kz = K.z - W.p[2]; if (Math.hypot(kx, kz) < 0.19) { masak.tuang(it.cair, kx, kz, it.laju * it.kuat * dt, W, 0.012); masak.bumbuMasuk(it.id, dt / it.sekali); this.selesai(it.id); if (!this._siram && it.cair !== 'minyak') { this.suara.main('siram', { kuat: masak.suhu }); } this._siram = true; } }
       if (!this.kucuran.nyala) this._siram = false;
     } else if (ingin && h.tuang > 0.6) { // secentong nasi berjatuhan
       const n0 = Math.round(it.butir * this.k); if (!h.pernah) this.suara.main('nasi', { kuat: masak.suhu }); h.pernah = true; h.sisa = (h.sisa ?? 0) + n0 * dt / it.waktu;
       while (h.sisa >= 1 && h.muatan > 0) {
         h.sisa--; const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * 0.036, c = this.c; c.copy(h.p).addScaledVector(h.a, it.pegang + 0.03);
         const i = masak.tambah(it.id, [c.x + Math.cos(a) * r, c.y + (Math.random() - 0.5) * 0.02, c.z + Math.sin(a) * r], [h.a.x * 0.12 + (Math.random() - 0.5) * 0.2, -0.35, h.a.z * 0.12 + (Math.random() - 0.5) * 0.2]);
-        if (i < 0) { this.pesan('Wajan sudah penuh'); this.kembali(h, true); return ucur; } h.muatan = Math.max(0, h.muatan - 1 / n0); this.selesai(it.id);
+        if (i < 0) { this.pesan(teks('ambil.wajan_penuh')); this.kembali(h, true); return ucur; } h.muatan = Math.max(0, h.muatan - 1 / n0); this.selesai(it.id);
       }
     }
     h.diam = h.pernah && !ingin ? h.diam + dt : 0; if (h.diam > (h.muatan <= 0 ? 0.12 : 0.5)) this.kembali(h); return ucur;
@@ -198,7 +198,7 @@ export class Ambil {
       for (let m = 0; m < n && h.muatan > 0; m++) {
         const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * (it.id === 'mi' ? 0.036 : 0.06), T = 0.2 + Math.random() * 0.13, c = this.c.copy(h.p).addScaledVector(h.a, 0.024); c.x += (Math.random() - 0.5) * 0.05; c.y += (Math.random() - 0.7) * 0.03; c.z += (Math.random() - 0.5) * 0.05;
         const i = this.masak.tambah(it.id, [c.x, c.y, c.z], [(W.p[0] + h.bx + Math.cos(a) * r - c.x) / T, (h.ty - c.y) / T + 4.905 * T, (W.p[2] + h.bz + Math.sin(a) * r - c.z) / T]);
-        if (i < 0) { this.pesan('Wajan sudah penuh'); this.kembali(h, true); return; } h.muatan = h.muatan - 1 / n0 < 0.5 / n0 ? 0 : h.muatan - 1 / n0;
+        if (i < 0) { this.pesan(teks('ambil.wajan_penuh')); this.kembali(h, true); return; } h.muatan = h.muatan - 1 / n0 < 0.5 / n0 ? 0 : h.muatan - 1 / n0;
       }
     }
     h.diam = h.pernah && h.muatan <= 0 ? h.diam + dt : 0; if (h.diam > 0.14) this.kembali(h);
