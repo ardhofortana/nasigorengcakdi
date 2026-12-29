@@ -38,6 +38,8 @@ main | node uji/rak.cjs 'nasi>sawi,nasi>telur,sawi>nasi,telur>nasi,ayam>telur'
 main | node uji/klik.cjs mouse 0.05
 main | node uji/klik.cjs mouse 0.0166
 main | node uji/klik.cjs sentuh 0.05
+main | node uji/klik.cjs mouse 0.05 tepi
+main | node uji/klik.cjs sentuh 0.05 tepi
 main | node uji/ikon.cjs
 main | node uji/bunyi.cjs mouse
 main | node uji/bunyi.cjs sentuh

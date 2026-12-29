@@ -1,5 +1,6 @@
 // Masukan pemain: mouse, trackpad, sentuhan, dan papan tombol.
 import * as THREE from 'three';
+import { WAJAN } from '../inti/fisika.js';
 
 export class Kontrol {
   constructor(el) {
@@ -12,7 +13,7 @@ export class Kontrol {
     addEventListener('pointermove', (e) => { if (this.digeser === false && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) this.digeser = true; }, true);
     this.lepaskan = () => { jari = calon = null; this.tekan = this.kunci = this.picu = false; };
     // sambil memegang bahan, titik yang disentuh di wajan = tempat bahannya dilempar
-    const keWajan = (e) => { if (!this.kamera) return false; this.sinar.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), this.kamera); if (!this.sinar.ray.intersectPlane(this.bidang, this._p)) return false; const x = this._p.x - this.pusat.x, z = this._p.z - this.pusat.z; if (Math.hypot(x, z) > (this.sentuh ? 0.34 : 0.3)) return false; this.bidik.set(x, z); this.batasi(); return this.diWajan = true; };
+    const keWajan = (e) => { if (!this.kamera) return false; this.sinar.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), this.kamera); if (!this.sinar.ray.intersectPlane(this.bidang, this._p)) return false; const x = this._p.x - this.pusat.x, z = this._p.z - this.pusat.z; if (Math.hypot(x, z) > (this.sentuh ? 0.34 : 0.3) && !this.diBukaan()) return false; this.bidik.set(x, z); this.batasi(); return this.diWajan = true; };
     const keNdc = (e) => this.ndc.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2);
     const turun = (e) => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -38,15 +39,17 @@ export class Kontrol {
     addEventListener('keydown', (e) => { this.padaMulai(); if (this.alih) { if (!e.ctrlKey && !e.metaKey && !e.altKey) this.alih.tombol(e); return; } if (e.code === 'KeyR' && !e.repeat && !e.ctrlKey && !e.metaKey) this.padaUlang(); if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) this.padaLempar(); } const k = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code); if (k >= 0) this.aturApi(k); });
     addEventListener('wheel', (e) => { e.preventDefault(); if (this.alih) return; const t = performance.now(); if (t - tRoda < 260 || Math.abs(e.deltaY) < 4) return; tRoda = t; this.aturApi(this.api + (e.deltaY < 0 ? 1 : -1)); }, { passive: false });
     addEventListener('blur', () => { this.alih?.lepas(); jari = null; this.tekan = this.kunci = false; });
-    this.sinar = new THREE.Raycaster(); this.bidang = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0.0); this._p = new THREE.Vector3();
+    this.sinar = new THREE.Raycaster(); this.bidang = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0.0); this.bibir = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0); this._b = new THREE.Vector3(); this._p = new THREE.Vector3();
   }
+  // sinar yang masuk lewat bukaan wajan pasti mengenai bagian dalamnya, termasuk dinding yang jauh
+  diBukaan() { this.bibir.constant = -(this.pusat.y + WAJAN.D); return !!this.sinar.ray.intersectPlane(this.bibir, this._b) && Math.hypot(this._b.x - this.pusat.x, this._b.z - this.pusat.z) < WAJAN.R; }
   batasi() { const l = this.bidik.length(), m = 0.215; if (l > m) this.bidik.multiplyScalar(m / l); }
   aturApi(i) { i = Math.max(0, Math.min(2, i)); if (i === this.api) return; this.api = i; this.padaApi(i); }
   // Sutil selalu tepat di bawah kursor. Tapi selama menuang, kepala masih bergerak kembali dari rak,
   // jadi titik tuangnya hanya mengikuti gerakan mouse; kalau tidak, tuangan bergeser keluar wajan sendiri.
   perbarui(kamera, pusat, membawa = false) {
     this.kamera = kamera; this.pusat = pusat; this.membawa = membawa; if (this.sentuh || this.alih) return; const p = this._p, q = this._q ??= new THREE.Vector3(), lalu = this.ndcLalu ??= this.ndc.clone(), kena = (n, v) => { this.sinar.setFromCamera(n, kamera); return this.sinar.ray.intersectPlane(this.bidang, v); };
-    if (kena(this.ndc, p)) { if (this.menuang && this.tekan && membawa) { if (kena(lalu, q)) { this.bidik.x += p.x - q.x; this.bidik.y += p.z - q.z; } } else { this.bidik.set(p.x - pusat.x, p.z - pusat.z); this.diWajan = this.bidik.length() < 0.3; this.menuang = this.tekan && this.diWajan && membawa; } this.batasi(); }
+    if (kena(this.ndc, p)) { if (this.menuang && this.tekan && membawa) { if (kena(lalu, q)) { this.bidik.x += p.x - q.x; this.bidik.y += p.z - q.z; } } else { this.bidik.set(p.x - pusat.x, p.z - pusat.z); this.diWajan = this.bidik.length() < 0.3 || this.diBukaan(); this.menuang = this.tekan && this.diWajan && membawa; } this.batasi(); }
     lalu.copy(this.ndc);
   }
 }

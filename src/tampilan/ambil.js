@@ -68,8 +68,9 @@ export class Ambil {
       K.arah(h.th, ga); return;
     }
     if (h.tahap === 'buang') { gp.set(0.4, 0.13, 0.36); h.telungkup(bahu, -0.1); h.gPose = 'telur'; return; }
+    // `dalam`: kucuran jatuh sedikit lebih jauh dari mulut botolnya, jadi ditahan supaya selalu masuk wajan
     // selama kursor belum di wajan, bahannya ditahan di atas tengah wajan supaya badan tegak lagi dan wajannya kelihatan
-    const tetap = (h.picu || this.picu) && (it.jenis !== 'botol' || k.digeser === false), bx = tetap ? jepit(h.bx, -0.17, 0.17) : k.diWajan ? jepit(k.bidik.x, -0.17, 0.17) : 0.04, bz = tetap ? jepit(h.bz, -0.13, 0.17) : k.diWajan ? jepit(k.bidik.y, -0.13, 0.17) : 0.04, X = W.p[0] + bx, Z = W.p[2] + bz, Yw = W.p[1] + WAJAN.D - 0.105, bawa = h.tahap === 'bawa', t = lunak(h.tuang); h.gPose = it.pose;
+    const tetap = (h.picu || this.picu) && (it.jenis !== 'botol' || k.digeser === false), bx = tetap ? jepit(h.bx, -0.17, 0.17) : k.diWajan ? jepit(k.bidik.x, -0.17, 0.17) : 0.04, bz = tetap ? jepit(h.bz, -0.13, 0.17) : k.diWajan ? jepit(k.bidik.y, -0.13, 0.17) : 0.04, dalam = it.jenis === 'botol' ? Math.min(1, 0.15 / (Math.hypot(bx, bz) || 1)) : 1, X = W.p[0] + bx * dalam, Z = W.p[2] + bz * dalam, Yw = W.p[1] + WAJAN.D - 0.105, bawa = h.tahap === 'bawa', t = lunak(h.tuang); h.gPose = it.pose;
     if (it.jenis === 'botol') {
       gh.set(s, 0.35, 0.1); h.gw = 0.2;
       if (bawa) { const o = campur(0.5, it.miring, t), n = it.mulut - it.pegang; ga.set(-Math.sin(o), Math.cos(o), -0.1).normalize(); gp.set(X + 0.012, Yw + campur(0.31, 0.225, t), Z).addScaledVector(ga, -n); }
@@ -95,7 +96,7 @@ export class Ambil {
     { const h = this.H.kanan, raih = !['siap', 'pulang'].includes(h.tahap) ? 1 : 0; this.raih = (this.raih ?? 0) + jepit(raih - (this.raih ?? 0), -dt * 2.6, dt * 4); (this.dasar ??= { kanan: new V(), kiri: bahuDasar.kiri }).kanan.lerpVectors(bahuDasar.kanan, bahuDasar.raih, lunak(this.raih)).lerp(bahuDasar.saji, this.saji); } const dasar = this.dasar;
     this.mengucur = 0; let ucur = false; const hk = this.H.kanan;
     // satu tekanan baru di wajan = satu lemparan. Kalau tangannya belum sampai, titiknya diingat sampai tiba
-    if ((k.picu || (k.tekan && !this.tekanLalu)) && k.diWajan && !hk.picu) { this.picu = true; hk.bx = k.bidik.x; hk.bz = k.bidik.y; } this.tekanLalu = k.tekan; k.picu = false; if (!hk.item) this.picu = false;
+    if ((k.picu || (k.tekan && !this.tekanLalu && k.diWajan)) && !hk.picu) { this.picu = true; hk.bx = k.bidik.x; hk.bz = k.bidik.y; } this.tekanLalu = k.tekan; k.picu = false; if (!hk.item) this.picu = false;
     // tangan kiri berpindah antara gagang yang tegak dan roda keran lewat posisi telungkup, supaya pergelangannya tidak terpuntir
     for (const h of [this.H.kanan, this.H.kiri]) {
       const it = h.item, s = h.s; let B = bahu[h.sisi]; h.t += dt; if (s > 0 && this.geserB > 0) { this.geserB = Math.max(0, this.geserB - dt / 0.5); B = this.bGeser.copy(B).lerp(this.bAwal, lunak(this.geserB)); } this.tujuan(h, asal[h.sisi], k, W, B);
