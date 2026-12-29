@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { muatTekstur, ukuran } from './tampilan/bahan.js';
 import { WAJAN, BILAH, RASA } from './inti/fisika.js';
 import { buatWajan, buatKompor, buatSutil, DASAR } from './tampilan/wajan.js';
-import { buatRombong, buatLampu, buatJalan } from './tampilan/rombong.js';
+import { buatRombong, buatLampu } from './tampilan/rombong.js';
+import { muatJalan, buatJalan, MATA } from './tampilan/jalan.js';
 import { Kertas } from './tampilan/kertas.js';
 import { Kresek } from './tampilan/kresek.js';
 import { Bungkus } from './tampilan/bungkus.js';
@@ -30,14 +31,15 @@ import { t as teks, kalimatNilai } from './data/teks.js';
 import { Simpanan, wadahBrowser, nomorBaru } from './perangkat/simpanan.js';
 import { KUNCI } from './perangkat/saluran.js';
 import { pantauJeda, jagaGrafis } from './perangkat/hidup.js';
+import { Ketajaman } from './perangkat/ketajaman.js';
 import { siapkanLuring } from './perangkat/luring.js';
 import { Pintu } from './jaringan/pintu.js';
 import { ServerLokal } from './jaringan/lokal.js';
 
-const V = THREE.Vector3, $ = (s) => document.querySelector(s), uji = location.hash.startsWith('#uji');
+const V = THREE.Vector3, $ = (s) => document.querySelector(s), uji = location.hash.startsWith('#uji'), mengukur = new URLSearchParams(location.search).has('ukur'); // ?ukur selalu memakai detail tinggi
 pasangTeks(); const simpanan = await Simpanan.buka(wadahBrowser(), KUNCI);
 const kasar = matchMedia('(pointer: coarse)').matches;
-const ringan = location.hash === '#uji-ringan' || (simpanan.get('detail') ?? (kasar ? 'ringan' : 'tinggi')) === 'ringan';
+const ringan = location.hash === '#uji-ringan' || (mengukur ? 'tinggi' : simpanan.get('detail') ?? (kasar ? 'ringan' : 'tinggi')) === 'ringan';
 const lunak = (t) => t * t * (3 - 2 * t), jepit = THREE.MathUtils.clamp;
 
 let persen = 0; const maju = (d) => { persen = Math.min(1, persen + d); $('#isi').style.width = `${Math.round(persen * 100)}%`; };
@@ -47,11 +49,11 @@ async function mulai() {
   const panggung = new Panggung(kanvas, ringan), { r, adegan, kamera } = panggung;
   ukuran.anisotropi = Math.min(8, r.capabilities.getMaxAnisotropy()); ukuran.ringan = ringan;
   const unduh = async (u, b) => { const j = await (await fetch(u)).json(); maju(b); return j; };
-  const [cahaya, tKanan, tKiri, tBungkus] = await Promise.all([unduh('./assets/cahaya.json', 0.3), ...['kanan', 'kiri'].map((n) => muatTangan(n, ringan ? 'ringan' : 'tinggi').then((t) => (maju(0.1), t))), muatTangan('kanan', ringan ? 'ringan' : 'tinggi'), muatTekstur((d) => maju(d * 0.4)), muatMakanan(), muatLabel(), muatSemburan(ringan)]);
+  const [petaJalan, cahaya, tKanan, tKiri, tBungkus] = await Promise.all([muatJalan(ringan), unduh('./assets/cahaya.json', 0.3), ...['kanan', 'kiri'].map((n) => muatTangan(n, ringan ? 'ringan' : 'tinggi').then((t) => (maju(0.1), t))), muatTangan('kanan', ringan ? 'ringan' : 'tinggi'), muatTekstur((d) => maju(d * 0.4)), muatMakanan(), muatLabel(), muatSemburan(ringan)]);
 
-  panggung.pantulan(cahaya.hdr); const dasarMata = new V(0.15, 0.785, 0.85);
+  panggung.pantulan(cahaya.hdr); const dasarMata = MATA.clone(), jalan = buatJalan(petaJalan, ringan);
   const lampu = buatLampu(ringan), api = new Api(ringan), kompor = buatKompor(), wajan = buatWajan(), sutil = buatSutil(), nasi = new Nasi(ringan), { masak } = nasi, rombong = buatRombong(ringan), suara = new Suara(simpanan.get('suara') !== 'mati');
-  api.grup.position.copy(DASAR).setY(0); adegan.add(rombong, buatJalan(ringan), lampu.grup, api.grup, kompor, wajan.grup, sutil.grup, nasi.grup); maju(0.1);
+  api.grup.position.copy(DASAR).setY(0); adegan.add(rombong, jalan, lampu.grup, api.grup, kompor, wajan.grup, sutil.grup, nasi.grup); maju(0.1);
   const kanan = new Lengan(tKanan), kiri = new Lengan(tKiri, true); adegan.add(kanan.grup, kiri.grup); maju(0.1);
   const benda = buatBenda(rombong, ringan), genangan = new Genangan(masak, ringan), kucuran = new Kucuran(), keran = new Keran(), ambil = new Ambil({ kanan, kiri, benda, masak, nasi, kucuran, suara, keran, jumlah: nasi.f.kapasitas / 1700 }); const kertas = new Kertas(ringan), kresek = new Kresek(ringan, kertas); adegan.add(benda.luar, kucuran.mesh, keran.grup, kertas.grup, kresek.grup);
   // bibir wajan menyala selama ada bahan yang siap dimasukkan
@@ -162,7 +164,7 @@ async function mulai() {
     // kepala menoleh sedikit mengikuti tangan; wajan di ujung kiri dan rak di ujung kanan, jadi pandangan dasarnya di antara keduanya
     const tx = area.terbuka ? lihatX : k.sentuh ? k.bidik.x * 2.2 : k.ndc.x, ty = area.terbuka ? lihatY : k.sentuh ? -k.bidik.y * 2 : k.ndc.y; // selama daftar bahan terbuka kepala diam, supaya daftarnya mudah diklik
     lihatX += (tx - lihatX) * Math.min(1, dt * 3.2); lihatY += (ty - lihatY) * Math.min(1, dt * 3.2);
-    mata.set(-0.615 + lihatY * 0.045 + ly * 0.35, -0.245 - lihatX * (lihatX > 0 ? 0.13 : 0.085) - ambil.condong.x * 0.3, 0); kamera.quaternion.setFromEuler(mata); kamera.position.copy(dasarMata).add(ambil.condong); kamera.position.y -= ambil.condong.length() * 0.13; kamera.position.x += lihatX * 0.022; kamera.position.y += Math.sin(waktu * 1.35) * 0.0016 + ly * 0.12; kamera.updateMatrixWorld(); bungkus.mata(dt);
+    mata.set(-0.565 + lihatY * (lihatY > 0 ? 0.025 : 0.045) + ly * 0.35, -0.245 - lihatX * (lihatX > 0 ? 0.13 : 0.085) - ambil.condong.x * 0.3, 0); kamera.quaternion.setFromEuler(mata); kamera.position.copy(dasarMata).add(ambil.condong); kamera.position.y -= ambil.condong.length() * 0.13; kamera.position.x += lihatX * 0.022; kamera.position.y += Math.sin(waktu * 1.35) * 0.0016 + ly * 0.12; kamera.updateMatrixWorld(); bungkus.mata(dt);
   }
   function gambar() { r.info.reset(); nasi.gambar(); genangan.gambar(waktu); panggung.gambar(waktu); }
   // grafisnya mati lalu menyala lagi: isi wajan dan semua keadaan tetap, hanya gambarnya yang dibuat ulang
@@ -170,17 +172,18 @@ async function mulai() {
 
   k.padaApi(k.api); masak.suhu = 0.6;
   const tombol = $('#detail'); tombol.querySelector('b').textContent = teks(ringan ? 'menu.ringan' : 'menu.tinggi'); tombol.addEventListener('click', async () => { await simpanan.atur('detail', ringan ? 'tinggi' : 'ringan'); location.reload(); });
+  const isiSiap = () => { nasi.siapSaji(DASAR.toArray()); for (let i = 0; i < 110; i++) langkah(1 / 50); };
   langkah(1 / 60); maju(1); document.body.classList.add('siap'); document.body.classList.toggle('sentuh', k.sentuh);
-  if (uji) { window.game = { THREE, panggung, simpanan, server, pintu, kalimatNilai, kertas, kresek, bungkus, D: WAJAN.D, genggam: wajan.genggam, keran, RASA, PEGANG, bahuDasar, kanan, kiri, masak, ambil, benda, suara, genangan, kucuran, tanda: perbaruiTanda, ambilBahan, area, pendar, belajar, hud, cincin, isiSiap() { nasi.siapSaji(DASAR.toArray()); for (let i = 0; i < 110; i++) langkah(1 / 50); }, r, k, kamera, adegan, nasi, api, wok, alat, lampu, langkah, gambar, maju: (s, f) => { const n = Math.round(s * 60); for (let i = 0; i < n; i++) { f?.(i / 60); langkah(1 / 60); } } }; document.title = 'siap'; return; }
+  if (uji) { window.game = { THREE, panggung, simpanan, server, pintu, kalimatNilai, kertas, kresek, bungkus, D: WAJAN.D, genggam: wajan.genggam, keran, RASA, PEGANG, bahuDasar, kanan, kiri, masak, ambil, benda, suara, genangan, kucuran, tanda: perbaruiTanda, ambilBahan, area, pendar, belajar, hud, cincin, isiSiap, r, k, kamera, adegan, nasi, api, wok, alat, lampu, langkah, gambar, maju: (s, f) => { const n = Math.round(s * 60); for (let i = 0; i < n; i++) { f?.(i / 60); langkah(1 / 60); } } }; document.title = 'siap'; return; }
+  if (mengukur) { const { ukur } = await import('./tampilan/ukur.js'); window.hasilUkur = await ukur({ panggung, langkah, gambar, isiSiap, k, nasi, rombong, tangan: [kanan.grup, kiri.grup], tajamMaks: panggung.rasio, cepat: /ukur=cepat/.test(location.search) }); return; }
 
   siapkanLuring(); if (simpanan.get('belajar') !== 'sudah') belajar.sapa();
-  let lama = performance.now(), n = 0, t0 = lama, lambat = 0; const angka = $('#fps'), rendah = $('#terendah'), riwayat = []; // 10 detik terakhir, supaya fps saat mengaduk tetap terbaca sesudahnya
+  let lama = performance.now(), n = 0, t0 = lama; const ketajaman = new Ketajaman(panggung.rasio, ringan ? 0.75 : Math.min(1, panggung.rasio * 0.8)), angka = $('#fps'), rendah = $('#terendah'), riwayat = []; // 10 detik terakhir, supaya fps saat mengaduk tetap terbaca sesudahnya
   r.setAnimationLoop((t) => {
     if (mati) return;
     const dt = Math.min(0.05, Math.max(0.001, (t - lama) / 1000)); lama = t; langkah(dt); perbaruiTanda(dt); gambar(); n++;
     if (t - t0 > 1000) { const f = n * 1000 / (t - t0); angka.textContent = Math.round(f); riwayat.push(Math.round(f)); if (riwayat.length > 10) riwayat.shift(); rendah.textContent = teks('menu.terendah', { n: Math.min(...riwayat) }); n = 0; t0 = t; document.body.classList.toggle('sentuh', k.sentuh);
-      // turunkan ketajaman pelan-pelan kalau perangkat kewalahan
-      if (f < 42 && !document.hidden) { if (++lambat >= 2) { panggung.ringankan(); lambat = 0; } } else lambat = 0; }
+      const tajam = document.hidden ? null : ketajaman.catat(f); if (tajam) { panggung.tajam(tajam); gambar(); } }
   });
   padaHidup = () => { lama = t0 = performance.now(); n = 0; }; pantauJeda({ jeda: () => suara.jeda(), lanjut: () => { padaHidup(); if (!mati) suara.lanjut(); } });
 }

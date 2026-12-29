@@ -61,4 +61,6 @@ npm run uji:jadi    # hasil build, termasuk tanpa internet
 
 Daftarnya di `uji/daftar.txt`; penjelasan tiap uji ada di baris pertama berkasnya. GitHub menjalankan semuanya setiap kali kode didorong, lalu memperbarui link percobaan kalau semuanya lolos.
 
+Untuk tahu apa yang berat di perangkat tertentu, buka link percobaan dengan tambahan `?ukur` di belakangnya: game memasak sendiri sekitar satu menit, lalu menampilkan tabel.
+
 Lisensi aset dan pustaka ada di `public/lisensi.txt`.

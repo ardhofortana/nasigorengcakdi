@@ -5,6 +5,7 @@ aturan | node uji/masak.mjs ringan
 aturan | node uji/rasa.mjs
 aturan | node uji/warung.mjs
 aturan | node uji/batas.mjs
+aturan | node uji/ketajaman.mjs
 main | node uji/wajan.cjs
 main | node uji/lengan.cjs aduk
 main | node uji/lengan.cjs bahan
@@ -70,6 +71,8 @@ main | HP=1 node uji/lengan.cjs buka
 main | node uji/pintu.cjs uji-ringan
 main | node uji/pulih.cjs uji
 main | node uji/pulih.cjs uji-ringan
+main | node uji/ukur.cjs
+main | node uji/jalan.cjs
 jadi | node uji/luring.cjs mati
 jadi | node uji/luring.cjs versi
 jadi | node uji/jadi.cjs $HASIL 5188 masak

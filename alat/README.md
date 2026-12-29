@@ -15,3 +15,8 @@ Butuh Python 3 dengan `numpy`, `Pillow`, dan `bpy` (Blender sebagai modul).
 - `api/`: api dan asap dari simulasi Blender, diputar di game oleh `src/tampilan/semburan.js`. Butuh Blender resmi 5.3 (modul `bpy` dari pip gagal menghitung gas). Untuk tiap nama `sambar`, `lidah`, `asap`, `kepul`:
   1. `blender -b --factory-startup -t 1 -P simulasi.py -- <nama> <petak> <folder>` (petak yang dipakai: sambar 112, lidah 100, asap 80, kepul 84);
   2. `python3 lembar.py <nama> <folder> ../../public/assets/api` memproyeksikan dari sudut kamera game, menyambung putarannya, dan menulis lembar gambar, versi kecil untuk HP, serta data arah gerak.
+- `jalan/`: latar jalan malam (ruko, gapura gang, tiang listrik) yang dimodelkan di Blender lalu dirender jadi satu panorama dari mata penjual. Nama dan tulisan di papan semuanya karangan. Foto acuannya tidak ikut disimpan.
+  1. Unduh tekstur 2k (`_diff.jpg`) dan model 1k (glTF) dari Poly Haven; namanya tertulis di `bangun.py`.
+  2. `python3 papan.py <huruf.ttf> <folder papan> <folder tekstur>` mencetak papan, spanduk, stiker, dan paving.
+  3. `blender -b --factory-startup -P bangun.py -- <tekstur> <papan> <model> <keluar.exr> pano 3072 48` merender panorama (sekitar 15 menit tanpa kartu grafis). Mode `sudut` dan `foto` untuk pratinjau cepat, dilihat dengan `lihat.py`.
+  4. `python3 jadi.py <keluar.exr> ../../public/assets` menulis `jalan.webp` dan `jalan_kecil.webp` (detail Ringan). Sudut dan letak mata harus sama dengan `src/tampilan/jalan.js`.

@@ -116,28 +116,3 @@ export function buatLampu(ringan) {
   const s = new THREE.SpotLight(0xffd29c, 2.6, 0, 1.28, 0.5, 2); s.position.copy(p); s.target.position.set(p.x + 0.02, -1, p.z + 0.22); s.castShadow = true; const n = ringan ? 1024 : 2048; s.shadow.mapSize.set(n, n); s.shadow.camera.near = 0.14; s.shadow.camera.far = 1.9; s.shadow.bias = ringan ? -0.005 : -0.0022; s.shadow.normalBias = ringan ? 0.018 : 0.0075; s.shadow.radius = 2.2; g.add(s, s.target);
   const l = new THREE.PointLight(0xffc88a, 0.5, 9, 2); l.position.set(p.x, p.y - 0.05, p.z); g.add(l); return { grup: g, spot: s, titik: l, halo, lebar: halo.scale.x };
 }
-
-export function buatJalan(ringan) {
-  const g = new THREE.Group(), y = -0.95;
-  const am = B.T.aspal, an = B.T.aspal_normal; am.repeat.set(16, 12); an.repeat.set(16, 12);
-  const aspal = B.permukaan(new THREE.MeshStandardMaterial({ map: am, normalMap: an, color: 0x8d8a88, roughness: 0.8, normalScale: new V2(0.8, 0.8), envMapIntensity: 0.45 }), { warna: `float g1=smoothstep(.44,.6,fb(p*.75));diffuseColor.rgb*=mix(1.,.42,g1);`, kasar: `float g1=smoothstep(.44,.6,fb(p*.75));roughnessFactor=mix(.72,.13,g1);` });
-  const jl = mesh(new THREE.PlaneGeometry(40, 30).rotateX(-Math.PI / 2), aspal, 0, y, -8, false); jl.receiveShadow = false; g.add(jl);
-  g.add(mesh(new THREE.BoxGeometry(40, 0.14, 1.6), new THREE.MeshStandardMaterial({ color: 0x4b4845, roughness: 0.9 }), 0, y + 0.05, -8.6, false));
-  for (let i = -3; i < 4; i++) g.add(mesh(new THREE.BoxGeometry(1.6, 0.004, 0.11), new THREE.MeshStandardMaterial({ color: 0x8f8b80, roughness: 0.8 }), i * 3.4 + 0.6, y + 0.003, -4.9, false));
-  // deretan ruko
-  const rm = B.T.rolling, rn = B.T.rolling_normal; rm.repeat.set(1, 1.4); rn.repeat.set(1, 1.4);
-  const warna = [0x355a58, 0x6d6257, 0x2c4a63, 0x5c5046, 0x3b5b4a, 0x6b4d3c];
-  for (let i = -4; i <= 4; i++) {
-    const x = i * 3.05, buka = i === -1 || i === 2;
-    g.add(mesh(new THREE.BoxGeometry(0.32, 4, 0.5), new THREE.MeshStandardMaterial({ color: 0x57504a, roughness: 0.95 }), x - 1.52, y + 2, -9.4, false));
-    if (!buka) { g.add(mesh(new THREE.PlaneGeometry(2.75, 3), new THREE.MeshStandardMaterial({ map: rm, normalMap: rn, color: warna[(i + 4) % 6], roughness: 0.7, metalness: 0.2 }), x, y + 1.6, -9.35, false)); continue; }
-    const etalase = B.kanvas(512, 512, (c, w, h) => { const q = c.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#ffdf9e'); q.addColorStop(0.55, '#e09a4a'); q.addColorStop(1, '#6a3a17'); c.fillStyle = q; c.fillRect(0, 0, w, h); c.filter = 'blur(3px)'; const W = ['#b33a24', '#2e6b45', '#e7c23c', '#2b5a94', '#d9d2c0', '#7a3b1e', '#cc7a2a']; for (let r = 0; r < 5; r++) { c.fillStyle = '#4a2a14'; c.fillRect(0, 88 + r * 88, w, 8); for (let k = 0; k < 26; k++) { c.fillStyle = W[Math.floor(acak() * 7)]; const t = 28 + acak() * 38; c.globalAlpha = 0.8; c.fillRect(k * 20 + acak() * 5, 88 + r * 88 - t, 13, t); c.globalAlpha = 1; } } });
-    g.add(mesh(new THREE.PlaneGeometry(2.75, 3), new THREE.MeshBasicMaterial({ map: etalase, color: new THREE.Color(1.15, 1, 0.85) }), x, y + 1.6, -9.6, false));
-    const lm = new THREE.PointLight(0xffb565, 9, 9, 2); lm.position.set(x, y + 1.7, -8.4); g.add(lm);
-    const pantul = new THREE.Mesh(new THREE.PlaneGeometry(3, 5.4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: B.pendaran(128, 256, [64, 50, 2], [64, 62, 60], [[0, 255, 176, 92, 0.34], [0.4, 255, 150, 70, 0.13], [1, 255, 140, 60, 0]], 2), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); pantul.position.set(x, y + 0.008, -5.1); g.add(pantul);
-  }
-  // titik lampu jauh
-  const bk = B.pendaran(64, 64, [32, 32, 2], [32, 32, 30], [[0, 255, 255, 255, 0.9], [0.75, 255, 255, 255, 0.5], [1, 255, 255, 255, 0]]);
-  for (const [x, yy, z, s, w] of [[-5.5, 0.2, -8.9, 0.26, 0xffb060], [-2.2, 0.35, -9, 0.2, 0xffd9a0], [0.9, 0.28, -9.1, 0.18, 0xff6a3a], [4.2, 0.3, -9, 0.24, 0x9fd0ff], [6.8, 0.12, -8.8, 0.22, 0xffc070]]) { const p = new THREE.Sprite(new THREE.SpriteMaterial({ map: bk, color: w, blending: THREE.AdditiveBlending, transparent: true, opacity: 0.7, depthWrite: false })); p.position.set(x, yy, z); p.scale.setScalar(s); g.add(p); }
-  return g;
-}

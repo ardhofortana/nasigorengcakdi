@@ -27,10 +27,9 @@ export class Panggung {
     this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.32, 0.55, 1.15); k.addPass(this.bloom); k.addPass(new OutputPass()); k.addPass(k.film = new ShaderPass(FILM));
   }
   ubah() {
-    const w = innerWidth, h = innerHeight, { r, kamera, komposer, bloom, rasio } = this; r.setPixelRatio(rasio); r.setSize(w, h, false); komposer?.setPixelRatio(rasio); komposer?.setSize(w, h); bloom?.setSize(w * rasio / 2, h * rasio / 2); kamera.aspect = w / h; kamera.fov = w / h > 1.9 ? 56 : w / h < 1.5 ? 68 : 61;
-    const geser = h < 520 ? 0.01 : 0; if (geser) kamera.setViewOffset(w, h, 0, h * geser, w, h); else kamera.clearViewOffset(); this.padaUbah(kamera.fov); kamera.updateProjectionMatrix();
+    const w = innerWidth, h = innerHeight, { r, kamera, komposer, bloom, rasio } = this; r.setPixelRatio(rasio); r.setSize(w, h, false); komposer?.setPixelRatio(rasio); komposer?.setSize(w, h); bloom?.setSize(w * rasio / 2, h * rasio / 2); kamera.aspect = w / h; kamera.fov = w / h > 1.9 ? 59 : w / h < 1.5 ? 72 : 66;
+    const geser = h < 520 ? 0.015 : 0; if (geser) kamera.setViewOffset(w, h, 0, h * geser, w, h); else kamera.clearViewOffset(); this.padaUbah(kamera.fov); kamera.updateProjectionMatrix();
   }
-  // perangkatnya kewalahan: ketajamannya diturunkan sedikit
-  ringankan() { if (this.rasio > 0.8) { this.rasio = Math.max(0.75, this.rasio * 0.85); this.ubah(); } }
+  tajam(rasio) { this.rasio = rasio; this.ubah(); }
   gambar(waktu) { if (this.komposer) { this.komposer.film.uniforms.t.value = waktu % 7; this.komposer.render(); } else this.r.render(this.adegan, this.kamera); }
 }

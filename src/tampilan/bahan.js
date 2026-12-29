@@ -50,7 +50,7 @@ export const bahanKain = () => sekali('kain', () => permukaan(new THREE.MeshStan
 
 // ---------- tekstur ----------
 export async function muatTekstur(maju = () => {}) {
-  const L = new THREE.TextureLoader(), f = ['kayu_kuning', 'kayu_normal', 'kayu_kasar', 'aspal', 'aspal_normal', 'rolling', 'rolling_normal', 'gagang'];
+  const L = new THREE.TextureLoader(), f = ['kayu_kuning', 'kayu_normal', 'kayu_kasar', 'gagang'];
   await Promise.all(f.map(async (n) => {
     const t = await L.loadAsync(`./assets/${n}.jpg`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = ukuran.anisotropi;
     if (!/normal|kasar/.test(n)) t.colorSpace = THREE.SRGBColorSpace; T[n] = t; maju(1 / f.length);
