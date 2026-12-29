@@ -2,6 +2,7 @@
 // Biru karena lampunya kuning. Cahaya biru yang cuma ditambahkan di atas benda kuning jadi putih, maka warna aslinya diredupkan sedikit dulu.
 import * as THREE from 'three';
 import { pendaran } from './bahan.js';
+import { PITA } from './makanan.js';
 // satu warna untuk semua yang bisa disentuh: pendar ini, bibir wajan, tepi kertas, bungkusan, kresek. Tampilan 2D (gaya.css) tetap kuning
 export const SOROT = 0x1f9dff;
 const jepit = THREE.MathUtils.clamp, lunak = (t) => t * t * (3 - 2 * t);
@@ -11,8 +12,9 @@ export class Pendar {
   constructor(ringan, adegan, depan = []) {
     this.adegan = adegan; this.depan = depan; this.D = {}; this.kini = null; this.t = 0; this.halo = ringan ? 0.3 : 0.27; this.gambar = pendaran(128, 128, [64, 64, 4], [64, 64, 64], [[0, 255, 255, 255, 1], [0.45, 255, 255, 255, 0.42], [1, 255, 255, 255, 0]]);
     // versi ringan tidak memakai efek kamera, jadi warnanya ditulis langsung supaya tidak menjadi hijau
-    this.bahan = (sisi, kuat, butir, redup) => new THREE.ShaderMaterial({ side: sisi, defines: butir ? { BUTIR: 1 } : {}, uniforms: { kuat, redup: { value: redup } }, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
-      vertexShader: '#ifdef BUTIR\nattribute vec3 pusat;\n#endif\nvarying vec3 vN, vV; void main() { vec4 q = vec4(position, 1.); vec3 n = normal;\n#ifdef BUTIR\nq.xyz += pusat;\n#endif\n#ifdef USE_INSTANCING\nq = instanceMatrix * q; n = mat3(instanceMatrix) * n;\n#endif\nvec4 mv = modelViewMatrix * q; vN = normalize(normalMatrix * n); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
+    this.bahan = (sisi, kuat, butir, redup) => new THREE.ShaderMaterial({ side: sisi, uniforms: { kuat, redup: { value: redup } }, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+      vertexShader: `${butir ? PITA : ''}
+varying vec3 vN, vV; void main() { mat4 benda = mat4(1.);\n#ifdef USE_INSTANCING\nbenda = instanceMatrix;\n#endif\nvec3 p = position, n = normal;${butir ? ' pita(modelMatrix * benda, p, n);' : ''} vec4 mv = modelViewMatrix * (benda * vec4(p, 1.)); vN = normalize(normalMatrix * mat3(benda) * n); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
       fragmentShader: `uniform float kuat, redup; varying vec3 vN, vV; void main() { float f = 1. - abs(dot(normalize(vN), normalize(vV))); ${ringan ? 'gl_FragColor = vec4(vec3(.08, .56, 1.) * kuat * .5 * (.7 + 1.1 * f * f), min(.8, kuat * redup));' : 'gl_FragColor = vec4(vec3(.012, .3, 1.) * kuat * .8 * (.6 + 1.5 * f * f), min(.8, kuat * redup));\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n'}}` });
   }
   // `benda` = mesh yang ikut menyala, `kotak` = letaknya di dunia untuk cahaya di sekelilingnya, `redup` = seberapa jauh warna aslinya diredupkan

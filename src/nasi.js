@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { Butiran, WAJAN } from './fisika.js';
 import { Masakan, JENIS } from './masak.js';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bentuk, bahanMakanan } from './makanan.js';
 
 const NAMA = Object.keys(JENIS), jepit = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -35,7 +36,8 @@ export class Nasi {
     this.f = new Butiran(n, r); this.masak = new Masakan(this.f, ringan ? 48 : 64); this.grup = new THREE.Group(); this.r = r; const bahan = bahanIsi();
     const buat = (geo, mat, maks, bayang) => { const m = new THREE.InstancedMesh(geo, mat, maks); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.castShadow = bayang; m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(maks * 3), 3); m.instanceColor.setUsage(THREE.DynamicDrawUsage); this.grup.add(m); return { m, M: m.instanceMatrix.array, C: m.instanceColor.array, maks, k: 0 }; };
     this.lapis = NAMA.map((j) => { const G = geoIsi(j, ringan), maks = j === 'nasi' ? Math.ceil(n / G.length) : Math.ceil(n * 0.32 / G.length) + 8; return G.map((geo) => { if (j !== 'nasi' && j !== 'mi') return buat(geo, bahan[j], maks, true); const [g, D] = denganDasar(geo, maks); return { ...buat(g, bahan[j], maks, false), D }; }); });
-    this.pengisi = buat(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ roughness: 0.7, envMapIntensity: 0.4 }), n, true); // pengisi sela dan pemberi bayangan
+    const bola = new THREE.IcosahedronGeometry(1.08, 0); bola.deleteAttribute('uv'); bola.deleteAttribute('normal'); const isi = mergeVertices(bola); isi.computeVertexNormals(); // hampir seluruhnya tertutup butir, jadi 20 segitiga cukup
+    this.pengisi = buat(isi, new THREE.MeshStandardMaterial({ roughness: 0.7, envMapIntensity: 0.4 }), n, true); // pengisi sela dan pemberi bayangan
     // sifat acak tiap butir, dipakai apa pun jenisnya nanti
     this.d = new Float32Array(n * 4); this.a = new Float32Array(n); this.b = new Float32Array(n); this.or = new Float32Array(n * 3); this.g = g; this.rebah = new Float32Array(n); this.renggang = new Float32Array(n); this.tetangga = new Uint8Array(n); this.W = { p: [0, 0, 0] };
     for (let i = 0; i < n; i++) { const q = [acak() - 0.5, acak() - 0.5, acak() - 0.5, acak() - 0.5], l = Math.hypot(...q); this.d.set(q.map((v) => v / l), i * 4); this.a[i] = acak(); const t = this.b[i] = acak(); c.setHSL(0.053 + this.a[i] * 0.013, 0.95 - t * 0.08, 0.36 + t * 0.09); c.toArray(this.or, i * 3); }

@@ -18,21 +18,32 @@ export async function muatMakanan() {
 
 // Nasi: satu bentuk berisi belasan butir LEPAS di sekitar titik asal, bukan satu gumpalan. Sebarannya lebih lebar
 // dari bola fisikanya, jadi butir dari bola yang bersebelahan saling menyelip dan tidak terbaca sebagai bola.
-// `pusat` = letak butir, `poros` = arah panjangnya, `dasar` = xyz: arah alas dikali rebahnya, w: renggangnya.
-function butirNasi(benih, { jumlah, sisi, ruas, sebar = 0.0088, panjang = 0.0047, tebal = 0.00182 }) {
-  let s = benih; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647), V = THREE.Vector3, P = [], N = [], S = [], C = [], A = [], I = [], ada = [], o = new V(), d = new V(), e = new V(), f = new V(), p = new V(), n = new V();
+// Tiap butir hanya sekeping pita yang selalu menghadap kamera (lihat PITA), dengan arah permukaan yang tetap membulat:
+// dari depan sama dengan butir utuh, segitiganya seperenam. Ada ribuan butir, jadi inilah yang menentukan beban gambar.
+// `position` = [letak memanjang -1..1, lebar ke samping, tebal], `normal.x` = sisi kiri atau kanan, `pusat` = letak butir, `poros` = arah dikali setengah panjangnya,
+// `dasar` = xyz: arah alas dikali rebahnya, w: renggangnya.
+function butirNasi(benih, { jumlah, kolom, sebar = 0.0088, panjang = 0.0047, tebal = 0.00182 }) {
+  let s = benih; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647), V = THREE.Vector3, P = [], N = [], S = [], C = [], A = [], I = [], ada = [], o = new V(), d = new V();
   for (let k = 0; k < jumlah; k++) {
     let jauh = -1; const c = new V(); for (let i = 0; i < 14; i++) { do o.set(r() * 2 - 1, r() * 2 - 1, r() * 2 - 1); while (o.lengthSq() > 1); let q = 9; for (const a of ada) q = Math.min(q, a.distanceTo(o)); if (q > jauh) { jauh = q; c.copy(o); } } ada.push(c);
-    const L = panjang * (r() < 0.12 ? 0.55 + 0.2 * r() : 0.86 + 0.3 * r()), T = tebal * (0.9 + 0.24 * r()), bengkok = (r() - 0.5) * 0.36, nomor = r(), a0 = P.length / 3;
+    const L = panjang * (r() < 0.12 ? 0.55 + 0.2 * r() : 0.86 + 0.3 * r()), T = tebal * (0.9 + 0.24 * r()) * 0.89, bengkok = (r() - 0.5) * 0.3, nomor = r(), a0 = P.length / 3;
     d.set(r() * 2 - 1, r() * 2 - 1, r() * 2 - 1).normalize(); if (c.lengthSq() > 0.05) { o.copy(c).normalize(); d.addScaledVector(o, -0.55 * d.dot(o)).normalize(); }
-    e.set(r() - 0.5, r() - 0.5, r() - 0.5).cross(d).normalize(); f.crossVectors(d, e); const dalam = 0.45 + 0.55 * c.length();
-    const titik = (x, a) => { const g = Math.sqrt(Math.max(0, 1 - Math.abs(x) ** 2.5)), lereng = Math.abs(x) >= 1 ? 1 : 1.25 * Math.sign(x) * Math.abs(x) ** 1.5 / Math.max(0.2, g) * T / L, ca = Math.cos(a), sa = Math.sin(a) * 0.86; p.copy(d).multiplyScalar(x * L).addScaledVector(e, ca * g * T + bengkok * x * x * L).addScaledVector(f, sa * g * T); if (Math.abs(x) >= 1) n.copy(d).multiplyScalar(Math.sign(x)); else n.copy(e).multiplyScalar(ca).addScaledVector(f, sa / 0.74).addScaledVector(d, lereng).normalize();
-      P.push(p.x, p.y, p.z); N.push(n.x, n.y, n.z); S.push(jepit1(dalam * (0.8 + 0.2 * n.dot(c.lengthSq() > 1e-4 ? o.copy(c).normalize() : n))), nomor, 0); C.push(c.x * sebar, c.y * sebar, c.z * sebar); A.push(d.x, d.y, d.z); };
-    titik(-1, 0); for (let j = 1; j <= ruas; j++) { const x = -Math.cos(j / (ruas + 1) * Math.PI) * 0.97; for (let i = 0; i < sisi; i++) titik(x, (i + (j % 2) * 0.5) / sisi * 6.2832); } titik(1, 0);
-    const z = a0 + 1 + ruas * sisi; for (let i = 0; i < sisi; i++) { const t = (i + 1) % sisi; I.push(a0, a0 + 1 + t, a0 + 1 + i, z, z - sisi + i, z - sisi + t); for (let j = 0; j < ruas - 1; j++) { const a = a0 + 1 + j * sisi, b = a + sisi, g = j % 2; g ? I.push(a + i, a + t, b + i, a + t, b + t, b + i) : I.push(a + i, a + t, b + t, a + i, b + t, b + i); } }
+    const dalam = 0.45 + 0.55 * c.length(), titik = (x, y) => { P.push(x, y * T * 1.05 * Math.sqrt(Math.max(0, 1 - Math.abs(x) ** 2.5)) + bengkok * x * x * L, T); N.push(y, 0, 0); S.push(dalam, nomor, 0); C.push(c.x * sebar, c.y * sebar, c.z * sebar); A.push(d.x * L, d.y * L, d.z * L); };
+    titik(-1, 0); for (const x of kolom) { titik(x, -1); titik(x, 1); } titik(1, 0); const n = kolom.length, z = a0 + 1 + n * 2;
+    I.push(a0, a0 + 2, a0 + 1, z - 2, z - 1, z); for (let j = 0; j < n - 1; j++) { const a = a0 + 1 + j * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
   }
-  const g = new THREE.BufferGeometry(), at = (n, a, k = 3) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); at('position', P); at('normal', N); at('sifat', S); at('pusat', C); at('poros', A); at('dasar', new Float32Array(P.length / 3 * 4), 4); g.setIndex(I); return g;
+  const g = new THREE.BufferGeometry(), at = (n, a, k = 3) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); at('position', P); at('normal', N); at('sifat', S); at('pusat', C); at('poros', A); at('dasar', new Float32Array(P.length / 3 * 4), 4); g.setIndex(I); g.boundingSphere = new THREE.Sphere(new V(), sebar + panjang * 1.2); return g;
 }
+// Membentangkan pita butir ke arah kamera. Hasilnya letak `p` dan arah permukaan `n` di ruang bendanya; `dunia` = matriks benda (skalanya seragam).
+// Butirnya merebah di alas wajan (`dasar.xyz`) dan merenggang (`dasar.w`) tanpa mengubah bentuknya. Dilihat dari ujungnya ia tetap bulat.
+export const PITA = `attribute vec3 sifat, pusat, poros; attribute vec4 dasar;
+void pita(mat4 dunia, out vec3 p, out vec3 n) {
+  float rebah = length(dasar.xyz), L = length(poros), x = position.x, T = position.z; vec3 alas = rebah > .001 ? dasar.xyz / rebah : vec3(0., 1., 0.), d = poros / L; d = normalize(d - alas * dot(d, alas) * rebah);
+  float tn = dot(pusat, alas); vec3 c = (pusat - alas * tn) * (1. + dasar.w) + alas * (tn * (1. - .8 * rebah + .5 * dasar.w) - .0034 * rebah);
+  vec3 v = normalize((cameraPosition - (dunia * vec4(c, 1.)).xyz) * mat3(dunia)), s = cross(d, v); float sl = max(length(s), .02); s /= sl; vec3 u = cross(v, s);
+  p = c + d * x * L + u * x * (sqrt(L * L * sl * sl + T * T * (1. - sl * sl)) - L * sl) + s * position.y;
+  n = normalize(v * .56 + s * normal.x * .85 + u * (abs(x) > .99 ? x * .85 : x * .4));
+}`;
 // Mi: beberapa helai panjang yang meliuk di sekitar titik asal. `pusat` = garis tengah helainya, supaya helai bisa
 // direbahkan di atas nasi (`dasar`) tanpa ikut menjadi pipih.
 function tabungMi(F, ruas, sisi, tebal, nomor) {
@@ -53,9 +64,9 @@ export function juntaiMi(benih, ringan) {
 }
 const jepit1 = (x) => Math.min(1, Math.max(0, x));
 function buatButir() {
-  bentuk.butir = [11, 23, 37, 53, 71].map((b) => butirNasi(b, { jumlah: 16, sisi: 6, ruas: 3 }));
-  bentuk.mi = [5, 17, 29, 43].map((b) => helaiMi(b, { helai: 3, ruas: 26, sisi: 5 })); bentuk.miR = [5, 17, 29, 43, 61, 77].map((b) => helaiMi(b, { helai: 3, ruas: 18, sisi: 3, tebal: 0.0014 }));
-  bentuk.butirR = [11, 23, 37, 53].map((b) => butirNasi(b, { jumlah: 14, sisi: 5, ruas: 3 }));
+  bentuk.butir = [11, 23, 37, 53, 71].map((b) => butirNasi(b, { jumlah: 16, kolom: [-0.686, 0, 0.686] }));
+  bentuk.mi = [5, 17, 29, 43].map((b) => helaiMi(b, { helai: 3, ruas: 22, sisi: 3, tebal: 0.00136 })); bentuk.miR = [5, 17, 29, 43, 61, 77].map((b) => helaiMi(b, { helai: 3, ruas: 15, sisi: 3, tebal: 0.0014 }));
+  bentuk.butirR = [11, 23, 37, 53].map((b) => butirNasi(b, { jumlah: 14, kolom: [-0.6, 0.6] }));
 }
 
 // `warna` = potongan GLSL yang mengubah diffuseColor.rgb; `s` = sifat titik.
@@ -63,13 +74,10 @@ function buatButir() {
 export function bahanMakanan({ warna = '', kasar = '', butir = false, helai = false, sela = [0.5, 0.75, 0.9], tembus = [0.3, 0.2, 0.1], ...o } = {}) {
   const v = (a) => (typeof a === 'string' ? a : `vec3(${a.map((x) => x.toFixed(3)).join(',')})`), m = new THREE.MeshPhysicalMaterial({ roughness: 0.45, specularIntensity: 0.6, envMapIntensity: 0.7, ...o });
   m.onBeforeCompile = (h) => {
-    h.vertexShader = h.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 sifat; varying vec3 vSifat;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSifat = sifat;');
-    // butir nasi: merebah di alas wajan (`rebah`) dan merenggang (`dasar.w`) tanpa mengubah bentuk butirnya
-    if (butir) h.vertexShader = h.vertexShader.replace('#include <common>', `#include <common>
-attribute vec3 pusat, poros; attribute vec4 dasar; vec3 alas; float rebah;
-vec3 rebahkan(vec3 v){ vec3 t = normalize(poros - alas * dot(poros, alas) * rebah), k = cross(poros, t); float c = dot(poros, t); return v * c + cross(k, v) + k * dot(k, v) / (1. + c); }`)
-      .replace('#include <beginnormal_vertex>', 'rebah = length(dasar.xyz); alas = rebah > .001 ? dasar.xyz / rebah : vec3(0., 1., 0.); vec3 objectNormal = rebahkan(normal);')
-      .replace('#include <begin_vertex>', 'float tn = dot(pusat, alas); vec3 transformed = rebahkan(position) + (pusat - alas * tn) * (1. + dasar.w) + alas * (tn * (1. - .8 * rebah + .5 * dasar.w) - .0034 * rebah);');
+    if (butir) h.vertexShader = h.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vSifat;\n${PITA}`)
+      .replace('#include <beginnormal_vertex>', 'vec3 letakPita, objectNormal; pita(modelMatrix * instanceMatrix, letakPita, objectNormal);')
+      .replace('#include <begin_vertex>', 'vec3 transformed = letakPita; vSifat = vec3(sifat.x * (.8 + .2 * dot(objectNormal, normalize(pusat + 1e-6))), sifat.y, 0.);');
+    else h.vertexShader = h.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 sifat; varying vec3 vSifat;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSifat = sifat;');
     // helai mi: garis tengahnya merebah ke `dasar`, sedikit terangkat supaya terlihat di atas nasi
     if (helai) h.vertexShader = h.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 pusat; attribute vec4 dasar;').replace('#include <begin_vertex>', 'float rb = length(dasar.xyz); vec3 al = rb > .001 ? dasar.xyz / rb : vec3(0., 1., 0.); vec3 transformed = position - al * dot(pusat, al) * rb * .82 + al * .005 * rb + pusat * .3 * dasar.w;');
     h.fragmentShader = h.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSifat;')
