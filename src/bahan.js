@@ -60,6 +60,17 @@ export function kanvas(w, h, gambar, srgb = true) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; gambar(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); t.anisotropy = ukuran.anisotropi; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t;
 }
+// Cahaya bundar yang memudar, dihitung sendiri tanpa kanvas: Safari menambahkan derau ke kanvas 2D, dan di gradasi yang direntangkan besar itu tampak sebagai bintik.
+// `a` dan `b` = lingkaran dalam dan luar [x, y, jari-jari] dalam piksel, `H` = perhentian [letak, r, g, b, alfa 0..1]
+export function pendaran(w, h, a, b, H, sy = 1) {
+  const D = new Uint8Array(w * h * 4), dx = b[0] - a[0], dy = b[1] - a[1], dr = b[2] - a[2], A = dx * dx + dy * dy - dr * dr;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const px = x + 0.5 - a[0], py = (y + 0.5) / sy - a[1], B = px * dx + py * dy + a[2] * dr, C = px * px + py * py - a[2] * a[2], t = Math.min(1, Math.max(0, (B - Math.sqrt(Math.max(0, B * B - A * C))) / A));
+    let i = 1; while (i < H.length - 1 && t > H[i][0]) i++; const p = H[i - 1], q = H[i], f = Math.min(1, Math.max(0, (t - p[0]) / (q[0] - p[0]))), o = (y * w + x) * 4;
+    for (let j = 0; j < 4; j++) D[o + j] = Math.round((p[j + 1] + (q[j + 1] - p[j + 1]) * f) * (j === 3 ? 255 : 1));
+  }
+  const t = new THREE.DataTexture(D, w, h); t.flipY = true; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t;
+}
 // Kotak dengan UV sesuai ukuran asli, supaya serat kayu tidak melar
 export function kotak(w, h, d, skala = 0.6, putar = false) {
   const g = new THREE.BoxGeometry(w, h, d), U = g.attributes.uv, N = g.attributes.normal, P = g.attributes.position, geser = Math.random();
