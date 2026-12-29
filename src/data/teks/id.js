@@ -24,8 +24,8 @@ export default {
 
   ukur: {
     judul: 'Hasil ukur', sedang: 'Mengukur {i} dari {n}. Biarkan sampai selesai', pesan: 'Screenshot halaman ini. Persen = beban yang hilang kalau bagian itu dimatikan',
-    ringkas: '{fps} FPS (layar {layar}) · {w}×{h} @{d} · {beban} · fisika {fisika} ms · siap {siapkan} ms',
-    baris: { semua: 'Semua menyala', bayangan: 'Bayangan tidak digambar ulang', lampu: 'Tanpa semua lampu kecil', efek: 'Tanpa efek kamera', halus: 'Tanpa penghalus tepi', buram: 'Ketajaman rendah', api: 'Tanpa api dan asap', nasi: 'Tanpa isi wajan', rombong: 'Tanpa rombong', tangan: 'Tanpa tangan', gabung: 'Bayangan dan penghalus tepi', semua_akhir: 'Semua menyala, diulang' },
+    ringkas: '{fps} FPS (layar {layar}) · {w}×{h} @{d} · {beban} · hitungan {fisika} ms (butir {butir}) · siap {siapkan} ms',
+    baris: { semua: 'Semua menyala', bayangan: 'Bayangan tidak digambar ulang', lampu: 'Tanpa semua lampu kecil', efek: 'Tanpa efek kamera', halus: 'Tanpa penghalus tepi', separuh: 'Penghalus tepi separuh', buram: 'Ketajaman rendah', api: 'Tanpa api dan asap', nasi: 'Tanpa isi wajan', rombong: 'Tanpa rombong', tangan: 'Tanpa tangan', gabung: 'Bayangan dan penghalus tepi', semua_akhir: 'Semua menyala, diulang' },
   },
 
   belajar: {

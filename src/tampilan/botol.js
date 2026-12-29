@@ -1,5 +1,6 @@
 // Botol kecap, saus, dan minyak ikan: kaca, isi, sisa saus, label usang, tutup beralur, tetesan.
 // Ukuran mengikuti botol kaca 620 ml sungguhan. Label dibuat oleh alat/botol.
+import { gabung } from './gabung.js';
 import * as THREE from 'three';
 import { permukaan, plastik } from './bahan.js';
 
@@ -100,7 +101,7 @@ export function botol(jenis, x, z, y, hadap, ringan) {
     for (let i = 0; i < m; i++) for (let j = 0; j < w - 1; j++) { const a = i * w + j, b = a + w; I.push(a, a + 1, b, a + 1, b + 1, b); }
     const t = new THREE.BufferGeometry(); t.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); t.setIndex(I); t.computeVertexNormals(); pasang(g, t, bt, 3, false);
   });
-  g.position.set(x, y, z); return g;
+  gabung(g); g.position.set(x, y, z); return g;
 }
 
 // Botol pencet minyak: plastik susu, isi terlihat samar, corong biru

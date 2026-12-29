@@ -11,9 +11,11 @@ float nz(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h
 float fb(vec3 p){return nz(p)*.5+nz(p*2.03+7.1)*.25+nz(p*4.1+3.7)*.125+nz(p*8.3)*.0625;}
 `;
 // Tambah variasi warna, kekasaran, dan tonjolan halus dari derau 3D di ruang benda
-export function permukaan(mat, { warna = '', kasar = '', tonjol = '', kuat = 1 }) {
+const RESEP = new WeakMap(), KEMBAR = new WeakMap(); // KEMBAR: bahan yang sama untuk potongan yang sudah digabung (gabung.js)
+export function permukaan(mat, resep, gabungan = false) {
+  const { warna = '', kasar = '', tonjol = '', kuat = 1 } = resep; RESEP.set(mat, resep);
   mat.onBeforeCompile = (s) => {
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=position;');
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${gabungan ? 'attribute vec3 titikAsal;\n' : ''}varying vec3 vO;`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvO=${gabungan ? 'titikAsal' : 'position'};`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vO;\n${derau}\nfloat tj(vec3 p){${tonjol ? `return ${tonjol};` : 'return 0.;'}}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n{vec3 p=vO;${warna}}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n{vec3 p=vO;${kasar}}`);
@@ -22,9 +24,12 @@ export function permukaan(mat, { warna = '', kasar = '', tonjol = '', kuat = 1 }
       vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float det=dot(sx,r1);
       vec3 gr=sign(det)*(bx*r1+by*r2);normal=normalize(abs(det)*normal-gr*${kuat.toFixed(5)});}`);
   };
-  mat.customProgramCacheKey = () => warna + kasar + tonjol + kuat;
+  mat.customProgramCacheKey = () => warna + kasar + tonjol + kuat + (gabungan ? 'gabungan' : '');
   return mat;
 }
+// corak bahan `permukaan` bergantung letak titik di benda asalnya, jadi potongan yang digabung memakai kembarannya yang membaca letak asal itu
+export const berletak = (mat) => RESEP.has(mat);
+export function kembaran(mat) { if (!KEMBAR.has(mat)) { const k = permukaan(mat.clone(), RESEP.get(mat), true); k.color = mat.color; KEMBAR.set(mat, k); } return KEMBAR.get(mat); }
 const simpan = {};
 const sekali = (k, f) => (simpan[k] ??= f());
 
@@ -94,7 +99,7 @@ export const mejaSeng = () => sekali('ms', () => permukaan(new THREE.MeshStandar
 }));
 // Pantulan bohlam di meja diredam (0..1) saat pandangan mendekat untuk membungkus, supaya kertasnya tidak tenggelam di silau
 const warnaMeja = new THREE.Color(0xb2b0aa);
-export const redamMeja = (w) => { const m = mejaSeng(); m.metalness = 0.7 * (1 - 0.45 * w); m.color.copy(warnaMeja).multiplyScalar(1 - (ukuran.ringan ? 0.05 : 0.2) * w); };
+export const redamMeja = (w) => { const m = mejaSeng(); m.metalness = 0.7 * (1 - 0.45 * w); if (KEMBAR.has(m)) KEMBAR.get(m).metalness = m.metalness; m.color.copy(warnaMeja).multiplyScalar(1 - (ukuran.ringan ? 0.05 : 0.2) * w); };
 export const bajaWajan = () => sekali('bw', () => permukaan(new THREE.MeshStandardMaterial({ color: 0x77716a, metalness: 1, roughness: 0.4, side: THREE.DoubleSide }), {
   warna: `float rr=length(p.xz)/.3,n=fb(p*14.);vec3 gosong=vec3(.085,.06,.045),kuning=vec3(.46,.34,.2);diffuseColor.rgb*=.72+.5*fb(p*24.);diffuseColor.rgb=mix(diffuseColor.rgb,kuning,smoothstep(.95,.5,rr+n*.35)*.55);diffuseColor.rgb=mix(diffuseColor.rgb,gosong,smoothstep(1.02,.35,rr+(n-.4)*.7)*.8);float s=smoothstep(.9,1.,nz(vec3(atan(p.z,p.x)*70.,rr*5.,1.)))+smoothstep(.93,1.,nz(vec3(p.x*220.,2.,p.z*30.)));diffuseColor.rgb*=1.+.3*s;diffuseColor.rgb*=.9+.2*nz(vec3(rr*160.,0.,1.));`,
   kasar: `float rr=length(p.xz)/.3;roughnessFactor=clamp(.25+.26*fb(p*20.)+.08*rr,.16,.9);`,

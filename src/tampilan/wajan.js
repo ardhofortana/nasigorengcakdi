@@ -1,6 +1,7 @@
 // Wajan, kompor, dan sutil.
 import * as THREE from 'three';
 import { WAJAN, BILAH } from '../inti/fisika.js';
+import { gabung } from './gabung.js';
 import { bajaWajan, bajaSutil, besiKompor, kayuGagang } from './bahan.js';
 
 const V = THREE.Vector3;
@@ -36,7 +37,7 @@ export function buatWajan() {
   // kuping kecil di seberang gagang: pelat dilipat, kedua kakinya dipaku ke dinding luar
   const K = Math.PI, kuping = new THREE.CatmullRomCurve3([[-0.226, dinding(D - 0.044) + 0.0062, D - 0.044], [-0.216, dinding(D - 0.024) + 0.0068, D - 0.024], [-0.165, R + 0.02, D + 0.004], [-0.085, R + 0.041, D + 0.021], [0, R + 0.047, D + 0.026], [0.085, R + 0.041, D + 0.021], [0.165, R + 0.02, D + 0.004], [0.216, dinding(D - 0.024) + 0.0068, D - 0.024], [0.226, dinding(D - 0.044) + 0.0062, D - 0.044]].map(([s, j, y]) => di(K + s, j, y)));
   pasang(batang(kuping, (t) => 0.0125 + 0.0035 * Math.sin(t * Math.PI), (t) => campur(0.0021, 0.0052, Math.sin(t * Math.PI) ** 1.5), (t, v) => { kuping.getPointAt(t, v); const j = Math.hypot(v.x, v.z), m = new V(v.x / j * 0.75, -0.66, v.z / j * 0.75); return kuping.getTangentAt(t, v).cross(m); }, 72, 24), baja); for (const s of [-0.222, 0.222]) { paku(K + s, D - 0.031, 0.0096); paku(K + s, D - 0.031, 0); }
-  return { grup, genggam: bawah.clone().addScaledVector(ARAH, 0.077), arah: ARAH.clone(), sisi: SISI.clone() };
+  gabung(grup); return { grup, genggam: bawah.clone().addScaledVector(ARAH, 0.077), arah: ARAH.clone(), sisi: SISI.clone() };
 }
 
 export function buatKompor() {
@@ -48,7 +49,7 @@ export function buatKompor() {
   tambah(new THREE.CylinderGeometry(0.052, 0.06, 0.028, 36), 0, y + 0.034, 0); tambah(new THREE.TorusGeometry(0.078, 0.008, 10, 48), 0, y + 0.042, 0, Math.PI / 2);
   tambah(new THREE.CylinderGeometry(0.013, 0.013, 0.34, 18), 0.03, y + 0.02, 0.2, Math.PI / 2); tambah(new THREE.CylinderGeometry(0.013, 0.013, 0.34, 18), -0.012, y + 0.02, 0.2, Math.PI / 2);
   tambah(new THREE.CylinderGeometry(0.028, 0.028, 0.05, 24), 0.01, y + 0.024, 0.34, Math.PI / 2); tambah(new THREE.TorusGeometry(0.02, 0.005, 10, 24), 0.062, y + 0.03, 0.34, 0, Math.PI / 2);
-  g.position.copy(DASAR).setY(0); return g;
+  g.position.copy(DASAR).setY(0); return gabung(g);
 }
 
 // Ruang sutil: bilah di titik asal, menghadap +Y, ujung ke -Z, gagang naik ke +Z

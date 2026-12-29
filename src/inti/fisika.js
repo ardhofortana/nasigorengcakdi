@@ -6,7 +6,11 @@ export const WAJAN = { R: 0.3, D: 0.14 }; // jari-jari bibir dan kedalaman
 WAJAN.Rs = (WAJAN.R ** 2 + WAJAN.D ** 2) / (2 * WAJAN.D);
 export const BILAH = { lebar: 0.05, tebal: 0.003, panjang: 0.056 }; // setengah ukuran
 
-const HASH = 8192;
+// Kisi pencari tetangga: kotak selebar 2,3 jari-jari di sekitar wajan. Butir yang tercecer jauh masuk ke kotak paling pinggir
+const KX = 66, KY = 50, KZ = 66, LANGKAH_X = KY * KZ, LUAR = [];
+for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let d = -1; d <= 1; d++) LUAR.push(a * LANGKAH_X + b * KZ + d);
+const TIDUR = 60, serupa = (A, B) => { for (let i = 0; i < 3; i++) if (Math.abs(A.p[i] - B.p[i]) > 2e-6) return false; for (let i = 0; i < 4; i++) if (Math.abs(A.q[i] - B.q[i]) > 2e-6) return false; return true; };
+const TETANGGA = Int32Array.from(LUAR), jepitKotak = (v, n) => (v < 1 ? 1 : v > n - 2 ? n - 2 : v | 0);
 // Angka penentu rasa: gesekan antarbutir, ke wajan, ke bilah, batas diam (m/s), tegaknya bilah saat mendorong (rad),
 // dan jangkauan tambahan di tepi bilah (m)
 export const RASA = { butir: 0.55, wajan: 0.34, bilah: 0.6, diam: 0.035, tegak: 1.24, tepi: 0.027 };
@@ -14,7 +18,12 @@ const putar = (q, x, y, z, o) => { // o = q * v
   const [a, b, c, w] = q, tx = 2 * (b * z - c * y), ty = 2 * (c * x - a * z), tz = 2 * (a * y - b * x);
   o[0] = x + w * tx + b * tz - c * ty; o[1] = y + w * ty + c * tx - a * tz; o[2] = z + w * tz + a * ty - b * tx; return o;
 };
-const balik = (q, x, y, z, o) => putar([-q[0], -q[1], -q[2], q[3]], x, y, z, o);
+// matriks putar 3x3 dari kuaternion; kebalikannya dibaca menurut kolom. Ditulis tanpa larik sementara karena dipakai ribuan kali per frame
+const matriks = (q, m) => {
+  const a = q[0], b = q[1], c = q[2], w = q[3], xx = a * a * 2, yy = b * b * 2, zz = c * c * 2, xy = a * b * 2, xz = a * c * 2, yz = b * c * 2, wx = w * a * 2, wy = w * b * 2, wz = w * c * 2;
+  m[0] = 1 - yy - zz; m[1] = xy - wz; m[2] = xz + wy; m[3] = xy + wz; m[4] = 1 - xx - zz; m[5] = yz - wx; m[6] = xz - wy; m[7] = yz + wx; m[8] = 1 - xx - yy; return m;
+};
+const MW = new Float64Array(9), MWa = new Float64Array(9), MS = new Float64Array(9), MSa = new Float64Array(9);
 const campur = (A, B, t) => {
   const s = A.q[0] * B.q[0] + A.q[1] * B.q[1] + A.q[2] * B.q[2] + A.q[3] * B.q[3] < 0 ? -1 : 1;
   const q = [0, 1, 2, 3].map((i) => A.q[i] * (1 - t) + B.q[i] * t * s), l = Math.hypot(...q);
@@ -24,20 +33,20 @@ const campur = (A, B, t) => {
 export class Butiran {
   constructor(n, r, acak) {
     this.kapasitas = n; this.n = n; this.r = r; this.acak = acak; // n = butir yang sedang ada di permainan
-    this.x = new Float32Array(n * 3); this.x0 = new Float32Array(n * 3); this.v = new Float32Array(n * 3);
-    this.q = new Float32Array(n * 4); this.w = new Float32Array(n * 3); this.kena = new Uint8Array(n);
+    this.x = new Float64Array(n * 3); this.x0 = new Float64Array(n * 3); this.v = new Float64Array(n * 3); // presisi ganda: angka JavaScript memang begitu, jadi tidak perlu diubah bolak-balik
+    this.q = new Float32Array(n * 4); this.w = new Float64Array(n * 3); this.kena = new Uint8Array(n);
     this.gelap = new Float32Array(n); this._g = new Float32Array(n);
-    this.kepala = new Int32Array(HASH); this.lanjut = new Int32Array(n);
+    this.kepala = new Int32Array(KX * LANGKAH_X).fill(-1); this.lanjut = new Int32Array(n); this.kotak = new Int32Array(n);
     this.pasang = new Int32Array(n * 24); this.np = 0;
     this.jatuh = new Float32Array(n);
-    this.kontakSutil = 0; this.sisa = 0;
+    this.kontakSutil = 0; this.sisa = 0; this.tenang = 0;
   }
 
-  kosongkan() { this.n = 0; this.np = 0; this.kontakSutil = 0; }
+  kosongkan() { this.tenang = 0; this.n = 0; this.np = 0; this.kontakSutil = 0; }
 
   // Satu butir baru masuk; hasilnya nomor butir, atau -1 bila wajan sudah penuh
   tambah(px, py, pz, vx = 0, vy = 0, vz = 0) {
-    if (this.n >= this.kapasitas) return -1; const i = this.n++, j = i * 3, k = i * 4, { acak } = this;
+    if (this.n >= this.kapasitas) return -1; this.tenang = 0; const i = this.n++, j = i * 3, k = i * 4, { acak } = this;
     this.x[j] = this.x0[j] = px; this.x[j + 1] = this.x0[j + 1] = py; this.x[j + 2] = this.x0[j + 2] = pz; this.v[j] = vx; this.v[j + 1] = vy; this.v[j + 2] = vz;
     const q = [acak() - 0.5, acak() - 0.5, acak() - 0.5, acak() - 0.5], l = Math.hypot(...q); for (let m = 0; m < 4; m++) this.q[k + m] = q[m] / l;
     this.w[j] = (acak() - 0.5) * 12; this.w[j + 1] = (acak() - 0.5) * 12; this.w[j + 2] = (acak() - 0.5) * 12; this.kena[i] = 0; this.gelap[i] = 0; this.jatuh[i] = 0; return i;
@@ -45,11 +54,11 @@ export class Butiran {
 
   // Butir ke-i diambil dari wajan; tempatnya diisi butir terakhir
   buang(i) {
-    const l = --this.n; this.np = 0; if (i === l) return; for (const a of [this.x, this.x0, this.v, this.w]) a.copyWithin(i * 3, l * 3, l * 3 + 3); this.q.copyWithin(i * 4, l * 4, l * 4 + 4); for (const a of [this.kena, this.gelap, this._g, this.jatuh]) a[i] = a[l];
+    const l = --this.n; this.np = this.tenang = 0; if (i === l) return; for (const a of [this.x, this.x0, this.v, this.w]) a.copyWithin(i * 3, l * 3, l * 3 + 3); this.q.copyWithin(i * 4, l * 4, l * 4 + 4); for (const a of [this.kena, this.gelap, this._g, this.jatuh]) a[i] = a[l];
   }
 
   isi(pusat) {
-    this.n = this.kapasitas; const { n, x, acak } = this;
+    this.n = this.kapasitas; this.tenang = 0; const { n, x, acak } = this;
     for (let i = 0; i < n; i++) {
       const a = acak() * 6.283, d = 0.14 * Math.sqrt(acak());
       x[i * 3] = pusat[0] + Math.cos(a) * d; x[i * 3 + 1] = pusat[1] + 0.04 + acak() * 0.16; x[i * 3 + 2] = pusat[2] + Math.sin(a) * d;
@@ -60,8 +69,10 @@ export class Butiran {
 
   // Majukan simulasi. Posisi wajan dan sutil diberikan di awal dan akhir frame.
   maju(dt, W0, W1, S0, S1) {
-    const h = 1 / 150; this.sisa = Math.min(this.sisa + dt, h * 6);
-    const m = Math.floor(this.sisa / h); if (!m) return 0; this.sisa -= m * h;
+    // dua langkah per frame di 60 FPS. Paling banyak empat: kalau perangkatnya kewalahan, menambah langkah justru membuatnya makin lambat
+    const h = 1 / 120; this.sisa = Math.min(this.sisa + dt, h * 4.5);
+    const m = Math.floor(this.sisa / h + 1e-6); if (!m) return 0; this.sisa = Math.max(0, this.sisa - m * h);
+    if (S0.aktif !== S1.aktif || (S1.aktif && !serupa(S0, S1)) || !serupa(W0, W1)) this.tenang = 0; else if (this.tenang > TIDUR) { this.kontakSutil = 0; return m; } // semua butir sudah diam: tidak ada yang perlu dihitung
     let wa = W0, sa = S0;
     for (let k = 1; k <= m; k++) { const wb = campur(W0, W1, k / m), sb = campur(S0, S1, k / m); this.sub(h, wa, wb, sa, sb); wa = wb; sa = sb; }
     this.hitungGelap(); return m;
@@ -69,7 +80,7 @@ export class Butiran {
 
   sub(h, Wa, W, Sa, S) {
     const { n, r, x, x0, v, kepala, lanjut, pasang, kena } = this, R = WAJAN.R, D = WAJAN.D, Rs = WAJAN.Rs;
-    const o = this._o ??= [0, 0, 0], U = putar(W.q, 0, 1, 0, [0, 0, 0]);
+    const U = putar(W.q, 0, 1, 0, [0, 0, 0]);
     const wx = W.p[0], wy = W.p[1], wz = W.p[2];
     for (let i = 0, j = 0; i < n; i++, j += 3) {
       v[j + 1] -= 9.81 * h;
@@ -81,23 +92,21 @@ export class Butiran {
       x[j] += v[j] * h; x[j + 1] += v[j + 1] * h; x[j + 2] += v[j + 2] * h; kena[i] = 0;
     }
     // cari tetangga
-    const c = 2.3 * r, ic = 1 / c, lim = c * c; kepala.fill(-1); let np = 0; const maks = pasang.length - 2;
-    const kunci = (a, b, d) => ((a * 73856093) ^ (b * 19349663) ^ (d * 83492791)) & (HASH - 1);
+    const c = 2.3 * r, ic = 1 / c, lim = c * c, kotak = this.kotak, maks = pasang.length - 2, ax = KX / 2 - wx * ic, ay = 12 - wy * ic, az = KZ / 2 - wz * ic; let np = 0;
     for (let i = 0, j = 0; i < n; i++, j += 3) {
-      const gx = Math.floor(x[j] * ic), gy = Math.floor(x[j + 1] * ic), gz = Math.floor(x[j + 2] * ic);
-      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let d = -1; d <= 1; d++) {
-        for (let t = kepala[kunci(gx + a, gy + b, gz + d)]; t !== -1; t = lanjut[t]) {
-          const u = t * 3, ex = x[j] - x[u], ey = x[j + 1] - x[u + 1], ez = x[j + 2] - x[u + 2];
-          if (ex * ex + ey * ey + ez * ez < lim && np < maks) { pasang[np++] = i; pasang[np++] = t; }
-        }
+      const xi = x[j], yi = x[j + 1], zi = x[j + 2], k = jepitKotak(xi * ic + ax, KX) * LANGKAH_X + jepitKotak(yi * ic + ay, KY) * KZ + jepitKotak(zi * ic + az, KZ);
+      for (let e = 0; e < 27; e++) for (let t = kepala[k + TETANGGA[e]]; t !== -1; t = lanjut[t]) {
+        const u = t * 3, ex = xi - x[u], ey = yi - x[u + 1], ez = zi - x[u + 2];
+        if (ex * ex + ey * ey + ez * ez < lim && np < maks) { pasang[np++] = i; pasang[np++] = t; }
       }
-      const k = kunci(gx, gy, gz); lanjut[i] = kepala[k]; kepala[k] = i;
+      lanjut[i] = kepala[k]; kepala[k] = i; kotak[i] = k;
     }
+    for (let i = 0; i < n; i++) kepala[kotak[i]] = -1; // cukup kotak yang terpakai yang dikosongkan
     this.np = np;
     const dd = 2 * r, dd2 = dd * dd; let ks = 0;
     const hx = BILAH.lebar + RASA.tepi, hy = BILAH.tebal + r, hz = BILAH.panjang + RASA.tepi, jang = (hx + hz) ** 2;
-    const cqx = -W.q[0], cqy = -W.q[1], cqz = -W.q[2], cqw = W.q[3], iw = [cqx, cqy, cqz, cqw];
-    const l0 = [0, 0, 0], l1 = [0, 0, 0], s = [0, 0, 0];
+    matriks(W.q, MW); matriks(Wa.q, MWa); matriks(S.q, MS); matriks(Sa.q, MSa); const w0 = MW[0], w1 = MW[1], w2 = MW[2], w3 = MW[3], w4 = MW[4], w5 = MW[5], w6 = MW[6], w7 = MW[7], w8 = MW[8], wax = Wa.p[0], way = Wa.p[1], waz = Wa.p[2];
+    const cx = wx + w1 * Rs, cy = wy + w4 * Rs, cz = wz + w7 * Rs, batas = Rs - r, batas2 = batas * batas, sx = S.p[0], sy = S.p[1], sz = S.p[2], sax = Sa.p[0], say = Sa.p[1], saz = Sa.p[2]; // c = pusat bola yang membentuk mangkuk wajan
     for (let it = 0; it < 3; it++) {
       for (let k = 0; k < np; k += 2) {
         const i = pasang[k] * 3, t = pasang[k + 1] * 3;
@@ -114,35 +123,34 @@ export class Butiran {
       }
       // bilah sutil
       if (S.aktif) for (let i = 0, j = 0; i < n; i++, j += 3) {
-        const ex = x[j] - S.p[0], ey = x[j + 1] - S.p[1], ez = x[j + 2] - S.p[2]; if (ex * ex + ey * ey + ez * ez > jang) continue;
-        balik(S.q, ex, ey, ez, l1); if (Math.abs(l1[0]) > hx || Math.abs(l1[1]) > hy + 0.012 || Math.abs(l1[2]) > hz) continue;
-        balik(Sa.q, x0[j] - Sa.p[0], x0[j + 1] - Sa.p[1], x0[j + 2] - Sa.p[2], l0);
-        const sisi = l0[1] >= 0 ? 1 : -1, py = hy - sisi * l1[1]; if (py <= 0) continue;
+        const ex = x[j] - sx, ey = x[j + 1] - sy, ez = x[j + 2] - sz; if (ex * ex + ey * ey + ez * ez > jang) continue;
+        const a = MS[0] * ex + MS[3] * ey + MS[6] * ez, b = MS[1] * ex + MS[4] * ey + MS[7] * ez, d = MS[2] * ex + MS[5] * ey + MS[8] * ez; if (Math.abs(a) > hx || Math.abs(b) > hy + 0.012 || Math.abs(d) > hz) continue;
+        const fx = x0[j] - sax, fy = x0[j + 1] - say, fz = x0[j + 2] - saz, a0 = MSa[0] * fx + MSa[3] * fy + MSa[6] * fz, b0 = MSa[1] * fx + MSa[4] * fy + MSa[7] * fz, d0 = MSa[2] * fx + MSa[5] * fy + MSa[8] * fz;
+        const sisi = b0 >= 0 ? 1 : -1, py = hy - sisi * b; if (py <= 0) continue;
         if (it === 0) ks++;
-        const px = hx - Math.abs(l1[0]), pz = hz - Math.abs(l1[2]); let nx = 0, ny = 0, nz = 0, pen = py;
-        if (px * 2 < py && Math.abs(l0[0]) > hx) { nx = Math.sign(l1[0]); pen = px; } else if (pz * 2 < py && Math.abs(l0[2]) > hz) { nz = Math.sign(l1[2]); pen = pz; } else ny = sisi;
+        const px = hx - Math.abs(a), pz = hz - Math.abs(d); let nx = 0, ny = 0, nz = 0, pen = py;
+        if (px * 2 < py && Math.abs(a0) > hx) { nx = Math.sign(a); pen = px; } else if (pz * 2 < py && Math.abs(d0) > hz) { nz = Math.sign(d); pen = pz; } else ny = sisi;
         // gesekan: ikut terbawa bilah
-        let tx = l1[0] - l0[0], ty = l1[1] - l0[1], tz = l1[2] - l0[2]; const vn = tx * nx + ty * ny + tz * nz; tx -= vn * nx; ty -= vn * ny; tz -= vn * nz;
-        const tl = Math.hypot(tx, ty, tz), g = tl > 1e-9 ? Math.min(1, pen * RASA.bilah / tl) : 0;
-        putar(S.q, nx * pen - tx * g, ny * pen - ty * g, nz * pen - tz * g, s); x[j] += s[0]; x[j + 1] += s[1]; x[j + 2] += s[2]; kena[i] = 1;
+        let tx = a - a0, ty = b - b0, tz = d - d0; const vn = tx * nx + ty * ny + tz * nz; tx -= vn * nx; ty -= vn * ny; tz -= vn * nz;
+        const tl = Math.sqrt(tx * tx + ty * ty + tz * tz), g = tl > 1e-9 ? Math.min(1, pen * RASA.bilah / tl) : 0, ux = nx * pen - tx * g, uy = ny * pen - ty * g, uz = nz * pen - tz * g;
+        x[j] += MS[0] * ux + MS[1] * uy + MS[2] * uz; x[j + 1] += MS[3] * ux + MS[4] * uy + MS[5] * uz; x[j + 2] += MS[6] * ux + MS[7] * uy + MS[8] * uz; kena[i] = 1;
       }
       // mangkuk wajan
       for (let i = 0, j = 0; i < n; i++, j += 3) {
-        const [a, b, d] = putar(iw, x[j] - wx, x[j + 1] - wy, x[j + 2] - wz, o), ey = b - Rs, l = Math.sqrt(a * a + ey * ey + d * d), rho2 = a * a + d * d;
-        const batas = Rs - r;
-        if (l > batas && b < D + 0.004 && rho2 < (R + r) * (R + r)) {
-          const pen = l - batas, nx = -a / l, ny = -ey / l, nz = -d / l;
-          balik(Wa.q, x0[j] - Wa.p[0], x0[j + 1] - Wa.p[1], x0[j + 2] - Wa.p[2], l0);
-          let tx = a - l0[0], ty = b - l0[1], tz = d - l0[2]; const vn = tx * nx + ty * ny + tz * nz; tx -= vn * nx; ty -= vn * ny; tz -= vn * nz;
-          const tl = Math.hypot(tx, ty, tz), g = tl > 1e-9 ? Math.min(1, pen * RASA.wajan / tl) : 0;
-          putar(W.q, a + nx * pen - tx * g, b + ny * pen - ty * g, d + nz * pen - tz * g, s); x[j] = wx + s[0]; x[j + 1] = wy + s[1]; x[j + 2] = wz + s[2]; kena[i] = 1;
+        const qx = x[j] - cx, qy = x[j + 1] - cy, qz = x[j + 2] - cz, l2 = qx * qx + qy * qy + qz * qz; if (l2 <= batas2) continue; // belum menyentuh dinding: jaraknya sama saja walau wajan miring
+        const ex = x[j] - wx, ey = x[j + 1] - wy, ez = x[j + 2] - wz, a = w0 * ex + w3 * ey + w6 * ez, b = w1 * ex + w4 * ey + w7 * ez, d = w2 * ex + w5 * ey + w8 * ez;
+        if (b < D + 0.004 && a * a + d * d < (R + r) * (R + r)) {
+          const l = Math.sqrt(l2), pen = l - batas, nx = -a / l, ny = -(b - Rs) / l, nz = -d / l, fx = x0[j] - wax, fy = x0[j + 1] - way, fz = x0[j + 2] - waz;
+          let tx = a - (MWa[0] * fx + MWa[3] * fy + MWa[6] * fz), ty = b - (MWa[1] * fx + MWa[4] * fy + MWa[7] * fz), tz = d - (MWa[2] * fx + MWa[5] * fy + MWa[8] * fz); const vn = tx * nx + ty * ny + tz * nz; tx -= vn * nx; ty -= vn * ny; tz -= vn * nz;
+          const tl = Math.sqrt(tx * tx + ty * ty + tz * tz), g = tl > 1e-9 ? Math.min(1, pen * RASA.wajan / tl) : 0, ux = a + nx * pen - tx * g, uy = b + ny * pen - ty * g, uz = d + nz * pen - tz * g;
+          x[j] = wx + w0 * ux + w1 * uy + w2 * uz; x[j + 1] = wy + w3 * ux + w4 * uy + w5 * uz; x[j + 2] = wz + w6 * ux + w7 * uy + w8 * uz; kena[i] = 1;
         }
       }
     }
     this.kontakSutil = ks;
-    const ih = 1 / h, q = this.q, w = this.w;
+    const ih = 1 / h, q = this.q, w = this.w; let cepat = 0, tercecer = false;
     for (let i = 0, j = 0, k = 0; i < n; i++, j += 3, k += 4) {
-      let a = (x[j] - x0[j]) * ih, b = (x[j + 1] - x0[j + 1]) * ih, d = (x[j + 2] - x0[j + 2]) * ih; const sp = Math.sqrt(a * a + b * b + d * d);
+      let a = (x[j] - x0[j]) * ih, b = (x[j + 1] - x0[j + 1]) * ih, d = (x[j + 2] - x0[j + 2]) * ih; const sp = Math.sqrt(a * a + b * b + d * d); if (sp > cepat) cepat = sp;
       const f = sp > 3.6 ? 3.6 / sp : sp < RASA.diam ? 0.55 : kena[i] ? 0.994 : 0.999; a *= f; b *= f; d *= f; if (S.aktif) { if (b > 0.6) b = 0.6; const m = a * a + d * d; if (m > 0.8) { const e = Math.sqrt(0.8 / m); a *= e; d *= e; } } v[j] = a; // saat diaduk nasi tidak terlontar keluar wajan
       v[j + 1] = b; v[j + 2] = d;
       // putaran butir: menggelinding saat menyentuh, bebas saat di udara
@@ -157,13 +165,15 @@ export class Butiran {
       const lx = x[j] - wx, lz = x[j + 2] - wz;
       if (x[j + 1] < wy - 0.03 || lx * lx + lz * lz > 0.16) {
         if (x[j + 1] < -0.13 + r) { x[j + 1] = -0.13 + r; v[j] *= 0.8; v[j + 1] = 0; v[j + 2] *= 0.8; }
-        if ((this.jatuh[i] += h) > 1.2) { this.jatuh[i] = 0; const t = this.acak() * 6.28, m = 0.08 * this.acak(); x[j] = wx + Math.cos(t) * m; x[j + 1] = wy + 0.12; x[j + 2] = wz + Math.sin(t) * m; v[j] = v[j + 1] = v[j + 2] = 0; }
+        tercecer = true; if ((this.jatuh[i] += h) > 1.2) { this.jatuh[i] = 0; const t = this.acak() * 6.28, m = 0.08 * this.acak(); x[j] = wx + Math.cos(t) * m; x[j + 1] = wy + 0.12; x[j + 2] = wz + Math.sin(t) * m; v[j] = v[j + 1] = v[j + 2] = 0; }
       } else this.jatuh[i] = 0;
     }
+    if (cepat > 0.15 || tercecer) this.tenang = 0; else if (++this.tenang > TIDUR) v.fill(0, 0, n * 3); // butir yang masih di udara pasti lebih cepat dari ini dalam 60 langkah
   }
 
   // Lempar: wajan diangkat lalu berhenti, jadi nasi terus melayang ke atas; yang di tengah paling tinggi, dan butirnya merenggang
   lempar(W, kuat = 1) {
+    this.tenang = 0;
     const { n, x, v, w, acak } = this, U = putar(W.q, 0, 1, 0, [0, 0, 0]);
     for (let i = 0, j = 0; i < n; i++, j += 3) {
       const dx = x[j] - W.p[0], dy = x[j + 1] - W.p[1], dz = x[j + 2] - W.p[2]; if (dx * dx + dz * dz > 0.1 || dy > 0.16 || dy < -0.02) continue;
