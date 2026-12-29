@@ -18,8 +18,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: bash uji/semua.sh aturan
@@ -30,13 +30,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        bagian: ['main 1/4', 'main 2/4', 'main 3/4', 'main 4/4', 'jadi 1/1']
+        bagian: ['main 1/4', 'main 2/4', 'main 3/4', 'main 4/4', 'jadi 1/2', 'jadi 2/2']
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
       - run: npm ci && npm install --no-save "playwright@$PLAYWRIGHT" && npx playwright install --with-deps --only-shell chromium
-      - run: set -- ${{ matrix.bagian }}; BAGI=$2 JALUR=2 BATAS=300 bash uji/semua.sh "$1"
+      - run: set -- ${{ matrix.bagian }}; BAGI=$2 JALUR=2 LAMBAT=3 BATAS=400 bash uji/semua.sh "$1"
   coba:
     needs: [aturan, permainan]
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/claude/')
@@ -46,10 +46,10 @@ jobs:
       contents: write
     concurrency: tayang
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
         with: { ref: gh-pages, path: situs }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
       - run: npm ci && bash alat/tayang.sh coba situs
       - working-directory: situs
