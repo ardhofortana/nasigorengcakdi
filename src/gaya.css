@@ -1,4 +1,4 @@
-:root{color-scheme:dark;--ikon:88px;--sorot:#4cb8ff;--tepi:max(20px,env(safe-area-inset-bottom))}
+:root{color-scheme:dark;--ikon:88px;--tepi:max(20px,env(safe-area-inset-bottom))}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#07060a;color:#fff8ea;font:600 18px/1.2 'Barlow Condensed','Arial Narrow',sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
 #layar{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
@@ -18,7 +18,7 @@ kbd{font:inherit;border:2px solid #fff8ea;border-radius:6px;padding:0 8px;margin
 /* daftar bahan, muncul di sebelah benda yang disentuh */
 #daftar{position:fixed;left:0;top:0;z-index:2;display:grid;grid-auto-flow:column;gap:2px;font-size:19px}.sentuh #daftar{font-size:20px}
 #daftar button{height:38px;min-width:124px;padding:0 14px;border-radius:5px;background:rgba(18,13,8,.84);white-space:nowrap;text-align:left;animation:naik .16s ease-out backwards}@keyframes naik{from{opacity:0;transform:translateY(12px) scaleY(.5)}}
-#daftar .saran{background:var(--sorot);color:#1b1308;font-weight:700}#daftar .kena,#daftar button:active{background:#fff4dc;color:#1b1308}@media (hover:hover){#daftar button:hover{background:#fff4dc;color:#1b1308}}
+#daftar .saran{background:#ffd23f;color:#1b1308;font-weight:700}#daftar .kena,#daftar button:active{background:#fff4dc;color:#1b1308}@media (hover:hover){#daftar button:hover{background:#fff4dc;color:#1b1308}}
 /* menu di balik ikon gear */
 #gear{position:fixed;right:max(24px,env(safe-area-inset-right));top:max(18px,env(safe-area-inset-top));width:48px;height:48px;padding:0;display:grid;place-items:center;border:2px solid rgba(255,248,234,.75);border-radius:50%;background:rgba(18,13,8,.3);color:rgba(255,248,234,.88);z-index:4}#gear svg{width:25px;height:25px}#gear:hover,#gear[aria-expanded=true]{color:#fff;background:rgba(18,13,8,.66)}
 #menu{position:fixed;right:max(24px,env(safe-area-inset-right));top:calc(max(18px,env(safe-area-inset-top)) + 58px);width:214px;padding:6px;border-radius:10px;background:rgba(18,13,8,.9);color:#fff8ea;font-size:17px;z-index:4}#menu[hidden]{display:none}
@@ -43,7 +43,7 @@ kbd{font:inherit;border:2px solid #fff8ea;border-radius:6px;padding:0 8px;margin
 #hud b,#hud em{position:absolute;top:.08em;font-style:normal;font-weight:700;line-height:1.1;white-space:nowrap}#hud b{left:0}#hud em{right:0;transition:color .2s}
 #hud .ruas{position:absolute;left:0;right:0;top:1.48em;height:.27em;display:flex;gap:.27em}#hud i{flex:1;border-radius:.14em;background:#5a5145;transition:background .2s}#hud u{position:absolute;top:-.17em;bottom:-.17em;width:.19em;margin-left:-.09em;border-radius:.09em;background:#fff;transition:left .15s linear}
 .sentuh #hud{left:max(14px,env(safe-area-inset-left));top:12px}.sentuh.belajar #hud{top:56px}.membungkus #hud{display:none}
-#balik.ingat{border-color:var(--sorot);color:var(--sorot);box-shadow:0 0 0 4px rgba(76,184,255,.35)}
+#balik.ingat{border-color:#ffd23f;color:#ffd23f;box-shadow:0 0 0 4px rgba(255,210,63,.35)}
 /* membungkus: hanya bar porsi dan panah kembali; semua tombol memasak disembunyikan */
 [hidden]{display:none!important}
 .membungkus .ikon,.membungkus .api,.membungkus .petunjuk,.membungkus .jempol,.membungkus #cara,.membungkus #ulang,.membungkus #tanda{display:none!important}
@@ -53,12 +53,12 @@ kbd{font:inherit;border:2px solid #fff8ea;border-radius:6px;padding:0 8px;margin
 #porsi i{display:block;height:100%;width:0;border-radius:4px;background:#ffd23f;transition:width .2s linear}#porsi.penuh i{box-shadow:0 0 16px rgba(255,210,63,.9)}
 /* belajar memasak: sebaris teks kecil di atas tengah, dan ikon yang harus disentuh berpendar */
 #belajar{position:fixed;inset:0;pointer-events:none;display:none;z-index:2}#belajar.tampil{display:block}
-#belajar .ajaran{position:absolute;left:50%;top:max(18px,env(safe-area-inset-top));transform:translateX(-50%);display:flex;align-items:center;gap:12px;height:44px;padding:0 4px 0 16px;border-radius:22px;background:var(--sorot);color:#1b1308;white-space:nowrap;box-shadow:0 4px 18px rgba(0,0,0,.45);overflow:hidden;transition:background .15s}
+#belajar .ajaran{position:absolute;left:50%;top:max(18px,env(safe-area-inset-top));transform:translateX(-50%);display:flex;align-items:center;gap:12px;height:44px;padding:0 4px 0 16px;border-radius:22px;background:#ffd23f;color:#1b1308;white-space:nowrap;box-shadow:0 4px 18px rgba(0,0,0,.45);overflow:hidden;transition:background .15s}
 #belajar small{font-size:15px;opacity:.68}#belajar small:empty{display:none}#belajar b{font-size:20px;font-weight:700}#belajar i{position:absolute;left:0;bottom:0;height:4px;width:0;background:#1b1308;transition:width .15s}
 #belajar button{pointer-events:auto;align-self:stretch;padding:0 12px;color:#1b1308;font-size:15px}@media (hover:hover){#belajar .tidak:hover{text-decoration:underline;text-underline-offset:3px}}#belajar button:focus-visible{outline-color:#1b1308;outline-offset:-5px;border-radius:20px}
 #belajar .tidak{position:relative}#belajar .tidak::before{content:'';position:absolute;left:0;top:9px;bottom:9px;width:1px;background:rgba(27,19,8,.28)}#belajar.tawaran .tidak::before,#belajar.tawaran i{display:none}#belajar.tawaran .tidak{padding-left:0}
-#belajar .ya{display:none;align-self:center;height:32px;padding:0 16px;border-radius:16px;background:#1b1308;color:#fff;font-size:17px;font-weight:700}#belajar.tawaran .ya{display:block}
-.ikon.pendar,.api .ikon.pendar{color:var(--sorot);animation:pendar 1.7s ease-in-out infinite}@keyframes pendar{0%,100%{background:rgba(31,157,255,.42);box-shadow:0 0 26px 12px rgba(31,157,255,.5)}50%{background:rgba(31,157,255,.16);box-shadow:0 0 18px 4px rgba(31,157,255,.18)}}
+#belajar .ya{display:none;align-self:center;height:32px;padding:0 16px;border-radius:16px;background:#1b1308;color:#ffd23f;font-size:17px;font-weight:700}#belajar.tawaran .ya{display:block}
+.ikon.pendar,.api .ikon.pendar{color:#ffd23f;animation:pendar 1.7s ease-in-out infinite}@keyframes pendar{0%,100%{background:rgba(255,165,28,.42);box-shadow:0 0 26px 12px rgba(255,165,28,.5)}50%{background:rgba(255,165,28,.16);box-shadow:0 0 18px 4px rgba(255,165,28,.18)}}
 #geser{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .15s;filter:drop-shadow(0 1px 3px rgba(20,12,4,.75))}#geser.ada{opacity:1}#geser.ada path{stroke-dasharray:var(--p);animation:tarik 1.7s ease-in-out infinite}@keyframes tarik{0%{stroke-dashoffset:var(--p)}45%,85%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}#belajar.tawaran #geser{display:none}
 #belajar.beres .ajaran{background:#a5dc62}
 /* selama belajar hanya tombol yang diperlukan yang tampil, dan yang tidak disorot tidak menghalangi sentuhan ke wajan */

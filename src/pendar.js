@@ -1,7 +1,7 @@
 // Benda yang harus disentuh berpendar biru selama belajar: seluruh bendanya menyala, bentuk dan coraknya tetap kelihatan.
 // Biru karena lampunya kuning. Cahaya biru yang cuma ditambahkan di atas benda kuning jadi putih, maka warna aslinya diredupkan sedikit dulu.
 import * as THREE from 'three';
-// satu warna untuk semua yang bisa disentuh: pendar ini, bibir wajan, tepi kertas, bungkusan, kresek. Pasangannya di gaya.css: --sorot
+// satu warna untuk semua yang bisa disentuh: pendar ini, bibir wajan, tepi kertas, bungkusan, kresek. Tampilan 2D (gaya.css) tetap kuning
 export const SOROT = 0x1f9dff;
 const jepit = THREE.MathUtils.clamp, lunak = (t) => t * t * (3 - 2 * t);
 

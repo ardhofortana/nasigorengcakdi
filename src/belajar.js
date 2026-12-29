@@ -1,6 +1,6 @@
 // Belajar memasak, membungkus, lalu memasukkannya ke kresek: satu porsi nasi goreng dengan urutan yang benar. Tiap langkah menunggu pemain melakukannya sendiri.
 // Sebaris teks pendek di atas tengah, di depan jalan yang gelap, supaya bahan dan wajannya tidak pernah tertutup.
-// Yang harus disentuh berpendar biru: bendanya di rombong (pendar.js), pilihannya di daftar, ikonnya, atau bibir wajannya. Saat melipat ada panah geser.
+// Yang harus disentuh disorot. Benda di rombong dan bibir wajan berpendar biru (pendar.js); teks, pilihan di daftar, ikon, dan panah geser tetap kuning.
 import * as THREE from 'three';
 import { WAJAN } from './fisika.js';
 import { KATEGORI, kategoriDari } from './area.js';
@@ -46,7 +46,7 @@ const jepit = THREE.MathUtils.clamp, h = (nama, kelas, induk) => { const e = doc
 export class Belajar {
   constructor(o) {
     Object.assign(this, o, { aktif: false, tawaran: null, nyala: false, pendar: null, ikonP: null, i: 0, n: 0, jeda: 0, sudah: new Set() });
-    const w = this.wadah = h('div', '', document.body); w.id = 'belajar'; w.insertAdjacentHTML('beforeend', '<svg id="geser" fill="none" stroke="var(--sorot)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path/><circle fill="var(--sorot)" stroke="none"/></svg>'); this.panah = w.lastChild;
+    const w = this.wadah = h('div', '', document.body); w.id = 'belajar'; w.insertAdjacentHTML('beforeend', '<svg id="geser" fill="none" stroke="#ffd23f" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path/><circle fill="#ffd23f" stroke="none"/></svg>'); this.panah = w.lastChild;
     const k = this.kartu = h('div', 'ajaran', w); this.ke = h('small', '', k); this.judul = h('b', '', k); this.judul.setAttribute('role', 'status'); this.ya = h('button', 'ya', k); this.tidak = h('button', 'tidak', k); this.bar = h('i', '', k);
     this.ya.addEventListener('click', () => { const f = this.padaYa; this.ya.blur(); f?.(); }); this.tidak.addEventListener('click', () => { this.tidak.blur(); this.padaTidak?.(); });
     // selama tawaran di awal atau akhir tampil: Enter atau Spasi = ya, Esc = tidak
