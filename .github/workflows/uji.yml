@@ -1,0 +1,62 @@
+# Setiap kali kode didorong: semua uji dijalankan, lalu branch kerja tayang di link percobaan (/coba/).
+# Link resmi tidak pernah disentuh dari sini; itu lewat alat/tayang.sh resmi.
+name: Uji dan link percobaan
+on:
+  push:
+    branches: [main, 'claude/**']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: uji-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  PLAYWRIGHT: '1.63.0'
+jobs:
+  aturan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: bash uji/semua.sh aturan
+      - run: npm run build
+  permainan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        bagian: ['main 1/4', 'main 2/4', 'main 3/4', 'main 4/4', 'jadi 1/1']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci && npm install --no-save "playwright@$PLAYWRIGHT" && npx playwright install --with-deps --only-shell chromium
+      - run: set -- ${{ matrix.bagian }}; BAGI=$2 JALUR=2 BATAS=300 bash uji/semua.sh "$1"
+  coba:
+    needs: [aturan, permainan]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/claude/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency: tayang
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: gh-pages, path: situs }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci && bash alat/tayang.sh coba situs
+      - working-directory: situs
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git diff --cached --quiet && exit 0
+          git commit -qm "Link percobaan: ${GITHUB_SHA::7}"
+          for i in 1 2 3; do git push -q origin HEAD:gh-pages && exit 0; git pull -q --rebase origin gh-pages; done; exit 1
