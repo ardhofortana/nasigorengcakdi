@@ -39,6 +39,7 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
 /* di HP lebarnya mengikuti sisa ruang di kanan tombol api; di HP yang sangat kecil naik ke atas deretan tombol */
 @media (max-height:480px){#hud{--kanan:max(16px,env(safe-area-inset-right));right:var(--kanan);width:15.2em;font-size:clamp(11px,calc((50vw - 1.5*var(--ikon) - 20px - var(--kanan))/15.2),14.5px)}}
 @media (max-height:480px) and (max-width:640px){#hud{font-size:12px;bottom:calc(var(--tepi) + var(--ikon) + 8px)}}
+#hud{transition:opacity .15s}@media (max-height:480px){body:has(#menu:not([hidden])) #hud{opacity:0}}
 .membungkus #hud{display:none}
 #balik.ingat{border-color:#ffd23f;color:#ffd23f;box-shadow:0 0 0 4px rgba(255,210,63,.35)}
 /* membungkus: hanya bar porsi dan panah kembali; semua tombol memasak disembunyikan */

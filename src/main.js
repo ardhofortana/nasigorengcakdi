@@ -167,8 +167,8 @@ async function mulai() {
     // kepala menoleh sedikit mengikuti tangan; wajan di ujung kiri dan rak di ujung kanan, jadi pandangan dasarnya di antara keduanya
     const tx = area.terbuka ? lihatX : k.sentuh ? k.bidik.x * 2.2 : k.ndc.x, ty = area.terbuka ? lihatY : k.sentuh ? -k.bidik.y * 2 : k.ndc.y; // selama daftar bahan terbuka kepala diam, supaya daftarnya mudah diklik
     lihatX += (tx - lihatX) * Math.min(1, dt * 3.2); lihatY += (ty - lihatY) * Math.min(1, dt * 3.2);
-    const D = pandangan.dasar, A = pandangan.maju(dt, { ndc: k.ndc, sentuh: k.sentuh, boleh: !belajar.aktif && !bungkus.aktif && !ambil.aktif && !(k.sentuh && k.tekan), tahan: !!area.terbuka || k.tekan, kosong: !k.sorot, diWajan: k.diWajan });
-    mata.set(-D.tunduk + ANGKAT * A + lihatY * (lihatY > 0 ? 0.025 : 0.045) + ly * 0.35, -D.toleh - lihatX * (lihatX > 0 ? 0.13 : 0.085) - ambil.condong.x * 0.3, 0); kamera.quaternion.setFromEuler(mata);
+    const D = pandangan.dasar, A = pandangan.maju(dt, { ndc: k.ndc, sentuh: k.sentuh, boleh: !belajar.aktif && !bungkus.aktif && !ambil.aktif && !(k.sentuh && k.tekan), tahan: !!area.terbuka || k.tekan, kosong: !k.sorot, diWajan: k.diWajan, keran: ambil.H.kiri.tahap.startsWith('kran') }), kr = pandangan.krn;
+    mata.set(-D.tunduk - D.keran * kr + ANGKAT * A + lihatY * (lihatY > 0 ? 0.025 : 0.045) + ly * 0.35, -D.toleh + D.keran * kr * 0.75 - lihatX * (lihatX > 0 ? 0.13 : 0.045) - ambil.condong.x * 0.3, 0); kamera.quaternion.setFromEuler(mata);
     kamera.position.set(D.x + lihatX * 0.022, D.y + 0.012 * A - ambil.condong.length() * 0.13 + Math.sin(waktu * 1.35) * 0.0016 + ly * 0.12, D.z + 0.02 * A).add(ambil.condong); kamera.updateMatrixWorld(); bungkus.mata(dt); for (const L of [kanan, kiri, bungkus.kiriB]) L.sambungBadan(kamera);
   }
   function gambar() { r.info.reset(); nasi.gambar(); genangan.gambar(waktu); panggung.gambar(waktu); }
