@@ -18,7 +18,7 @@ def pose(t,nama,p):
     for n in('spine04','spine03','spine02'):t.R[n]=rot([1,0,0],R(condong))@rot([0,1,0],R(putar))
     t.R['neck02']=rot([1,0,0],R(2));t.R['head']=rot([1,0,0],R(3))
     gantung=lambda s:(t.lengan(s,[(-.255 if s=='R' else .255),.80*k,.06],[(-.5 if s=='R' else .5),.1,-1],[.06*(1 if s=='R' else -1),-1,.16],[(1 if s=='R' else -1),0,-.15]),t.jari(s,LEMAS,LEMAS_IBU))
-    bawaL=lambda:(t.lengan('L',[.262,1.10*k,.075],[.55,-.7,-.6],[-.32,-.42,.85],[-.75,-.62,-.1]),t.jari('L',KAIT,KAIT_IBU))
+    bawaL=lambda:(t.lengan('L',[.262,1.10*k,.075] if nama=='kaus' else [.255,1.02*k,.12],[.55,-.7,-.6] if nama=='kaus' else [.42,-.85,-.32],[-.32,-.42,.85],[-.75,-.62,-.1]),t.jari('L',KAIT,KAIT_IBU))
     if p=='jalan':gantung('R');gantung('L')
     elif p=='tunggu':
         if nama=='kaus':gantung('R');t.lengan('L',[.235,1.108,.135],[.55,-.55,-.5],[-.22,-.3,1],[0,-1,-.25],bahu=R(2));t.jari('L',TUMPU,TUMPU_IBU)
