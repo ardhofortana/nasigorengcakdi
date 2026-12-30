@@ -3,7 +3,8 @@ import { muatTekstur, ukuran } from './tampilan/bahan.js';
 import { WAJAN, BILAH, RASA } from './inti/fisika.js';
 import { buatWajan, buatKompor, buatSutil, DASAR } from './tampilan/wajan.js';
 import { buatRombong, buatLampu } from './tampilan/rombong.js';
-import { muatJalan, buatJalan, MATA } from './tampilan/jalan.js';
+import { muatJalan, buatJalan } from './tampilan/jalan.js';
+import { Pandangan, ANGKAT } from './tampilan/pandangan.js';
 import { Kertas } from './tampilan/kertas.js';
 import { Kresek } from './tampilan/kresek.js';
 import { Bungkus } from './tampilan/bungkus.js';
@@ -51,7 +52,7 @@ async function mulai() {
   const unduh = async (u, b) => { const j = await (await fetch(u)).json(); maju(b); return j; };
   const [petaJalan, cahaya, tKanan, tKiri, tBungkus] = await Promise.all([muatJalan(ringan), unduh('./assets/cahaya.json', 0.3), ...['kanan', 'kiri'].map((n) => muatTangan(n, ringan ? 'ringan' : 'tinggi').then((t) => (maju(0.1), t))), muatTangan('kanan', ringan ? 'ringan' : 'tinggi'), muatTekstur((d) => maju(d * 0.4)), muatMakanan(), muatLabel(), muatSemburan(ringan)]);
 
-  panggung.pantulan(cahaya.hdr); const dasarMata = MATA.clone(), jalan = buatJalan(petaJalan, ringan);
+  panggung.pantulan(cahaya.hdr); const jalan = buatJalan(petaJalan, ringan), pandangan = new Pandangan(kamera);
   const lampu = buatLampu(ringan), api = new Api(ringan), kompor = buatKompor(), wajan = buatWajan(), sutil = buatSutil(), nasi = new Nasi(ringan), { masak } = nasi, rombong = buatRombong(ringan), suara = new Suara(simpanan.get('suara') !== 'mati');
   api.grup.position.copy(DASAR).setY(0); adegan.add(rombong, jalan, lampu.grup, api.grup, kompor, wajan.grup, sutil.grup, nasi.grup); maju(0.1);
   const kanan = new Lengan(tKanan), kiri = new Lengan(tKiri, true); adegan.add(kanan.grup, kiri.grup); maju(0.1);
@@ -59,7 +60,7 @@ async function mulai() {
   // bibir wajan menyala selama ada bahan yang siap dimasukkan
   const cincin = new THREE.Mesh(new THREE.TorusGeometry(WAJAN.R + 0.003, 0.0032, 8, 112).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(SOROT).multiplyScalar(ringan ? 1 : 1.9), transparent: true, opacity: 0, depthWrite: false, fog: false })); cincin.position.y = WAJAN.D + 0.004; wajan.grup.add(genangan.grup, cincin);
 
-  panggung.efek(); const { bloom } = panggung; let bungkus = null; panggung.padaUbah = (fov) => { if (bungkus) bungkus.fovDasar = fov; }; addEventListener('resize', () => panggung.ubah()); panggung.ubah();
+  panggung.efek(); const { bloom } = panggung; let bungkus = null; panggung.padaUbah = (fov) => { pandangan.ubah(fov); if (bungkus) bungkus.fovDasar = fov; }; addEventListener('resize', () => panggung.ubah()); panggung.ubah();
 
   // ---------- keadaan permainan ----------
   const k = new Kontrol(kanvas); let waktu = 0, lajuS = 24, geserP = 0, ayun = 0, tLempar = -1, sudahLempar = false, tekan = 0;
@@ -70,22 +71,25 @@ async function mulai() {
   const PEGANG = { x: 0.45, y: 0.25, z: 0.3 }, bahuDasar = { kanan: new V(0.45, 0.2, 0.755), raih: new V(0.26, 0.13, 0.77), saji: new V(0.86, 0.3, 0.82), kiri: new V(-0.16, 0.31, 0.63) }; bahu.kanan.copy(bahuDasar.kanan); bahu.kiri.copy(bahuDasar.kiri); // sutil masuk dari kanan supaya gagangnya hampir searah lengan; bahu dibuat rendah supaya yang masuk layar hanya lengan bawah. Saat mengambil bahan, bahu kanan mundur ke `raih`
   const alat = { p: new V(0.05, 0.05, 0), q: new THREE.Quaternion(), titik: new V(0.05, 0, 0.02), kec: new V(), putar: 0, miring: 0 }, alat0 = { p: alat.p.clone(), q: alat.q.clone() };
   const X = new V(), Y = new V(), Z = new V(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), a = new V(), b = new V(), c = new V(), SX = new V(1, 0, 0), mata = new THREE.Euler(0, 0, 0, 'YXZ'); let lihatX = 0, lihatY = 0;
-  let antreLempar = 0, belajar = null; const lemparkan = () => { tLempar = 0; antreLempar = 0; sudahLempar = false; selesai('lempar'); belajar?.catat('lempar'); };
+  const ISTIRAHAT = new THREE.Vector2(-0.1, -0.04); let sepi = 9; const ndcLalu = new THREE.Vector2().copy(k.ndc); // tempat sutil menunggu kalau pemain diam: sisi jauh sebelah kiri, jadi tangannya di atas wajan dan tidak ada bahan yang tertutup lengan
+  let antreLempar = 0, belajar = null; const lemparkan = () => { tLempar = 0; antreLempar = 0; sudahLempar = false; belajar?.catat('lempar'); };
   k.padaLempar = () => { if (tLempar >= 0) return; if (ambil.kiriSiap && !keran.perlu) lemparkan(); else if (keran.perlu || ambil.diKeran || ambil.H.kiri.tahap === 'pulang') antreLempar = 2.2; }; // tangan kiri kembali ke gagang dulu, baru melempar
   // satu sentuhan = satu pukulan sutil: diangkat dulu kalau sedang menempel, lalu turun paling sedikit sepersepuluh detik
   let ketuk = 0, tahan = 0; k.padaKetuk = () => { ketuk = tekan > 0.4 ? 0.09 : 0; tahan = ketuk + 0.1; };
+  k.diJalan = (ndc) => !belajar?.aktif && !bungkus?.aktif && !ambil.aktif && pandangan.jalan(ndc); k.padaLihat = (dy) => pandangan.geser(dy);
   k.padaApi = (i) => { if (waktu > 0.1) ambil.putarKeran(i); else keran.pasang(i); document.querySelectorAll('[data-api]').forEach((e) => e.setAttribute('aria-pressed', e.dataset.api == i)); };
-  k.padaAduk = () => selesai('aduk');
   document.querySelectorAll('[data-api]').forEach((e) => { // jari kedua pun bisa, sambil mengaduk; kalau jarinya digeser, itu bukan menekan tombol
     const putar = () => { suara.mulai(); k.aturApi(+e.dataset.api); e.blur(); }; let t = null; e.addEventListener('pointerdown', (v) => { t = [v.pointerId, v.clientX, v.clientY]; }); e.addEventListener('pointerup', (v) => { if (t?.[0] === v.pointerId && Math.hypot(v.clientX - t[1], v.clientY - t[2]) < 16) putar(); t = null; }); e.addEventListener('click', putar); }); $('#lempar').addEventListener('pointerdown', (e) => { e.preventDefault(); suara.mulai(); k.padaLempar(); }); $('#lempar').addEventListener('click', (e) => { if (!e.detail) { suara.mulai(); k.padaLempar(); } });
   // yang disentuh di titik itu: kotak terdekat yang kena sinar. Bahan dijawab dengan kategorinya
   const sinar = new THREE.Raycaster(), titikK = new V(), bisaKlik = [...benda.daftar, keran.benda], ndcA = new THREE.Vector2();
-  const cari = (ndc) => { sinar.setFromCamera(ndc, kamera); let id = null, d = 9; for (const e of bisaKlik) for (const b of e.badan) if (sinar.ray.intersectBox(b, titikK)) { const j = titikK.distanceTo(sinar.ray.origin); if (j < d) { d = j; id = e.id; } } if (bungkus?.kr.siap && sinar.ray.intersectBox(kresek.kotak, titikK) && titikK.distanceTo(sinar.ray.origin) < d) id = 'kresek'; if (bungkus) for (const j in bungkus.pelengkap.kotak) if (sinar.ray.intersectBox(bungkus.pelengkap.kotak[j], titikK) && titikK.distanceTo(sinar.ray.origin) < d) { d = titikK.distanceTo(sinar.ray.origin); id = j; } if (id) return id;
+  const cari = (ndc) => { sinar.setFromCamera(ndc, kamera); let id = null, d = 9; const kena = []; for (const e of bisaKlik) for (const b of e.badan) if (sinar.ray.intersectBox(b, titikK)) { const j = titikK.distanceTo(sinar.ray.origin); kena.push([e, j]); d = Math.min(d, j); }
+    { let m = 9; for (const [e, j] of kena) if (j < d + 0.15) { const l = sinar.ray.distanceToPoint(e.bidik); if (l < m) { m = l; id = e.id; } } } // dari mata yang rendah, bahan yang berjajar di rak saling menutupi: yang dipilih yang tengahnya paling dekat dengan sentuhan
+    if (bungkus?.kr.siap && sinar.ray.intersectBox(kresek.kotak, titikK) && titikK.distanceTo(sinar.ray.origin) < d) id = 'kresek'; if (bungkus) for (const j in bungkus.pelengkap.kotak) if (sinar.ray.intersectBox(bungkus.pelengkap.kotak[j], titikK) && titikK.distanceTo(sinar.ray.origin) < d) { d = titikK.distanceTo(sinar.ray.origin); id = j; } if (id) return id;
     for (const e of bisaKlik) if (sinar.ray.intersectBox(e.kotak, titikK)) { const j = sinar.ray.distanceToPoint(e.bidik); if (j < d) { d = j; id = e.id; } } if (!id && bungkus?.siap && sinar.ray.intersectBox(bungkus.kotak, titikK)) id = 'kertas';
     return id || !k.sentuh || (sinar.ray.intersectPlane(k.bidang, titikK) && Math.hypot(titikK.x - wok.p.x, titikK.z - wok.p.z) < 0.31) ? id : area.dekat((ndc.x + 1) / 2 * innerWidth, (1 - ndc.y) / 2 * innerHeight); };
   k.cari = (ndc) => { const id = cari(ndc); return kategoriDari[id] ?? id; };
   // menyentuh bahan di rombong membuka daftar kategorinya di situ juga; yang dipilih langsung diambil tangan
-  const ambilBahan = (id) => { k.lepaskan(); if (k.sentuh) k.diWajan = false; belajar.mainSendiri(); tPesan = Math.min(tPesan, 0.01); ambil.pilih(id); selesai('ambil'); };
+  const ambilBahan = (id) => { k.lepaskan(); if (k.sentuh) k.diWajan = false; belajar.mainSendiri(); tPesan = Math.min(tPesan, 0.01); ambil.pilih(id); };
   const area = new Area({ benda, kamera, cari: (x, y) => k.cari(ndcA.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2)), wajan: () => { const T = belajar.kotakWajan(); return [T.x, T.y, T.x + T.w, T.y + T.h]; }, padaPilih: ambilBahan, padaBuka: () => { suara.mulai(); k.sorot = null; } });
   k.padaBenda = (id) => { if (id === 'kertas') { belajar.mainSendiri(); bungkus.masuk(); } else if (id === 'kresek') bungkus.kr.mulai(); else if (id in PELENGKAP) bungkus.mintaLengkap(id); else if (id === 'keran') k.aturApi((k.api + 1) % 3); else if (belajar.bolehArea(id)) area.buka(id); }; k.padaMulai = () => suara.mulai(); k.bolehKunci = () => !ambil.aktif; addEventListener('pointerup', () => suara.mulai());
   // nama kategori di bawah kursor
@@ -97,7 +101,7 @@ async function mulai() {
   // membungkus di meja tengah
   bungkus = new Bungkus({ ringan, adegan, kertas, kresek, nasi, masak, alat, sutil, kanan, kiri, kiriB: new Lengan(tBungkus, true), bahu, ambil, k, suara, kamera, pesan: ambil.pesan, ui: { balik: $('#balik'), porsi: $('#porsi'), isi: $('#porsi i'), angka: $('#angka') } }); bungkus.fovDasar = kamera.fov; bungkus.padaKresek = (isi) => pintu.minta('kresek_jadi', { bungkus: isi });
   bungkus.padaMain = () => belajar.mainSendiri(); $('#balik').addEventListener('click', (e) => { suara.mulai(); e.currentTarget.blur(); bungkus.kembali(); });
-  belajar = new Belajar({ k, ambil, bungkus, masak, benda, area, kamera, wok, alat, kosongkan, lempar: $('#lempar'), pesan: ambil.pesan, kotakMeja: (n) => pendar.D[n].kotak(), kresek, padaBeres: () => suara.main('dentang', { volume: 0.35 }), padaTutup: (tuntas) => { simpanan.atur('belajar', 'sudah'); if (tuntas) document.querySelectorAll('[data-petunjuk]').forEach((e) => e.classList.add('sudah')); } });
+  belajar = new Belajar({ k, ambil, bungkus, masak, benda, area, kamera, wok, alat, kosongkan, lempar: $('#lempar'), pesan: ambil.pesan, kotakMeja: (n) => pendar.D[n].kotak(), kresek, padaBeres: () => suara.main('dentang', { volume: 0.35 }), padaTutup: () => simpanan.atur('belajar', 'sudah') });
   area.padaTolak = (id) => belajar.boleh(id);
   // yang bisa berpendar selama belajar
   const pendar = new Pendar(ringan, adegan, [kanan.grup, kiri.grup, bungkus.kiriB.grup, sutil.grup]); { const R = rombong.userData.pendar, B = new THREE.Box3(), P = kresek.kerja.position; for (const a in KATEGORI) pendar.daftar(a, R[a], () => KATEGORI[a].reduce((b, i) => b.union(benda.D[i].kotak), new THREE.Box3()));
@@ -105,16 +109,15 @@ async function mulai() {
     pendar.daftar('bungkusan', kertas.jadi.map((g) => g.children[0]), () => { B.makeEmpty(); for (const g of kertas.jadi) if (g.visible) B.union(new THREE.Box3().setFromCenterAndSize(titikK.copy(g.position).setY(0.075), new V(0.13, 0.16, 0.08))); return B; }); pendar.daftar('kantong', [kresek.kerja.userData.badan.children[1]], () => B.setFromCenterAndSize(titikK.copy(P).setY(P.y + 0.14), new V(0.3, 0.28, 0.2)), 0.8); }
   const menu = new Menu($('#gear'), $('#menu')); $('#cara').addEventListener('click', () => { suara.mulai(); menu.atur(false); belajar.sapa(); }); $('#ulang').addEventListener('click', () => { suara.mulai(); menu.atur(false); k.padaUlang(); });
   const tS = $('#suara'), tulisS = () => { tS.querySelector('b').textContent = teks(suara.nyala ? 'menu.nyala' : 'menu.mati'); tS.setAttribute('aria-pressed', suara.nyala); }; tulisS(); tS.addEventListener('click', () => { suara.mulai(); suara.aktifkan(!suara.nyala); simpanan.atur('suara', suara.nyala ? 'nyala' : 'mati'); tulisS(); tS.blur(); });
-  const proy = new V(), pasangT = (el, p, tampil) => { if (tampil) { proy.copy(p).project(kamera); el.style.transform = `translate(${((proy.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - proy.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-100%)`; } if (el._t !== tampil) { el._t = tampil; el.classList.toggle('tampil', tampil); } };
+  const proy = new V(), pasangT = (el, p, tampil, bawah = false) => { if (tampil) { proy.copy(p).project(kamera); el.style.transform = `translate(${((proy.x + 1) / 2 * innerWidth).toFixed(1)}px,${Math.min((1 - proy.y) / 2 * innerHeight, bawah ? innerHeight - 44 : 1e4).toFixed(1)}px) translate(-50%,${bawah ? '9px' : '-100%'})`; } if (el._t !== tampil) { el._t = tampil; el.classList.toggle('tampil', tampil); } };
   function perbaruiTanda(dt) {
     const h = ambil.aktif; hud.maju(dt); area.pegang = h?.item && !h.picu && ['raih', 'cekal', 'bawa'].includes(h.tahap) ? h.item.id : null; area.maju(); for (const [a, e, p] of tanda) pasangT(e, p, k.sorot === a && !k.sentuh && !area.terbuka);
     pasangT(tandaK, keran.tanda, k.sorot === 'keran' && !k.sentuh); for (const [a, e] of tandaP) pasangT(e, titikK.copy(bungkus.pelengkap.bidik[a]).setY(0.07), k.sorot === a && !k.sentuh);
     // petunjuk menuang hanya untuk dua kali pertama tiap cara; setelah itu bibir wajan yang menyala sudah cukup
     document.body.classList.toggle('membawa', !!h?.item); const it = h?.item, caraT = it && h.tahap === 'bawa' && !h.picu && !h.pernah && (pernahJ[it.jenis] ?? 0) < 3; if (h?.tahap === 'bawa' && itemLalu !== it) { itemLalu = it; pernahJ[it.jenis] = (pernahJ[it.jenis] ?? 0) + 1; } if (!it) itemLalu = null;
-    if (caraT) { const s = teks(k.sentuh ? 's.sentuh' : 's.klik').toLowerCase(), t = teks('ambil.cara', { nama: it.nama, s, apa: teks(`ambil.untuk.${it.jenis}`) }); if (cara.textContent !== t) cara.textContent = t; } pasangT(cara, titikK.set(0, 0.03, 0.1), !!caraT);
+    if (caraT) { const s = teks(k.sentuh ? 's.sentuh' : 's.klik').toLowerCase(), t = teks('ambil.cara', { nama: it.nama, s, apa: teks(`ambil.untuk.${it.jenis}`) }); if (cara.textContent !== t) cara.textContent = t; } pasangT(cara, titikK.set(DASAR.x, DASAR.y + WAJAN.D, DASAR.z + WAJAN.R), !!caraT, true); // tepat di bawah bibir dekat wajan, supaya isinya tidak tertutup
     belajar.maju(dt); pendar.atur(belajar.pendar); pendar.maju(dt); if (tPesan > 0 && (tPesan -= dt) <= 0) pesanE.classList.remove('tampil');
   }
-  const petunjuk = { aduk: 0, lempar: 0, ambil: 0 }; function selesai(n) { if (++petunjuk[n] === { aduk: 60, lempar: 2, ambil: 3 }[n]) document.querySelectorAll(`[data-petunjuk=${n}]`).forEach((e) => e.classList.add('sudah')); }
 
   // lempar: wajan diangkat ke atas lewat gagangnya, berhenti mendadak supaya isinya melayang, lalu turun menangkap. [waktu, naik, sisi gagang lebih tinggi (rad)]
   const JEJAK = [[0, 0, 0], [0.26, 0.135, 0.13], [0.36, 0.142, 0.05], [0.56, 0.085, 0.0], [0.72, 0.04, 0.0], [0.92, 0, 0]], PUTAR = new V(wajan.sisi.z, 0, -wajan.sisi.x);
@@ -132,7 +135,7 @@ async function mulai() {
 
     // sutil: mengejar titik bidik, terasa lebih berat saat menekan nasi
     alat0.p.copy(alat.p); alat0.q.copy(alat.q); const lempar = tLempar >= 0 && tLempar < 0.82, bw = ambil.aktif, L = lunak(ambil.letak), turun = (k.tekan || tahan > 0) && ketuk <= 0 && !lempar && !bw && ambil.letak < 0.35 ? 1 : 0; ketuk -= dt; tahan -= dt; tekan += (turun - tekan) * Math.min(1, dt * 15);
-    const parkir = lempar; lajuS = parkir || bw || ambil.letak > 0.35 ? 7 : lajuS + (24 - lajuS) * Math.min(1, dt * 5); geserP += ((parkir ? 1 : 0) - geserP) * Math.min(1, dt * 7); const laju = Math.min(lajuS, 24 - 9 * dorong); a.set(k.bidik.x, 0, k.bidik.y); if (parkir) a.set(0.14, 0, 0.08); if (ambil.letak > 0.35 || bw) a.set(0.172, 0, 0.088); b.copy(alat.titik); alat.titik.lerp(a, 1 - Math.exp(-dt * laju)); c.subVectors(alat.titik, b).divideScalar(Math.max(dt, 1e-3)); alat.kec.lerp(c, Math.min(1, dt * 16));
+    const parkir = lempar; lajuS = parkir || bw || ambil.letak > 0.35 ? 7 : lajuS + (24 - lajuS) * Math.min(1, dt * 5); geserP += ((parkir ? 1 : 0) - geserP) * Math.min(1, dt * 7); const laju0 = Math.min(lajuS, 24 - 9 * dorong); sepi = k.tekan || (k.sentuh ? k.jarinya : !ndcLalu.equals(k.ndc)) ? 0 : sepi + dt; ndcLalu.copy(k.ndc); const santai = !k.tekan && (sepi > 1.1 || (!k.sentuh && !k.diWajan)); if (santai && k.sentuh) k.bidik.lerp(ISTIRAHAT, Math.min(1, dt * 3.5)); if (santai) a.set(ISTIRAHAT.x, 0, ISTIRAHAT.y); else a.set(k.bidik.x, 0, k.bidik.y); if (parkir) a.set(0.14, 0, 0.08); if (ambil.letak > 0.35 || bw) a.set(0.172, 0, 0.088); const laju = santai && !parkir && !bw ? Math.min(laju0, 6) : laju0; b.copy(alat.titik); alat.titik.lerp(a, 1 - Math.exp(-dt * laju)); c.subVectors(alat.titik, b).divideScalar(Math.max(dt, 1e-3)); alat.kec.lerp(c, Math.min(1, dt * 16));
     const px = alat.titik.x, pz = alat.titik.z, Rs = WAJAN.Rs, ry = Rs - Math.sqrt(Rs * Rs - px * px - pz * pz); Y.set(-px, Rs - ry, -pz).normalize();
     // saat ditaruh, gagangnya menghadap pemain supaya tidak menghalangi jalan tangan ke bahan
     { const h = ambil.H.kanan, jauh = h.tahap === 'cekal' || h.tahap === 'bawa' || h.tahap === 'kembali' || (h.tahap === 'raih' && h.t > 0.05); ayun += jepit((jauh ? 1 : 0) - ayun, -dt * 6.5, dt * 5); }
@@ -146,7 +149,7 @@ async function mulai() {
     { b.copy(sutil.arah).applyQuaternion(alat.q); const naik = Math.asin(jepit(b.y, -1, 1)), dt2 = Math.hypot(b.x, b.z) || 1, hx = b.x / dt2, hz = b.z / dt2, pr = px * hx + pz * hz, sisa = Math.sqrt(Math.max(0, pr * pr + WAJAN.R ** 2 - px * px - pz * pz)) - pr;
       const batang = Math.atan2(WAJAN.D + 0.014 - ry, Math.max(0.05, sisa)), genggam = Math.asin(jepit((WAJAN.D + 0.055 - ry) / 0.34, 0, 0.85)) * lunak(jepit(1.7 - Math.abs(sisa - 0.32) / 0.08, 0, 1)), perlu = Math.max(batang, genggam), atas = Math.max(0.6, perlu), putar = naik < perlu ? perlu - naik : naik > atas ? (atas - naik) * 0.85 : 0; if (putar) alat.q.premultiply(Q.setFromAxisAngle(c.set(-hz, 0, hx), putar)); }
     X.set(1, 0, 0).applyQuaternion(alat.q); Z.set(0, 0, 1).applyQuaternion(alat.q); a.set(0, 1, 0).applyQuaternion(alat.q); const jangkau = BILAH.lebar * Math.abs(X.dot(Y)) + BILAH.panjang * Math.abs(Z.dot(Y)) + 0.003 * Math.abs(a.dot(Y)) + 0.0025;
-    alat.p.set(px, ry, pz).addScaledVector(Y, jangkau * (0.35 + 0.65 * 1)).add(DASAR).add(wok.goyang); alat.p.y += (1 - tekan) * 0.075 * (1 - L) + ly + (lempar ? 0.055 * lunak(jepit(tLempar / 0.2, 0, 1)) * lunak(jepit((0.82 - tLempar) / 0.2, 0, 1)) : 0);
+    alat.p.set(px, ry, pz).addScaledVector(Y, jangkau * (0.35 + 0.65 * 1)).add(DASAR).add(wok.goyang); alat.p.y += (1 - tekan) * RASA.layang * (1 - L) + ly + (lempar ? 0.055 * lunak(jepit(tLempar / 0.2, 0, 1)) * lunak(jepit((0.82 - tLempar) / 0.2, 0, 1)) : 0);
     bungkus.sutilnya(dt); sutil.grup.position.copy(alat.p); sutil.grup.quaternion.copy(alat.q);
 
     const W = { p: wok.p.toArray(), q: wok.q.toArray() }, S = { p: alat.p.toArray(), q: alat.q.toArray(), aktif: !lempar && !bungkus.sutilBebas }; nasi.f.maju(dt, { p: wok0.p.toArray(), q: wok0.q.toArray() }, W, { p: alat0.p.toArray(), q: alat0.q.toArray() }, S); masak.maju(dt, W, S, [alat.kec.x, alat.kec.y, alat.kec.z]); nasi.maju(dt, W);
@@ -164,7 +167,9 @@ async function mulai() {
     // kepala menoleh sedikit mengikuti tangan; wajan di ujung kiri dan rak di ujung kanan, jadi pandangan dasarnya di antara keduanya
     const tx = area.terbuka ? lihatX : k.sentuh ? k.bidik.x * 2.2 : k.ndc.x, ty = area.terbuka ? lihatY : k.sentuh ? -k.bidik.y * 2 : k.ndc.y; // selama daftar bahan terbuka kepala diam, supaya daftarnya mudah diklik
     lihatX += (tx - lihatX) * Math.min(1, dt * 3.2); lihatY += (ty - lihatY) * Math.min(1, dt * 3.2);
-    mata.set(-0.565 + lihatY * (lihatY > 0 ? 0.025 : 0.045) + ly * 0.35, -0.245 - lihatX * (lihatX > 0 ? 0.13 : 0.085) - ambil.condong.x * 0.3, 0); kamera.quaternion.setFromEuler(mata); kamera.position.copy(dasarMata).add(ambil.condong); kamera.position.y -= ambil.condong.length() * 0.13; kamera.position.x += lihatX * 0.022; kamera.position.y += Math.sin(waktu * 1.35) * 0.0016 + ly * 0.12; kamera.updateMatrixWorld(); bungkus.mata(dt);
+    const D = pandangan.dasar, A = pandangan.maju(dt, { ndc: k.ndc, sentuh: k.sentuh, boleh: !belajar.aktif && !bungkus.aktif && !ambil.aktif && !(k.sentuh && k.tekan), tahan: !!area.terbuka || k.tekan, kosong: !k.sorot, diWajan: k.diWajan });
+    mata.set(-D.tunduk + ANGKAT * A + lihatY * (lihatY > 0 ? 0.025 : 0.045) + ly * 0.35, -D.toleh - lihatX * (lihatX > 0 ? 0.13 : 0.085) - ambil.condong.x * 0.3, 0); kamera.quaternion.setFromEuler(mata);
+    kamera.position.set(D.x + lihatX * 0.022, D.y + 0.012 * A - ambil.condong.length() * 0.13 + Math.sin(waktu * 1.35) * 0.0016 + ly * 0.12, D.z + 0.02 * A).add(ambil.condong); kamera.updateMatrixWorld(); bungkus.mata(dt); for (const L of [kanan, kiri, bungkus.kiriB]) L.sambungBadan(kamera);
   }
   function gambar() { r.info.reset(); nasi.gambar(); genangan.gambar(waktu); panggung.gambar(waktu); }
   // grafisnya mati lalu menyala lagi: isi wajan dan semua keadaan tetap, hanya gambarnya yang dibuat ulang
@@ -174,7 +179,7 @@ async function mulai() {
   const tombol = $('#detail'); tombol.querySelector('b').textContent = teks(ringan ? 'menu.ringan' : 'menu.tinggi'); tombol.addEventListener('click', async () => { await simpanan.atur('detail', ringan ? 'tinggi' : 'ringan'); location.reload(); });
   const isiSiap = () => { nasi.siapSaji(DASAR.toArray()); for (let i = 0; i < 110; i++) langkah(1 / 50); };
   langkah(1 / 60); maju(1); document.body.classList.add('siap'); document.body.classList.toggle('sentuh', k.sentuh);
-  if (uji) { window.game = { THREE, panggung, simpanan, server, pintu, kalimatNilai, kertas, kresek, bungkus, D: WAJAN.D, genggam: wajan.genggam, keran, RASA, PEGANG, bahuDasar, kanan, kiri, masak, ambil, benda, suara, genangan, kucuran, tanda: perbaruiTanda, ambilBahan, area, pendar, belajar, hud, cincin, isiSiap, r, k, kamera, adegan, nasi, api, wok, alat, lampu, langkah, gambar, maju: (s, f) => { const n = Math.round(s * 60); for (let i = 0; i < n; i++) { f?.(i / 60); langkah(1 / 60); } } }; document.title = 'siap'; return; }
+  if (uji) { window.game = { THREE, panggung, pandangan, ISTIRAHAT, simpanan, server, pintu, kalimatNilai, kertas, kresek, bungkus, D: WAJAN.D, genggam: wajan.genggam, keran, RASA, PEGANG, bahuDasar, kanan, kiri, masak, ambil, benda, suara, genangan, kucuran, tanda: perbaruiTanda, ambilBahan, area, pendar, belajar, hud, cincin, isiSiap, r, k, kamera, adegan, nasi, api, wok, alat, lampu, langkah, gambar, maju: (s, f) => { const n = Math.round(s * 60); for (let i = 0; i < n; i++) { f?.(i / 60); langkah(1 / 60); } } }; document.title = 'siap'; return; }
   if (mengukur) { const { ukur } = await import('./tampilan/ukur.js'); window.hasilUkur = await ukur({ panggung, langkah, gambar, isiSiap, k, nasi, rombong, tangan: [kanan.grup, kiri.grup], tajamMaks: panggung.rasio, cepat: /ukur=cepat/.test(location.search) }); return; }
 
   siapkanLuring(); if (simpanan.get('belajar') !== 'sudah') belajar.sapa();

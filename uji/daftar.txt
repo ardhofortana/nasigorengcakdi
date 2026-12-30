@@ -75,6 +75,8 @@ main | node uji/pulih.cjs uji
 main | node uji/pulih.cjs uji-ringan
 main | node uji/ukur.cjs
 main | node uji/jalan.cjs
+main | node uji/lihat.cjs mouse
+main | node uji/lihat.cjs sentuh
 jadi | node uji/luring.cjs mati
 jadi | node uji/luring.cjs versi
 jadi | node uji/jadi.cjs $HASIL 5188 masak

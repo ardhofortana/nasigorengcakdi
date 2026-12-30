@@ -12,8 +12,8 @@ for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let d = -1; d <
 const TIDUR = 60, serupa = (A, B) => { for (let i = 0; i < 3; i++) if (Math.abs(A.p[i] - B.p[i]) > 2e-6) return false; for (let i = 0; i < 4; i++) if (Math.abs(A.q[i] - B.q[i]) > 2e-6) return false; return true; };
 const TETANGGA = Int32Array.from(LUAR), jepitKotak = (v, n) => (v < 1 ? 1 : v > n - 2 ? n - 2 : v | 0);
 // Angka penentu rasa: gesekan antarbutir, ke wajan, ke bilah, batas diam (m/s), tegaknya bilah saat mendorong (rad),
-// dan jangkauan tambahan di tepi bilah (m)
-export const RASA = { butir: 0.55, wajan: 0.34, bilah: 0.6, diam: 0.035, tegak: 1.24, tepi: 0.027 };
+// jangkauan tambahan di tepi bilah (m), dan tinggi sutil melayang saat tidak menekan (m): lebih rendah dari 5 cm sudah menyenggol nasi
+export const RASA = { butir: 0.55, wajan: 0.34, bilah: 0.6, diam: 0.035, tegak: 1.24, tepi: 0.027, layang: 0.055 };
 const putar = (q, x, y, z, o) => { // o = q * v
   const [a, b, c, w] = q, tx = 2 * (b * z - c * y), ty = 2 * (c * x - a * z), tz = 2 * (a * y - b * x);
   o[0] = x + w * tx + b * tz - c * ty; o[1] = y + w * ty + c * tx - a * tz; o[2] = z + w * tz + a * ty - b * tx; return o;

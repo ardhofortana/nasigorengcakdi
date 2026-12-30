@@ -1,9 +1,9 @@
 // Jalan malam di depan rombong: satu gambar panorama dari Blender (alat/jalan) yang dilihat dari mata penjual, ditempel di
 // permukaan aspal lalu dinding melengkung. Lampunya sudah ada di gambar, jadi tidak ada lampu, bayangan, atau hitungan tambahan.
 import * as THREE from 'three';
-export const MATA = new THREE.Vector3(0.15, 0.785, 0.85); // titik pandang saat panorama dibuat; sama dengan dasarMata di main.js
+const PUSAT = new THREE.Vector3(0.15, 0.785, 0.85); // titik pandang saat panorama dibuat
 const TANAH = 1.735, JAUH = 9, KIRI = -58, KANAN = 82, BAWAH = -62, ATAS = 26, TERANG = 3; // sudut dalam derajat, sama dengan bangun.py; TERANG sama dengan jadi.py
-export const TURUN = 0.27; // rad: panorama ditundukkan sedikit, supaya ruko dan gapura terlihat walau penjual menunduk ke wajan
+export const PUTAR = 9 * Math.PI / 180; // panorama dibuat serong 9 derajat (PUTAR di bangun.py); diputar balik supaya jalannya sejajar rombong. Jangan pernah ditundukkan: jalan dan rombong jadi terlihat dari dua sudut
 
 export async function muatJalan(ringan) {
   const t = await new THREE.TextureLoader().loadAsync(`./assets/${ringan ? 'jalan_kecil' : 'jalan'}.webp`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
@@ -20,5 +20,5 @@ export function buatJalan(peta, ringan) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(F);
   const bahan = new THREE.MeshBasicMaterial({ map: peta, vertexColors: true, color: new THREE.Color().setScalar(TERANG * (ringan ? 0.95 : 0.8)), fog: false });
   if (!ringan) bahan.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = min(outgoingLight, vec3(1.12));\n#include <opaque_fragment>'); }; // di bawah ambang efek mekar: yang mekar cukup bohlam rombong
-  const m = new THREE.Mesh(g, bahan); m.name = 'jalan'; m.position.copy(MATA); m.rotation.x = -TURUN; return m;
+  const m = new THREE.Mesh(g, bahan); m.name = 'jalan'; m.position.copy(PUSAT); m.rotation.y = PUTAR; return m;
 }

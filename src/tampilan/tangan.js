@@ -53,10 +53,18 @@ export class Lengan {
       const r = (1 + 0.16 * dl) * tutup, ra = (0.0618 - dalam + lip - kelim) * r, rb = (0.0562 - dalam + lip - kelim) * r; p.set(0, 0, SIKU).addScaledVector(sumbu, t).addScaledVector(ex, Math.cos(a) * ra).addScaledVector(ey, Math.sin(a) * rb - 0.003); K.setXYZ(i, p.x, p.y, p.z); W.setXY(i, W.getX(i) * 6, v * 5);
     }
     kain.computeVertexNormals(); const l = this.kaus = new THREE.Mesh(kain, bahanKain()); l.castShadow = l.receiveShadow = true; l.frustumCulled = false; this.tulang[RUAS + 1].add(l);
+    // bahu baju: menyambung ujung lengan kaus ke badan di bawah mata, supaya lengannya tidak tampak terputus
+    const bj = new THREE.CylinderGeometry(1, 1, 1, 40, 14, true).rotateX(-Math.PI / 2), J = bj.attributes.position, UJ = bj.attributes.uv; for (let i = 0; i < J.count; i++) { const a = Math.atan2(J.getY(i), J.getX(i)), t = J.getZ(i) + 0.5, r = 0.0685 + 0.045 * t * t + 0.0034 * Math.sin(a * 2 + t * 9) + 0.0022 * Math.sin(a * 5 - t * 13 + 0.7); J.setXYZ(i, Math.cos(a) * r, Math.sin(a) * r * 0.94, t); UJ.setXY(i, UJ.getX(i) * 6, t * 6); }
+    bj.computeVertexNormals(); const pd = this.pundak = new THREE.Mesh(bj, l.material); pd.receiveShadow = true; pd.frustumCulled = false; this.grup.add(pd); this.badan = new V();
     // kerangka genggaman tiap pose di ruang tangan: a (menuju kelingking), y (punggung tangan), c (menuju siku)
     const rangka = (e) => { const a = e.arah.clone(), t = e.titik.clone(); a.x *= s; t.x *= s; const y = new V(0, 1, 0).addScaledVector(a, -a.y).normalize(); return { t, q: new Q4().setFromRotationMatrix(new THREE.Matrix4().makeBasis(a, y, new V().crossVectors(a, y)).invert()) }; };
     this.rangka = [rangka(dasar), ...dasar.pose.map(rangka)]; this.nama = ['dasar', ...dasar.pose.map((e) => e.nama)]; this.bobot = this.nama.map((_, i) => (i ? 0 : 1)); this.titik = new V(); this.balik = new Q4(); m.morphTargetInfluences = dasar.pose.map(() => 0);
     Object.assign(this, { b: new V(), y0: null, z0: new V(), psi: 0, B: new THREE.Matrix4(), S: new V(), W: new V(), E: new V(), X: new V(), Y: new V(), Z: new V(), f: new V(), g: new V(), u: new V(), v0: new V(), v1: new V(), h: new V(), P: new V(), Bh: new V(), _a: new V(), _c: new V(), _q: new Q4(), _p: new Q4(), _m: new THREE.Matrix4(), sendi: {} });
+  }
+  // Badan pemain ada tepat di bawah mata; dipanggil setelah kamera dan lengannya selesai diatur
+  sambungBadan(kamera) {
+    const { S, badan: b, pundak: p, _a: a, _c: c } = this; kamera.getWorldDirection(a).setY(0).normalize(); c.set(-a.z, 0, a.x); b.copy(kamera.position).addScaledVector(c, this.s * 0.21).addScaledVector(a, -0.03); b.y -= 0.42;
+    p.position.copy(S); p.quaternion.setFromUnitVectors(c.set(0, 0, 1), a.subVectors(b, S).normalize()); p.scale.set(1, 1, b.distanceTo(S));
   }
   // Ubah genggaman pelan-pelan menuju satu pose
   pose(nama, laju) { const k = Math.max(0, this.nama.indexOf(nama)), B = this.bobot; let j = 0; for (let i = 0; i < B.length; i++) { B[i] += ((i === k ? 1 : 0) - B[i]) * laju; j += B[i]; } for (let i = 0; i < B.length; i++) { B[i] /= j; if (i) this.kulit.morphTargetInfluences[i - 1] = B[i]; } }

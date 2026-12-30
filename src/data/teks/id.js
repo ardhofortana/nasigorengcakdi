@@ -8,7 +8,6 @@ export default {
   s: { klik: 'Klik', sentuh: 'Sentuh' },
 
   layar: { judul: 'Wajan nasi goreng dari sudut pandang penjual', memuat: 'Menyalakan kompor…', putar: 'Putar HP-mu ke samping', gagal: 'Game gagal dimuat. Coba buka di Chrome atau Safari versi terbaru.', pulih: 'Grafisnya sempat mati. Menyalakan lagi…' },
-  petunjuk: { ambil: '<kbd>Klik</kbd> botol, sayur, telur, atau nasi', aduk: '<kbd>Tahan klik</kbd> lalu gerakkan: aduk', lempar: '<kbd>Spasi</kbd> lempar wajan', jempol: 'Sentuh botol, sayur, telur, atau nasi. Geser jari: aduk' },
   tombol: { kembali: 'Kembali ke wajan', buka_lipatan: 'Buka lipatan terakhir', porsi: 'Isi satu bungkus', angka: 'Isi kresek', lempar: 'Lempar wajan', api: 'Besar api', api0: 'Api kecil', api1: 'Api sedang', api2: 'Api besar', keran: 'Keran gas' },
   menu: { nama: 'Menu', cara: 'Cara masak', ulang: 'Ulang dari kosong', suara: 'Suara', nyala: 'Nyala', mati: 'Mati', detail: 'Detail', tinggi: 'Tinggi', ringan: 'Ringan', fps: 'FPS', terendah: ', terendah {n}' },
 

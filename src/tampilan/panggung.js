@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { Efek } from './efek.js';
+import { sudutLensa } from './pandangan.js';
 
 // Di layar besar, piksel sebanyak ini sudah tajam; lebihnya hanya memperlambat (MacBook Air menggambar 5,1 juta piksel tiap frame)
 const PIKSEL = 3.2e6;
@@ -21,8 +22,7 @@ export class Panggung {
   }
   efek() { if (!this.ringan) { this.film = new Efek(this.r); this.bloom = this.film.bloom; } }
   ubah() {
-    const w = innerWidth, h = innerHeight, { r, kamera, film } = this, rasio = Math.min(this.rasio, Math.sqrt(PIKSEL / (w * h))); r.setPixelRatio(rasio); r.setSize(w, h, false); film?.ukuran(r.domElement.width, r.domElement.height); kamera.aspect = w / h; kamera.fov = w / h > 1.9 ? 59 : w / h < 1.5 ? 72 : 66;
-    const geser = h < 520 ? 0.015 : 0; if (geser) kamera.setViewOffset(w, h, 0, h * geser, w, h); else kamera.clearViewOffset(); this.padaUbah(kamera.fov); kamera.updateProjectionMatrix();
+    const w = innerWidth, h = innerHeight, { r, kamera, film } = this, rasio = Math.min(this.rasio, Math.sqrt(PIKSEL / (w * h))); r.setPixelRatio(rasio); r.setSize(w, h, false); film?.ukuran(r.domElement.width, r.domElement.height); kamera.aspect = w / h; kamera.fov = sudutLensa(w / h); this.padaUbah(kamera.fov); kamera.updateProjectionMatrix();
   }
   tajam(rasio) { this.rasio = rasio; this.ubah(); }
   gambar(waktu) { if (this.film) this.film.render(this.adegan, this.kamera, waktu); else this.r.render(this.adegan, this.kamera); }

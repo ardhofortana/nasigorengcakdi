@@ -4,14 +4,8 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#07060a;color:#fff8ea;font:600 18px/1.2 'Barlow Condensed','Arial Narrow',sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
 #layar{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
-.papan{background:rgba(18,13,8,.78);border-radius:9px;padding:5px 6px 5px 14px;display:flex;align-items:center;gap:4px}
-#bawah{pointer-events:none}
 button{font:inherit;color:#fff8ea;border:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
-.petunjuk{position:fixed;right:24px;bottom:var(--tepi);transition:opacity .15s;padding:11px 16px;gap:10px;flex-direction:column;align-items:flex-start}.petunjuk span{white-space:nowrap}
-kbd{font:inherit;border:2px solid #fff8ea;border-radius:6px;padding:0 8px;margin-right:5px}
-[data-petunjuk].sudah{display:none}.petunjuk:not(:has(span:not(.sudah))){display:none}
-.jempol{display:none;padding:8px 14px}
 /* ikon garis tipis, semuanya sejajar dan sama besar: Lempar di kiri, tiga besar api di tengah */
 .ikon{position:fixed;bottom:var(--tepi);width:var(--ikon);height:var(--ikon);padding:0;border-radius:50%;color:rgba(255,248,234,.88);background:rgba(18,13,8,.3);transition:color .15s,background .15s}
 .ikon svg{display:block;width:100%;height:100%}.ikon:hover{color:#fff}.ikon:active{color:#ffd23f}
@@ -27,28 +21,29 @@ kbd{font:inherit;border:2px solid #fff8ea;border-radius:6px;padding:0 8px;margin
 #menu button,#menu p{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:42px;margin:0;padding:0 12px;border-radius:7px;background:none;color:inherit;font:inherit;text-align:left}#menu button:hover{background:rgba(255,248,234,.12)}#menu b{font-weight:600;color:#ffd23f}#menu p{color:#cfc3aa}#menu p b{color:inherit}
 #tanda{position:fixed;inset:0;pointer-events:none;overflow:hidden}#tanda span{position:absolute;left:0;top:0;padding:4px 9px;border-radius:6px;background:rgba(18,13,8,.82);font-size:16px;white-space:nowrap;opacity:0;transition:opacity .18s}#tanda .tampil{opacity:1}
 #tanda .cara{font-size:18px}#pesan{position:fixed;left:50%;top:22%;transform:translateX(-50%);padding:9px 16px;border-radius:8px;background:rgba(18,13,8,.86);opacity:0;transition:opacity .2s;pointer-events:none}#pesan.tampil{opacity:1}
-.sentuh .petunjuk{display:none}.sentuh #tanda span{font-size:13px;padding:2px 6px}.sentuh #tanda .cara{font-size:16px}body.sentuh .jempol{position:fixed;top:112px;left:max(14px,env(safe-area-inset-left));font-size:16px;white-space:nowrap}
-.sentuh .jempol:not(.sudah){display:flex}
+.sentuh #tanda span{font-size:13px;padding:2px 6px}.sentuh #tanda .cara{font-size:16px}
 #putar,#muat{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#0b0806;font-size:26px}
 #putar{display:none}#putar p,#muat p{margin:0;padding:0 24px;text-align:center}
 .bar{width:220px;height:8px;border-radius:4px;background:#3a2c1c;overflow:hidden}#isi{height:100%;width:0;background:#ffd23f;transition:width .25s}
 #muat{transition:opacity .5s}.siap #muat{opacity:0;pointer-events:none}
 @media (orientation:portrait) and (pointer:coarse){#putar{display:flex}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}#daftar button{animation:none}}
-.memilih .petunjuk,.memilih .jempol,.membawa .petunjuk,.membawa .jempol{opacity:0}
 /* di HP wajan bisa berada di bawah ikon lempar saat kepala menoleh; selagi memegang bahan, sentuhannya diteruskan ke wajan */
 .membawa #lempar,.membawa:not(.belajar) .api{pointer-events:none;opacity:.4}
-/* indikator Kematangan dan Rasa. Ukuran dan letaknya mengikuti desain di layar 2047 x 1158: 360 x 140 px, 46 px dari kiri, 40 px dari atas */
-#hud{position:fixed;left:max(2.25vw,env(safe-area-inset-left));top:3.45vh;z-index:1;pointer-events:none;font-size:clamp(14.5px,1.075vw,22px);width:16.4em;height:6.36em;border-radius:.55em;background:rgba(11,8,4,.74);color:#fff8ea}
+/* indikator Kematangan dan Rasa. Ukurannya mengikuti desain di layar 2047 x 1158: 360 x 140 px. Letaknya di kanan bawah, sejajar tombol api, supaya jalan dan pembeli tidak tertutup */
+#hud{position:fixed;right:max(24px,env(safe-area-inset-right));bottom:var(--tepi);z-index:1;pointer-events:none;font-size:clamp(14.5px,1.075vw,22px);width:16.4em;height:6.36em;border-radius:.55em;background:rgba(11,8,4,.74);color:#fff8ea}
 #hud .h{position:absolute;left:3.45em;right:.9em;height:2.1em}#hud .h:nth-child(1){top:.72em}#hud .h:nth-child(2){top:3.54em}
 #hud svg{position:absolute;left:-2.68em;top:0;width:2.05em;height:2.05em;padding:.42em;border:.085em solid #fff8ea;border-radius:50%}
 #hud b,#hud em{position:absolute;top:.08em;font-style:normal;font-weight:700;line-height:1.1;white-space:nowrap}#hud b{left:0}#hud em{right:0;transition:color .2s}
 #hud .ruas{position:absolute;left:0;right:0;top:1.48em;height:.27em;display:flex;gap:.27em}#hud i{flex:1;border-radius:.14em;background:#5a5145;transition:background .2s}#hud u{position:absolute;top:-.17em;bottom:-.17em;width:.19em;margin-left:-.09em;border-radius:.09em;background:#fff;transition:left .15s linear}
-.sentuh #hud{left:max(14px,env(safe-area-inset-left));top:12px}.membungkus #hud{display:none}
+/* di HP lebarnya mengikuti sisa ruang di kanan tombol api; di HP yang sangat kecil naik ke atas deretan tombol */
+@media (max-height:480px){#hud{--kanan:max(16px,env(safe-area-inset-right));right:var(--kanan);width:15.2em;font-size:clamp(11px,calc((50vw - 1.5*var(--ikon) - 20px - var(--kanan))/15.2),14.5px)}}
+@media (max-height:480px) and (max-width:640px){#hud{font-size:12px;bottom:calc(var(--tepi) + var(--ikon) + 8px)}}
+.membungkus #hud{display:none}
 #balik.ingat{border-color:#ffd23f;color:#ffd23f;box-shadow:0 0 0 4px rgba(255,210,63,.35)}
 /* membungkus: hanya bar porsi dan panah kembali; semua tombol memasak disembunyikan */
 [hidden]{display:none!important}
-.membungkus .ikon,.membungkus .api,.membungkus .petunjuk,.membungkus .jempol,.membungkus #cara,.membungkus #ulang,.membungkus #tanda{display:none!important}
+.membungkus .ikon,.membungkus .api,.membungkus #cara,.membungkus #ulang,.membungkus #tanda{display:none!important}
 #balik{position:fixed;left:max(24px,env(safe-area-inset-left));top:max(18px,env(safe-area-inset-top));width:48px;height:48px;padding:0;display:grid;place-items:center;border:2px solid rgba(255,255,255,.75);border-radius:50%;background:rgba(10,8,6,.28);color:#fff;z-index:3}#balik svg{width:24px;height:24px}#balik:hover{background:rgba(10,8,6,.5)}
 #porsi{position:fixed;left:50%;top:max(24px,env(safe-area-inset-top));transform:translateX(-50%);width:260px;height:16px;padding:2px;border:2px solid rgba(255,255,255,.9);border-radius:8px;background:rgba(10,8,6,.55);pointer-events:none;transition:top .2s}
 #angka{position:fixed;left:0;top:0;min-width:58px;padding:4px 0;border:2px solid rgba(255,255,255,.9);border-radius:20px;background:rgba(20,12,6,.62);color:#fff;font-size:20px;font-weight:700;line-height:1.2;text-align:center;pointer-events:none;z-index:2}#angka.penuh{background:#fff;color:#1b1308}
@@ -68,9 +63,9 @@ kbd{font:inherit;border:2px solid #fff8ea;border-radius:6px;padding:0 8px;margin
 .ikon.pendar,.api .ikon.pendar{color:#ffd23f;animation:pendar 1.7s ease-in-out infinite}@keyframes pendar{0%,100%{background:rgba(255,165,28,.42);box-shadow:0 0 26px 12px rgba(255,165,28,.5)}50%{background:rgba(255,165,28,.16);box-shadow:0 0 18px 4px rgba(255,165,28,.18)}}
 #geser{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .15s;filter:drop-shadow(0 1px 3px rgba(20,12,4,.75))}#geser.ada{opacity:1}#geser.ada path{stroke-dasharray:var(--p);animation:tarik 1.7s ease-in-out infinite}@keyframes tarik{0%{stroke-dashoffset:var(--p)}45%,85%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}#belajar.tawaran #geser{display:none}
 /* selama belajar hanya tombol yang diperlukan yang tampil, dan yang tidak disorot tidak menghalangi sentuhan ke wajan */
-.belajar .petunjuk,.belajar .jempol,.belajar #tanda,.belajar #gear,.belajar #menu,.belajar:not([data-sorot=api]) .api{display:none!important}.belajar:not([data-sorot=lempar]):not([data-sorot='']) #lempar{pointer-events:none}.belajar #pesan{z-index:3;top:auto;bottom:28px}.belajar.sentuh #pesan{bottom:18px}.belajar[data-sorot=api] #pesan{bottom:calc(var(--tepi) + var(--ikon) + 14px)}
+.belajar #tanda,.belajar #gear,.belajar #menu,.belajar:not([data-sorot=api]) .api{display:none!important}.belajar:not([data-sorot=lempar]):not([data-sorot='']) #lempar{pointer-events:none}.belajar #pesan{z-index:3;top:auto;bottom:28px}.belajar.sentuh #pesan{bottom:18px}.belajar[data-sorot=api] #pesan{bottom:calc(var(--tepi) + var(--ikon) + 14px)}
 @media (max-height:480px){#gear{right:max(16px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));width:44px;height:44px}#menu{right:max(16px,env(safe-area-inset-right));top:calc(max(12px,env(safe-area-inset-top)) + 52px)}:root{--ikon:clamp(62px,19.5vh,88px)}#balik{left:max(16px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));width:40px;height:40px}#balik svg{width:20px;height:20px}#porsi{width:190px;height:14px;top:max(16px,env(safe-area-inset-top))}#belajar .lewati{right:max(16px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));height:40px}}
 /* halaman ukur */
-.mengukur #hud,.mengukur #gear,.mengukur .api,.mengukur #lempar,.mengukur .petunjuk,.mengukur #tanda,.mengukur .jempol{display:none!important}
+.mengukur #hud,.mengukur #gear,.mengukur .api,.mengukur #lempar,.mengukur #tanda{display:none!important}
 #ukur{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:50;padding:8px 14px;border-radius:10px;background:rgba(12,10,8,.86);color:#fff;font:600 16px/1.25 'Barlow Condensed',sans-serif;white-space:nowrap}
 #ukur.jadi{inset:0;transform:none;border-radius:0;background:#0c0a08;padding:12px max(18px,env(safe-area-inset-left));white-space:normal;overflow:auto}#ukur h2{margin:0;font-size:20px}#ukur p{margin:3px 0 8px;color:#cfc6b8;font-size:14px}#ukur>div{columns:2;column-gap:28px}#ukur>div>div{display:flex;gap:10px;padding:6px 0;border-bottom:1px solid #332c24;break-inside:avoid;font-size:16px}#ukur span{flex:1}#ukur i{width:46px;text-align:right;font-style:normal;color:#ffd23f}@media (orientation:portrait){#ukur>div{columns:1}}
