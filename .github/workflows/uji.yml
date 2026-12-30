@@ -36,7 +36,7 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
       - run: npm ci && npm install --no-save "playwright@$PLAYWRIGHT" && npx playwright install --with-deps --only-shell chromium
-      - run: set -- ${{ matrix.bagian }}; BAGI=$2 JALUR=2 LAMBAT=3 BATAS=400 bash uji/semua.sh "$1"
+      - run: set -- ${{ matrix.bagian }}; BAGI=$2 JALUR=2 LAMBAT=3 BATAS=700 bash uji/semua.sh "$1"
   coba:
     needs: [aturan, permainan]
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/claude/')

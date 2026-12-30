@@ -2,7 +2,7 @@
 const { chromium } = require('playwright');
 (async () => { const [, , dir, port, bagian = 'masak'] = process.argv, b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: 640, height: 360 } }), err = [], minta = []; let gagal = 0;
   p.on('pageerror', (e) => err.push(e.message)); p.on('console', (m) => m.type() === 'error' && err.push(m.text().slice(0, 300))); p.on('requestfailed', (r) => err.push('gagal ' + r.url())); p.on('request', (r) => minta.push(r.url()));
-  const cek = (n, ok, d) => { if (!ok) gagal++; console.log(ok ? 'OK  ' : 'GAGAL', bagian, n, JSON.stringify(d ?? '')); }, foto = (n) => p.screenshot({ path: `${dir}/${n}.png` }); await p.goto(`http://localhost:${port}/`); await p.waitForSelector('body.siap', { timeout: 45000 }); await p.waitForTimeout(1500);
+  const cek = (n, ok, d) => { if (!ok) gagal++; console.log(ok ? 'OK  ' : 'GAGAL', bagian, n, JSON.stringify(d ?? '')); }, foto = async (n) => { if (!process.env.LAMBAT) await p.screenshot({ path: `${dir}/${n}.png` }); }; /* hanya untuk dilihat orang; di mesin GitHub dilewati karena lama */ await p.goto(`http://localhost:${port}/`); await p.waitForSelector('body.siap', { timeout: 45000 }); await p.waitForTimeout(1500);
   const tunggu = (f, x, ms = 25000) => p.waitForFunction(f, x, { timeout: ms }).then(() => true).catch(() => false), tengah = async (l) => { const r = await p.locator(l).boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
   cek('kunjungan pertama disambut tawaran belajar', await p.isVisible('#belajar .ya') && /Belajar masak/.test(await p.textContent('#belajar b')));
   if (bagian === 'masak') { // langkah pertama tutorial, persis seperti pemain baru
