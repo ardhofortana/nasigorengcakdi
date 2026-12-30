@@ -106,7 +106,7 @@ export class Bungkus {
     if (this.tahap === 'sendok' || this.tahap === 'masuk') { const a = this.penuh ? null : this.pelengkap.di(e.clientX, e.clientY); if (a) this.pesan(teks('bungkus.porsi_dulu')); else this.sentuhSendok(); } else if (this.tahap === 'karet') { if (!this.pelengkapDi(e.clientX, e.clientY)) this.sentuhKaret(e.clientX, e.clientY); } else if (this.tahap === 'pilih') this.memilihDi(e.clientX, e.clientY); else if (this.kr.sibuk) this.kr.turun(e.clientX, e.clientY);
   }
   sinarDari(x, y) { (this._n ??= new THREE.Vector2()).set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2); this.sinar.setFromCamera(this._n, this.kamera); return this.sinar; }
-  memilihDi(x, y) { const { ray } = this.sinarDari(x, y), o = this._a; if (this.kr.siap && ray.intersectBox(this.kr.M.kotak, o)) this.kr.mulai(); else if (this.pelengkap.di(x, y)) this.mintaLengkap(this.pelengkap.di(x, y)); else if (ray.intersectBox(this.kotak, o)) this.lanjut(); else if (ray.intersectBox(this.wokB, o)) this.keluar(); }
+  memilihDi(x, y) { const { ray } = this.sinarDari(x, y), o = this._a; if (this.padaJadi?.(ray, o)) return; if ((this.kr.siap && ray.intersectBox(this.kr.M.kotak, o)) || this.kr.diBungkusan(ray, o)) this.kr.mulai(); else if (this.pelengkap.di(x, y)) this.mintaLengkap(this.pelengkap.di(x, y)); else if (ray.intersectBox(this.kotak, o)) this.lanjut(); else if (ray.intersectBox(this.wokB, o)) this.keluar(); }
   geser(e) { const j = this.mulaiJari; if (!j || e.pointerId !== j.id) return; j.x = e.clientX; j.y = e.clientY; }
   lepas(e) {
     const j = this.mulaiJari; if (!j || (e && e.pointerId !== j.id)) return; this.mulaiJari = null; const singkat = performance.now() - j.t < 320;

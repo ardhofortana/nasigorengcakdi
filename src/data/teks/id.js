@@ -19,12 +19,17 @@ export default {
   },
 
   ambil: { taruh: 'Taruh lagi', wajan_penuh: 'Wajan sudah penuh', cara: '{nama}: {s} wajan untuk {apa}', untuk: { telur: 'memecah', jumput: 'melempar', botol: 'menuang, tahan untuk lebih banyak', sendok: 'memasukkan' } },
+  pembeli: {
+    angka1: 'satu', angka2: 'dua', angka3: 'tiga', angka4: 'empat',
+    minta1: 'Bang, {menu} {kata} ya', minta2: '{kata} {menu}, Bang. Dibungkus', minta3: 'Bang, pesan {menu} {kata}',
+    ringkas: '{n} {menu}', pesanannya: 'Pesanannya {n} {menu}', beda: 'Isi kreseknya beda. Pesanannya {n} {menu}', serahkan: '{s} kreseknya untuk menyerahkan', isi_beda: 'Pesanannya {menu}', uang: 'Uang',
+  },
   bungkus: { nasi_habis: 'Nasinya habis, masak lagi dulu', porsi_dulu: 'Penuhi porsinya dulu', buka_dulu: 'Buka lagi dulu: geser lipatannya ke {arah}', giliran: 'Sekarang giliran {nama} dulu', di_atas_nasi: '{nama} ditaruh di atas nasi yang sudah di kertas', sudah_cukup: '{nama}nya sudah cukup', isi_dulu: 'Masukkan bungkusannya dulu', arah: { bawah: 'bawah', atas: 'atas', kanan: 'kanan', kiri: 'kiri' } },
 
   ukur: {
     judul: 'Hasil ukur', sedang: 'Mengukur {i} dari {n}. Biarkan sampai selesai', pesan: 'Screenshot halaman ini. Persen = beban yang hilang kalau bagian itu dimatikan',
     ringkas: '{fps} FPS (layar {layar}) · {w}×{h} @{d} · {beban} · hitungan {fisika} ms (butir {butir}) · siap {siapkan} ms',
-    baris: { semua: 'Semua menyala', bayangan: 'Bayangan tidak digambar ulang', lampu: 'Tanpa semua lampu kecil', efek: 'Tanpa efek kamera', halus: 'Tanpa penghalus tepi', separuh: 'Penghalus tepi separuh', buram: 'Ketajaman rendah', api: 'Tanpa api dan asap', nasi: 'Tanpa isi wajan', rombong: 'Tanpa rombong', tangan: 'Tanpa tangan', gabung: 'Bayangan dan penghalus tepi', semua_akhir: 'Semua menyala, diulang' },
+    baris: { semua: 'Semua menyala', bayangan: 'Bayangan tidak digambar ulang', lampu: 'Tanpa semua lampu kecil', efek: 'Tanpa efek kamera', halus: 'Tanpa penghalus tepi', separuh: 'Penghalus tepi separuh', buram: 'Ketajaman rendah', api: 'Tanpa api dan asap', nasi: 'Tanpa isi wajan', rombong: 'Tanpa rombong', tangan: 'Tanpa tangan', pembeli: 'Tanpa pembeli', gabung: 'Bayangan dan penghalus tepi', semua_akhir: 'Semua menyala, diulang' },
   },
 
   belajar: {

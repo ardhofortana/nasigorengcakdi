@@ -1,6 +1,7 @@
 // Kresek bening bergagang: tumpukan rapi di atas kertas minyak, selembar yang ditarik, terbuka berdiri di meja, gagang disatukan, lalu diikat.
 // Satu kisi melingkar untuk semua bentuknya. Bentuk tetapnya dihitung sekali saat memuat; saat bergerak tinggal dicampur, jadi ringan di HP.
 import * as THREE from 'three';
+import { jinak } from './bahan.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LETAK, RAK } from './letak.js';
 import { SOROT } from './pendar.js';
@@ -28,7 +29,7 @@ const beriKusut = (s, k) => {
 };
 const plastik = (sisi, dasar) => {
   const m = new THREE.MeshPhysicalMaterial({ color: 0xf6f8fc, roughness: 0.24, metalness: 0, specularIntensity: 1, clearcoat: 0.35, clearcoatRoughness: 0.18, transparent: true, depthWrite: false, side: sisi, emissive: 0xc9c3ba, emissiveIntensity: 0 }); m.userData.dasar = { value: dasar }; m.userData.asli = dasar;
-  m.onBeforeCompile = (s) => { s.uniforms.uDasar = m.userData.dasar; beriKusut(s, 1); s.fragmentShader = s.fragmentShader.replace('#include <common>', 'uniform float uDasar;\n#include <common>').replace('#include <opaque_fragment>', 'float kil = dot(outgoingLight, vec3(.3, .5, .2)), mir = pow(1. - abs(dot(normalize(normal), normalize(vViewPosition))), 1.7); diffuseColor.a = clamp(uDasar + .5 * mir + .6 * smoothstep(.42, 1.5, kil), 0., .94); outgoingLight = min(outgoingLight, vec3(1.5));\n#include <opaque_fragment>'); };
+  m.onBeforeCompile = (s) => { jinak(s); s.uniforms.uDasar = m.userData.dasar; beriKusut(s, 1); s.fragmentShader = s.fragmentShader.replace('#include <common>', 'uniform float uDasar;\n#include <common>').replace('#include <opaque_fragment>', 'float kil = dot(outgoingLight, vec3(.3, .5, .2)), mir = pow(1. - abs(dot(normalize(normal), normalize(vViewPosition))), 1.7); diffuseColor.a = clamp(uDasar + .5 * mir + .6 * smoothstep(.42, 1.5, kil), 0., .94); outgoingLight = min(outgoingLight, vec3(1.05));\n#include <opaque_fragment>'); };
   m.customProgramCacheKey = () => 'kresek'; return m;
 };
 

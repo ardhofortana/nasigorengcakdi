@@ -2,7 +2,7 @@
 // Hanya dimuat kalau diminta, dan tidak mengubah permainan.
 import { t } from '../data/teks.js';
 const tengah = (L) => { const a = [...L].sort((x, y) => x - y); return a[a.length >> 1]; }, bingkai = () => new Promise((f) => requestAnimationFrame(f));
-export async function ukur({ panggung: P, langkah, gambar, isiSiap, k, nasi, rombong, tangan, tajamMaks, cepat }) {
+export async function ukur({ pembeli, panggung: P, langkah, gambar, isiSiap, k, nasi, rombong, tangan, tajamMaks, cepat }) {
   const { r, adegan } = P, gl = r.getContext(), titik = new Uint8Array(4), kotak = document.createElement('div'); kotak.id = 'ukur'; document.body.append(kotak); document.body.classList.add('mengukur');
   const butir = nasi.f, asli = butir.maju; let tButir = 0; butir.maju = function (...a) { const m = performance.now(), h = asli.apply(this, a); tButir += performance.now() - m; return h; };
   isiSiap(); k.padaApi(k.api = 2); k.tekan = true; let n = 0;
@@ -13,7 +13,7 @@ export async function ukur({ panggung: P, langkah, gambar, isiSiap, k, nasi, rom
   const lampu = [], api = []; adegan.traverse((o) => { if (o.isPointLight) lampu.push(o); if (o.isMesh && o.material.uniforms?.kisi) api.push(o); }); const lihat = (L) => [() => L.forEach((o) => { o.visible = false; }), () => L.forEach((o) => { o.visible = true; })], bayang = [() => { r.shadowMap.autoUpdate = false; }, () => { r.shadowMap.autoUpdate = true; }];
   const film = P.film, halus = film && [() => film.halus(0), () => film.halus(4)], efek = film && [() => { P.film = null; }, () => { P.film = film; }];
   // semburan menyala dan padam sendiri tiap langkah, jadi disembunyikan lewat induknya
-  const induk = [...new Set(api.map((o) => o.parent))], UJI = [['bayangan', bayang], ['lampu', lihat(lampu)], ['efek', efek], ['halus', halus], ['separuh', film && [() => film.halus(2), () => film.halus(4)]], ['buram', [() => P.tajam(1), () => P.tajam(tajamMaks)]], ['api', lihat(induk)], ['nasi', lihat([nasi.grup])], ['rombong', lihat([rombong])], ['tangan', lihat(tangan)], ['gabung', [() => { bayang[0](); halus?.[0](); }, () => { bayang[1](); halus?.[1](); }]]].filter(([nama, f]) => f && (!cepat || ['bayangan', 'halus', 'nasi'].includes(nama))); // mode cepat hanya untuk uji
+  const induk = [...new Set(api.map((o) => o.parent))], UJI = [['bayangan', bayang], ['lampu', lihat(lampu)], ['efek', efek], ['halus', halus], ['separuh', film && [() => film.halus(2), () => film.halus(4)]], ['buram', [() => P.tajam(1), () => P.tajam(tajamMaks)]], ['api', lihat(induk)], ['nasi', lihat([nasi.grup])], ['rombong', lihat([rombong])], ['tangan', lihat(tangan)], ['pembeli', lihat([pembeli.grup])], ['gabung', [() => { bayang[0](); halus?.[0](); }, () => { bayang[1](); halus?.[1](); }]]].filter(([nama, f]) => f && (!cepat || ['bayangan', 'halus', 'nasi'].includes(nama))); // mode cepat hanya untuk uji
   const jumlah = UJI.length + 3, kabar = (i) => { kotak.textContent = t('ukur.sedang', { i, n: jumlah }); }; kabar(1);
   // frame-frame pertama menyiapkan shader dan bisa makan beberapa detik; kalau ikut dihitung, fps-nya terbaca 0
   for (let i = 0; i < (cepat ? 1 : 20); i++) { gerak(); gambar(); await bingkai(); }

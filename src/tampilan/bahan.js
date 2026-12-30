@@ -97,6 +97,8 @@ export const mejaSeng = () => sekali('ms', () => permukaan(new THREE.MeshStandar
   kasar: `roughnessFactor=clamp(.24+.5*fb(p*11.)+.25*smoothstep(.5,.7,fb(p*vec3(16.,1.,13.)+4.)),.12,.95);metalnessFactor_=1.;`.replace('metalnessFactor_=1.;', ''),
   tonjol: `fb(p*9.)*.004+nz(p*vec3(18.,1.,900.))*.00012`, kuat: 0.8,
 }));
+// Benda yang diserahkan ke pembeli lewat hanya sejengkal dari bohlam. Terang lampu di jarak sedekat itu dibatasi supaya bendanya tidak memutih; di meja dan di rak tampilannya tetap sama
+export const jinak = (s) => { const c = THREE.ShaderChunk.lights_pars_begin, d = c.replace('max( pow( lightDistance, decayExponent ), 0.01 )', 'max( pow( lightDistance, decayExponent ), 0.32 )'); if (c === d) throw new Error('jinak'); s.fragmentShader = s.fragmentShader.replace('#include <lights_pars_begin>', d); };
 // Pantulan bohlam di meja diredam (0..1) saat pandangan mendekat untuk membungkus, supaya kertasnya tidak tenggelam di silau
 const warnaMeja = new THREE.Color(0xb2b0aa);
 export const redamMeja = (w) => { const m = mejaSeng(); m.metalness = 0.7 * (1 - 0.45 * w); if (KEMBAR.has(m)) KEMBAR.get(m).metalness = m.metalness; m.color.copy(warnaMeja).multiplyScalar(1 - (ukuran.ringan ? 0.05 : 0.2) * w); };
@@ -125,7 +127,7 @@ export const kertasLipat = (bara = 0) => {
   const m = permukaan(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, side: THREE.DoubleSide, vertexColors: true, emissive: 0x8a5f38, emissiveIntensity: bara }), {
     warna: `diffuseColor.rgb*=.86+.25*fb(p*vec3(14.,14.,60.));diffuseColor.rgb*=.94+.12*nz(p*vec3(300.,1.,1400.));if(p.y>.5&&gl_FrontFacing)diffuseColor.rgb*=vec3(.76,.72,.62);`, kasar: `if(p.y>.5&&gl_FrontFacing)roughnessFactor=.62;`, tonjol: `fb(p*16.)*.003`,
   }), asli = m.onBeforeCompile, kunci = m.customProgramCacheKey;
-  m.onBeforeCompile = (s) => { asli(s); s.vertexShader = s.vertexShader.replace('varying vec3 vO;', 'varying vec3 vO;attribute vec3 asal;').replace('vO=position;', 'vO=asal;')
+  m.onBeforeCompile = (s) => { asli(s); jinak(s); s.vertexShader = s.vertexShader.replace('varying vec3 vO;', 'varying vec3 vO;attribute vec3 asal;').replace('vO=position;', 'vO=asal;')
     // kertas dua sisi: pergeseran bayangan selalu ke arah lampu, supaya sisi yang terbalik tidak membayangi dirinya sendiri
     .replace('#include <shadowmap_vertex>', THREE.ShaderChunk.shadowmap_vertex.replace('vec4 shadowWorldPosition;', `if(dot(shadowWorldNormal,vec3(${LAMPU.map((v) => v.toFixed(3)).join(',')})-worldPosition.xyz)<0.)shadowWorldNormal=-shadowWorldNormal;vec4 shadowWorldPosition;`)); }; m.customProgramCacheKey = () => `asal${kunci()}`; return m;
 };

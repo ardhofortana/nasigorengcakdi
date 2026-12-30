@@ -20,11 +20,14 @@ export class IsiKresek {
   get K() { return this.B.kertas; }
   // kresek di rak boleh disentuh: ada bungkusan di meja dan tangannya sedang tidak memegang bahan
   get siap() { const { B } = this; return this.K.urut.length > 0 && (B.tahap === 'pilih' || (B.tahap === 'luar' && !B.tahan && !B.ambil.aktif)); }
+  // Menyentuh bungkusan di meja sama dengan menyentuh tumpukan kreseknya, yang di layar HP hampir di luar tepi atas
+  diBungkusan(ray, titik) { if (!this.siap) return false; const k = this._k ??= new THREE.Box3(); return this.K.urut.some((i) => { const p = this.K.jadi[i].position; k.min.set(p.x - 0.07, 0, p.z - 0.04); k.max.set(p.x + 0.07, 0.17, p.z + 0.04); return ray.intersectBox(k, titik); }); }
   get sibuk() { return B4.has(this.B.tahap); }
   get jumlah() { return this.isi.length + this.antre.length + (this.gp && !this.gp.keluar ? 1 : 0); }
   // bungkusan yang masih bisa disentuh
   get sisa() { return this.K.urut.filter((i) => !this.isi.includes(i) && !this.antre.includes(i) && this.gp?.i !== i); }
   get capai() { return this.isi.length ? 12 : 11; }
+  get muat() { return Math.min(MUAT, Math.max(this.B.muatKresek?.() ?? MUAT, 1)); } // selama ada yang menunggu, isinya sebanyak pesanannya
   ke(f) { this.fase = f; this.t = 0; }
 
   // ---------- masukan pemain
@@ -39,10 +42,10 @@ export class IsiKresek {
     for (const i of this.sisa) { const p = this.K.jadi[i].position; k.min.set(p.x - 0.064, 0, p.z - 0.036); k.max.set(p.x + 0.064, 0.165, p.z + 0.036); if (s.ray.intersectBox(k, o)) { const j = o.distanceTo(s.ray.origin); if (j < d) { d = j; id = i; } } }
     if (id < 0) { k.min.set(ALAS.x - 0.15, 0, ALAS.z - 0.1); k.max.set(ALAS.x + 0.15, 0.32, ALAS.z + 0.1); if (B.tahap === 'krIsi' && s.ray.intersectBox(k, o)) { this.cukup(); return; } let r = 44; for (const i of this.sisa) { const [a, b] = B.layar(this.K.jadi[i].position, 0.085), j = Math.hypot(a - x, b - y); if (j < r) { r = j; id = i; } } } if (id >= 0) this.pilih(id);
   }
-  pilih(i) { if (this.jumlah < MUAT && !this.usai && this.sisa.includes(i)) this.antre.push(i); }
+  pilih(i) { if (this.jumlah < this.muat && !this.usai && this.sisa.includes(i) && (this.B.bolehIsi?.(this.K.jadi[i].userData.mutu) ?? true)) this.antre.push(i); }
   cukup() { if (this.B.tahap !== 'krIsi') return; if (this.jumlah) this.usai = true; else this.B.pesan(teks('bungkus.isi_dulu')); }
   // Spasi atau Enter = masukkan bungkusan berikutnya, atau ikat kalau tidak ada lagi; K = ikat
-  tombol(e) { if (e.code === 'KeyK') this.cukup(); else if (e.code === 'Space' || e.code === 'Enter') { const i = this.sisa[0]; if (i !== undefined && this.jumlah < MUAT) this.pilih(i); else this.cukup(); } }
+  tombol(e) { if (e.code === 'KeyK') this.cukup(); else if (e.code === 'Space' || e.code === 'Enter') { const i = this.sisa[0]; if (i !== undefined && this.jumlah < this.muat) this.pilih(i); else this.cukup(); } }
   batal() { if (this.B.tahap !== 'krIsi') return; this.antre = []; this.usai = false; this.B.ke('krBatal'); this.ke(0); this.B.pasangUi(); }
   // berhenti seketika (mulai ulang): bungkusan kembali ke tempatnya di meja
   ulang(semua) { for (const i of [...this.isi, ...(this.gp ? [this.gp.i] : [])]) { const m = this.meja[i], k = this.K.jadi[i]; if (m) { k.position.copy(m.p); k.quaternion.copy(m.q); } } this.isi = []; this.antre = []; this.gp = null; this.usai = false; this.M.kerja.visible = false; if (semua) { for (const k of this.M.jadi) k.visible = false; this.urutJ = []; } }
@@ -77,8 +80,8 @@ export class IsiKresek {
       else if (this.fase === 1) { if (L.sampai) { this.ke(2); B.lihat('isi'); B.suara.main('kresek_isi', { laju: 0.82 }); L.ke((g) => this.diGagang(0, g, 1 - lunak(this.geserA * 2)), 0.06, 0); R.ke((g) => this.diGagang(1, g, 1 - lunak(this.geserA * 2)), 0.06, 0); } }
       else { const u = this.geserA = jepit(t / 0.72, 0, 1); M.antara(M.GAN, M.TER, u, false, DA); M.tembus(1 - lunak(u * 1.3)); y.bayang.material.uniforms.k.value = lunak(u * 1.4 - 0.4); if (u >= 1) { this.geserA = 0; B.ke('krIsi'); this.ke(0); if (!this.antre.length) this.istirahat(); L.ke((g) => this.diGagang(0, g), 0.1, 0); B.pasangUi(); } }
     } else if (B.tahap === 'krIsi') {
-      if (this.gp) { if (this.memindah(dt) && !this.antre.length && !(this.isi.length === MUAT || this.usai)) this.istirahat(); }
-      else if (this.antre.length) this.mulaiPindah(this.antre.shift()); else if ((this.diam += dt) > 0.14 && this.isi.length && (this.usai || this.isi.length === MUAT)) { B.ke('krIkat'); this.ke(0); R.ke((g) => this.diGagang(1, g), 0.36, 0.04); B.pasangUi(); }
+      if (this.gp) { if (this.memindah(dt) && !this.antre.length && !(this.isi.length >= this.muat || this.usai)) this.istirahat(); }
+      else if (this.antre.length) this.mulaiPindah(this.antre.shift()); else if ((this.diam += dt) > 0.14 && this.isi.length && (this.usai || this.isi.length >= this.muat)) { B.ke('krIkat'); this.ke(0); R.ke((g) => this.diGagang(1, g), 0.36, 0.04); B.pasangUi(); }
     } else if (B.tahap === 'krIkat') this.mengikat(t); else if (B.tahap === 'krBatal') this.membatalkan(dt);
     // plastiknya bergoyang sedikit setiap kali bungkusan masuk
     this.denyut *= Math.exp(-dt * 5); if (B.tahap === 'krIsi') M.kerja.rotation.set(0.012 * this.denyut * Math.sin(t * 21), 0, 0.02 * this.denyut * Math.sin(t * 17));
@@ -101,8 +104,10 @@ export class IsiKresek {
   }
   selesai() {
     const { B, M, K } = this, j = M.jadi[this.slot]; j.position.copy(this.tr.p1); j.rotation.set(0, this.tr.ry, 0); M.isikan(j, this.isi.length); j.userData.mutu = this.isi.map((i) => K.jadi[i].userData.mutu); // nilai tiap bungkusan di dalamnya, untuk pembeli nanti
-    B.padaKresek?.(this.isi.map((i) => K.jadi[i].userData.catatan)); j.visible = true; this.urutJ = [...this.urutJ.filter((i) => i !== this.slot), this.slot]; for (const i of this.isi) K.ambil(i); this.isi = []; this.usai = false; M.kerja.visible = false; B.suara.main('kresek_isi', { volume: 0.5, laju: 0.9 }); B.pulangkanKanan(); B.memilih();
+    B.padaKresek?.(this.isi.map((i) => K.jadi[i].userData.catatan), this.slot); j.visible = true; this.urutJ = [...this.urutJ.filter((i) => i !== this.slot), this.slot]; for (const i of this.isi) K.ambil(i); this.isi = []; this.usai = false; M.kerja.visible = false; B.suara.main('kresek_isi', { volume: 0.5, laju: 0.9 }); B.pulangkanKanan(); B.memilih(); B.padaTaruh?.(this.slot);
   }
+  // kreseknya sudah dibawa pembeli
+  lupakan(slot) { this.urutJ = this.urutJ.filter((i) => i !== slot); }
   membatalkan(dt) {
     const { B, M } = this, { R, L } = B, t = this.t, y = M.kerja.userData;
     if (this.fase === 0) { if (this.gp) this.memindah(dt); else if (this.isi.length) this.mulaiPindah(this.isi[this.isi.length - 1], true); else { this.ke(1); R.ke((g) => this.diGagang(1, g), 0.32, 0.03); } }
@@ -117,11 +122,11 @@ export class IsiKresek {
 
   // ---------- yang boleh disentuh menyala: tumpukan di rak, bungkusan, lalu bibir kresek
   terang(dt) {
-    const { B, M, K } = this, denyut = B.paksa ? 0 : 0.74 + 0.26 * Math.sin(performance.now() / 210), l = Math.min(1, dt * 9), isi = B.tahap === 'krIsi' && !this.usai, sisa = isi && this.jumlah < MUAT ? this.sisa : [];
+    const { B, M, K } = this, denyut = B.paksa ? 0 : 0.74 + 0.26 * Math.sin(performance.now() / 210), l = Math.min(1, dt * 9), isi = B.tahap === 'krIsi' && !this.usai, sisa = isi && this.jumlah < this.muat ? this.sisa : [];
     this.nT += ((this.siap ? denyut : 0) - this.nT) * l; M.nyala.visible = this.nT > 0.01; M.nyala.material.opacity = this.nT; this.nB += ((sisa.length ? denyut : 0) - this.nB) * l; K.nyalaB.opacity = this.nB; for (let i = 0; i < K.jadi.length; i++) K.jadi[i].userData.nyala.visible = this.nB > 0.02 && sisa.includes(i);
-    this.nM += ((isi && this.isi.length && !this.gp && !this.antre.length && this.isi.length < MUAT ? denyut : 0) - this.nM) * l; M.nyalaBibir.visible = this.nM > 0.01; M.nyalaBibir.material.opacity = this.nM;
+    this.nM += ((isi && this.isi.length && !this.gp && !this.antre.length && this.isi.length < this.muat ? denyut : 0) - this.nM) * l; M.nyalaBibir.visible = this.nM > 0.01; M.nyalaBibir.material.opacity = this.nM;
     // angka kecil di dekat kresek menghitung isinya
-    const e = this.angka, n = this.isi.length, ada = B.tahap === 'krIsi' || (B.tahap === 'krIkat' && this.fase < 2) || (B.tahap === 'krBatal' && !this.fase), s = `${n}/${MUAT}`; if (e.hidden === ada) e.hidden = !ada; if (!ada) return; if (e.textContent !== s) { e.textContent = s; e.classList.toggle('penuh', n >= MUAT); } const [x, y] = B.layar(this._b.set(ALAS.x - 0.2, 0, ALAS.z + 0.03)); e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`;
+    const e = this.angka, n = this.isi.length, ada = B.tahap === 'krIsi' || (B.tahap === 'krIkat' && this.fase < 2) || (B.tahap === 'krBatal' && !this.fase), s = `${n}/${this.muat}`; if (e.hidden === ada) e.hidden = !ada; if (!ada) return; if (e.textContent !== s) { e.textContent = s; e.classList.toggle('penuh', n >= this.muat); } const [x, y] = B.layar(this._b.set(ALAS.x - 0.2, 0, ALAS.z + 0.03)); e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`;
   }
 }
 const B4 = new Set(['krAmbil', 'krBuka', 'krIsi', 'krIkat', 'krBatal']);

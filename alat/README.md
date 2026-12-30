@@ -7,6 +7,10 @@ Butuh Python 3 dengan `numpy`, `Pillow`, dan `bpy` (Blender sebagai modul).
   Data MakeHuman tidak ikut disimpan; tunjuk foldernya lewat variabel `MAKEHUMAN`.
   Lengannya satu bentuk utuh dari tangan sampai atas siku; tulang dan batas gerak sendinya diatur di `src/tampilan/tangan.js`.
   Urutan: `pose_genggam.py` atau `ulang.py` (mencari genggaman) → `halus.py <nama> 1|2` → `kulit.py <nama> 2048` → `bake.py <nama> ao` → `jadi.py <nama> 2048` → `ekspor.py <nama>`.
+- `pembeli/`: badan pembeli (leher ke bawah, tanpa kepala) dari MakeHuman (CC0). Bajunya dipotong dari permukaan badan, dilonggarkan, lalu disimulasikan jatuh di Blender.
+  Siapkan `MAKEHUMAN`, `KERJA=<folder kerja>` untuk hasil sementaranya, dan `PYTHONPATH=alat/pembeli:alat/tangan`. Pose kuncinya ditulis di `orang.py`, gerak di antaranya disambung `src/tampilan/orang.js`.
+  Urutan: `jahit.py kaus|hijab 46` → `kerudung.py 46` (hijab saja) → `ekspor.py <nama> public/assets/orang` → `sambung_leher.py kaus public/assets/orang` → `halus_dada.py kaus public/assets/orang`.
+  `ganti_pose.py <nama> public/assets/orang <pose> L|R` mengganti pose satu lengan saja tanpa menjahit ulang bajunya.
 - `makanan/model.py <keluaran.json>`: gumpalan nasi, telur, sawi, kol, ayam, dengan bayangan sela dari Cycles.
 - `botol/`: `label.cjs` mencetak label, `usang.py` membuatnya tampak lama dipakai. Bentuk botolnya ada di `src/tampilan/botol.js`.
   Pose tambahan (menggenggam botol, telur, dan tangan terbuka) dibuat dengan `genggam.py` dan `pose_buka.py`, lalu ikut diekspor: `ekspor.py kanan botol telur buka sendok datar saji`, `ekspor.py kiri keran`.

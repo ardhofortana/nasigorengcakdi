@@ -77,8 +77,13 @@ main | node uji/ukur.cjs
 main | node uji/jalan.cjs
 main | node uji/lihat.cjs mouse
 main | node uji/lihat.cjs sentuh
+main | node uji/pembeli.cjs mouse alur
+main | node uji/pembeli.cjs mouse sela
+main | node uji/pembeli.cjs sentuh alur
+main | node uji/pembeli.cjs sentuh sela
 jadi | node uji/luring.cjs mati
 jadi | node uji/luring.cjs versi
 jadi | node uji/jadi.cjs $HASIL 5188 masak
 jadi | node uji/jadi.cjs $HASIL 5188 detail
 jadi | node uji/jadi.cjs $HASIL 5188 tombol
+jadi | node uji/jadi.cjs $HASIL 5188 pembeli

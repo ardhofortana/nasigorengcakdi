@@ -6,7 +6,8 @@ import { jalankan, warungBaru } from '../src/inti/warung.js';
 import { Isi, nilaiBungkus, catatanSah } from '../src/inti/bungkusan.js';
 import { BUMBU } from '../src/inti/rasa.js';
 import { buatAcak, benihDari } from '../src/inti/acak.js';
-import { MENU } from '../src/data/resep.js';
+import { MENU, MUAT } from '../src/data/resep.js';
+import { pembeliBerikut, isiPesanan, JEDA, PERTAMA } from '../src/inti/pembeli.js';
 let gagal = 0; const cek = (n, ok, d = '') => { if (!ok) gagal++; console.log(ok ? 'ok  ' : 'SALAH', n, ok ? '' : JSON.stringify(d)); };
 const wadah = (isi = {}) => ({ isi, async baca(k) { return isi[k] ?? null; }, async tulis(k, s) { isi[k] = s; } });
 
@@ -40,4 +41,12 @@ const buat = (o = {}) => { let simpan = null, jam = 1000; const srv = new Server
 { const G = buat(); for (let i = 0; i < 260; i++) await G.pintu.minta('meja_kosong'); cek('ingatan permintaan tidak menumpuk', G.simpan.sudah.length === 50, G.simpan.sudah.length); }
 { const w = warungBaru(), a = JSON.stringify(w); jalankan(w, { id: '1', jenis: 'kresek_jadi', isi: { bungkus: [bungkus()] } }, { waktu: 1 }); cek('keadaan lama tidak diubah di tempat', JSON.stringify(w) === a); }
 { const a = buatAcak(benihDari('pesanan-7')), b = buatAcak(benihDari('pesanan-7')), c = buatAcak(benihDari('pesanan-8')), A = Array.from({ length: 2000 }, a), B = Array.from({ length: 2000 }, b); cek('acak berbenih bisa diulang dan merata', A.every((x, i) => x === B[i] && x >= 0 && x < 1) && A[0] !== c() && Math.abs(A.reduce((p, q) => p + q) / 2000 - 0.5) < 0.03); }
+// ---- pembeli
+{ let jam = 1e6; const srv = new ServerLokal({ jam: () => jam }), P = new Pintu({ saluran: srv, nomorBaru }), dapat = [], tunggu = (d) => { for (let i = 0; i < d * 4; i++) { jam += 250; srv.denyut(); } }; P.dengar('pesanan', (p) => dapat.push({ ...p, jam })); await P.minta('masuk'); tunggu(60); cek('warung belum buka: tidak ada pembeli', !dapat.length, dapat);
+  await P.minta('buka', { ya: true }); const t0 = jam; tunggu(60); cek('buka: satu pembeli datang, memesan satu nasi goreng biasa', dapat.length === 1 && dapat[0].isi.length === 1 && dapat[0].isi[0].menu === 'biasa' && dapat[0].jam - t0 <= PERTAMA * 1000 + 250, dapat);
+  const m = await P.minta('masuk'); cek('dibuka lagi: pesanan yang belum dilayani masih ada', m.pesanan?.no === dapat[0].no && m.uang === 0, m); await P.minta('buka', { ya: true }); tunggu(60); cek('pembeli berikutnya menunggu yang ini selesai', dapat.length === 1);
+  const jual = async () => { const p = dapat.at(-1), k = await P.minta('kresek_jadi', { bungkus: p.isi.map((b) => bungkus(b.menu === 'mawut' ? { mi: 300 } : {})) }); return P.minta('serahkan', { pesanan: p.no, kresek: k.kresek.no }); }; let b = await jual(); const t1 = jam; cek('dibayar sesuai harga', b.ok && b.uang === MENU.biasa.harga, b); tunggu(JEDA[1] + 1); cek('sesudah membayar, pembeli berikutnya datang dalam jedanya', dapat.length === 2 && dapat[1].jam - t1 >= JEDA[0] * 1000 && dapat[1].jam - t1 <= JEDA[1] * 1000 + 250, dapat.map((p) => p.jam - t1));
+  b = await jual(); await P.minta('buka', { ya: false }); tunggu(90); cek('warung ditutup: tidak ada yang datang', dapat.length === 2 && b.ok); cek('pesanan yang selesai tidak menumpuk', srv.warung.pesanan.length === 0 && srv.warung.terjual === 2, srv.warung.pesanan); }
+{ const a = buatAcak(5), S = Array.from({ length: 600 }, (_, i) => isiPesanan(i, a)), J = [1, 2, 3].map((n) => S.filter((s) => s.length === n).length); cek('pesanan bermacam-macam tapi selalu muat satu kresek dan satu menu', J.every((n) => n > 60) && S.every((s) => s.length <= MUAT && s.every((b) => b.menu === s[0].menu)) && S.some((s) => s[0].menu === 'mawut'), J); }
+{ const w = { ...warungBaru(), buka: 1000, terjual: undefined, terakhir: undefined }; cek('simpanan lama tanpa hitungan pembeli tetap jalan', pembeliBerikut(w, 1000 + PERTAMA * 1000)?.length === 1 && pembeliBerikut(w, 2000) === null); }
 process.exit(gagal ? 1 : 0);
