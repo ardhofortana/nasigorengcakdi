@@ -87,3 +87,4 @@ jadi | node uji/jadi.cjs $HASIL 5188 masak
 jadi | node uji/jadi.cjs $HASIL 5188 detail
 jadi | node uji/jadi.cjs $HASIL 5188 tombol
 jadi | node uji/jadi.cjs $HASIL 5188 pembeli
+jadi | node uji/jadi.cjs $HASIL 5188 kembali
