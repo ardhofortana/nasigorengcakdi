@@ -36,11 +36,11 @@ P=P3[isi].astype(np.float64);N=N3[isi];N/=np.linalg.norm(N,axis=1)[:,None];L=Len
 x,y,z=P.T;punggung=ss(-.15,.45,N[:,1]);tangan=1-ss(-.02,.03,z);h=np.zeros(len(P));mm=.001
 sr=lambda r,g,b:(np.array([r,g,b])/255.)
 lin=lambda c:np.where(c<=.04045,c/12.92,((c+.055)/1.055)**2.4)
-warna=np.tile(lin(sr(163,109,77)),(len(P),1))
+warna=np.tile(lin(sr(166,116,86)),(len(P),1))
 mix=lambda c,t:warna.__iadd__((lin(sr(*c))-warna)*np.clip(t,0,1)[:,None])
 rough=np.full(len(P),.52)
 low=fb(P*38);mid=fb(P*160)
-warna*=(.80+.40*low)[:,None];mix((190,118,88),(mid-.5)*.8)
+warna*=(.80+.40*low)[:,None];mix((186,124,94),(mid-.5)*.9);mix((150,104,84),ss(.55,.8,fb(P*75+9.))*.35)
 mix((203,146,114),(1-punggung)*tangan*.75);mix((176,122,90),(1-punggung)*(1-tangan)*.45)
 # jarak ke garis patah di bidang punggung
 def urat(pts,leb,ting,ton=.35,goy=.0016):
@@ -95,7 +95,7 @@ gar=np.minimum(a1,a2);h-=(1-ss(0,.22,gar))*.000035*mask;warna*=(1-.10*(1-ss(0,.2
 por=noise(P*1500);h-=ss(.80,.95,por)*.00004*(1-kuku);warna*=(1-.13*ss(.78,.95,por)*(1-kuku))[:,None]
 h+=(fb(P*220)-.5)*.00022*(1-kuku)
 # bulu halus lengan
-bul=noise(np.stack([x*2600+fb(P*30)*30,y*2600,z*170+x*300],1));m=ss(.86,.97,bul)*ss(.0,.07,z)*ss(-.1,.4,N[:,1]+.35*np.abs(N[:,0]));mix((58,34,24),m*.5)
+bul=noise(np.stack([x*2600+fb(P*30)*30,y*2600,z*170+x*300],1));m=ss(.86,.97,bul)*ss(.0,.07,z)*ss(-.1,.4,N[:,1]+.35*np.abs(N[:,0]));mix((58,36,26),m*.62)
 # tahi lalat
 for t in((-.012,.06),(.014,.12),(.006,-.05)):mix((70,40,30),ss(.0012,.0006,np.hypot(x-t[0],z-t[1]))*ss(0,.4,N[:,1])*.8)
 np.savez(nama+'_kulit.npz',isi=isi,P=P.astype(np.float32),N=N.astype(np.float32),warna=warna.astype(np.float32),h=h.astype(np.float32),rough=rough.astype(np.float32),uv=uv)

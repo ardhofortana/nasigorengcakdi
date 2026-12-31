@@ -81,24 +81,38 @@ export class Lengan {
     const l = (L1 * L1 - L2 * L2 + d * d) / (2 * d), r = Math.sqrt(Math.max(1e-6, L1 * L1 - l * l));
     v0.set(s * this.lebar, -1, 0.2); v0.addScaledVector(u, -v0.dot(u)).normalize(); v1.crossVectors(u, v0); g.copy(v0).multiplyScalar(Math.cos(psi)).addScaledVector(v1, Math.sin(psi) * s); E.copy(S).addScaledVector(u, l).addScaledVector(g, r); f.subVectors(E, W).divideScalar(L2);
     const lx = f.dot(X) * s, ly = f.dot(Y), lz = f.dot(Z), ulnar = Math.atan2(lx, lz) * D, tengadah = Math.atan2(ly, Math.hypot(lx, lz)) * D;
-    // puntiran lengan bawah: arah ibu jari dibanding bidang engsel siku
-    a.copy(X).addScaledVector(c.copy(Z).add(f), -X.dot(f) / Math.max(0.02, 1 + lz)); g.subVectors(S, E); g.addScaledVector(f, -g.dot(f)).normalize().multiplyScalar(-s); this.putar = Math.atan2(c.crossVectors(g, a).dot(f), g.dot(a)); const puntir = this.putar * D * s, o = this.sendi;
+    const puntir = this.puntiran(), o = this.sendi;
     o.ulnar = ulnar; o.tengadah = tengadah; o.puntir = puntir; o.geser = geser; o.siku = Math.acos(jepit((L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2), -1, 1)) * D;
-    return ((ulnar - 6) / 13) ** 2 + lewat(ulnar, SENDI.ulnar, 3) + ((tengadah - 12) / 27) ** 2 + lewat(tengadah, SENDI.tengadah, 4) + ((puntir - 35) / 58) ** 2 + lewat(puntir, SENDI.puntir, 5) + (psi / 0.95) ** 2 + (Math.max(0, 0.03 + (0.11 + 0.06 * jepit((E.x - 0.36) / 0.1, 0, 1)) * jepit((0.46 - E.z) / 0.16, 0, 1) - E.y) / 0.035) ** 2 + (geser / 0.12) ** 2 + this.kuat * (1 - Y.dot(h));
+    // lengan bawah lewat di atas tepi depan meja, tidak menembusnya
+    let tepi = 0; if (E.z > 0.38 && W.z < 0.41) { const q = jepit((0.41 - W.z) / (E.z - W.z), 0, 1), x = W.x + (E.x - W.x) * q; if (x > 0.33) tepi = Math.max(0, 0.042 + 0.022 * jepit((0.41 - W.z) / 0.1, 0, 1) - (W.y + (E.y - W.y) * q)) / 0.009; }
+    // pergelangan tidak tenggelam di meja, dan lengan bawah tidak menembus tiang kiri depan rak
+    const dasar = W.x > 0.33 && W.z < 0.41 && W.z > -0.4 ? Math.max(0, 0.042 - W.y) / 0.012 : 0; let tiang = 0; if (E.z > 0.02 && W.z < 0.04) { const q = jepit((0.03 - W.z) / (E.z - W.z), 0, 1); tiang = Math.max(0, 0.064 - Math.abs(W.x + (E.x - W.x) * q - 0.765)) / 0.009; }
+    // sikunya juga tidak di atas bibir wajan, tempat sutil bersandar
+    const wj = W.x < 0.33 ? 0 : Math.max(0, 0.4 - Math.hypot(E.x, E.z + 0.02)) / 0.05 * jepit((0.22 - E.y) / 0.1, 0, 1);
+    return tepi * tepi + dasar * dasar + tiang * tiang + wj * wj + ((ulnar - 6) / 13) ** 2 + lewat(ulnar, SENDI.ulnar, 3) + ((tengadah - 12) / 27) ** 2 + lewat(tengadah, SENDI.tengadah, 4) + ((puntir - 35) / 58) ** 2 + lewat(puntir, SENDI.puntir, 5) + (psi / 0.95) ** 2 + (Math.max(0, 0.03 + (0.11 + 0.06 * jepit((E.x - 0.36) / 0.1, 0, 1)) * jepit((0.46 - E.z) / 0.16, 0, 1) - E.y) / 0.035) ** 2 + (Math.max(0, E.y - this.Bh.y + 0.05) / 0.03) ** 2 + (geser / 0.12) ** 2 + this.kuat * (1 - Y.dot(h));
+  }
+
+  // puntiran lengan bawah: arah ibu jari dibanding bidang engsel siku
+  puntiran() { const { X, Z, S, E, f, g, _a: a, _c: c, s } = this, lz = f.dot(Z); a.copy(X).addScaledVector(c.copy(Z).add(f), -X.dot(f) / Math.max(0.02, 1 + lz)); g.subVectors(S, E); g.addScaledVector(f, -g.dot(f)).normalize().multiplyScalar(-s); this.putar = Math.atan2(c.crossVectors(g, a).dot(f), g.dot(a)); return this.putar * D * s; }
+  // Tangan yang sedang berpindah tanpa memegang apa-apa tidak harus mengikuti arah gagang mana pun: pergelangannya diluruskan sampai batas nyaman.
+  // Lengannya tetap; hanya tangannya yang berputar di pergelangan. `k` = seberapa kuat (0..1)
+  luruskan(k) {
+    const { X, Y, Z, f, s, sendi: o } = this, u = o.ulnar, t = o.tengadah, u1 = u + (jepit(u, -14, 26) - u) * k, t1 = t + (jepit(t, -40, 48) - t) * k, p1 = o.puntir + (jepit(o.puntir, -68, 84) - o.puntir) * k; if (Math.abs(u - u1) + Math.abs(t - t1) + Math.abs(p1 - o.puntir) < 0.01) return;
+    const a = this._a.set(f.dot(X), f.dot(Y), f.dot(Z)), c = this._c.set(Math.sin(u1 / D) * Math.cos(t1 / D) * s, Math.sin(t1 / D), Math.cos(u1 / D) * Math.cos(t1 / D)); this._p.setFromUnitVectors(c, a); this._m.makeBasis(X, Y, Z); this._q.setFromRotationMatrix(this._m).multiply(this._p); X.set(1, 0, 0).applyQuaternion(this._q); Y.set(0, 1, 0).applyQuaternion(this._q); Z.set(0, 0, 1).applyQuaternion(this._q); o.ulnar = u1; o.tengadah = t1; const lebih = (p1 - this.puntiran()) / D * s; if (Math.abs(p1 - this.putar * D * s) < 25) { this._p.setFromAxisAngle(f, lebih); X.applyQuaternion(this._p); Y.applyQuaternion(this._p); Z.applyQuaternion(this._p); } o.puntir = this.puntiran();
   }
 
   // Genggam gagang di `pusat`; `arah` menuju ujung ibu jari; lengan menggantung dari `bahu`.
   // `acuan` = arah punggung tangan yang disukai, `kuat` = seberapa penting, `lebar` = siku melebar ke samping.
-  atur(pusat, arah, bahu, acuan, kuat = 0.8, lebar = 0.45, dt = 1 / 60) {
+  atur(pusat, arah, bahu, acuan, kuat = 0.8, lebar = 0.45, dt = 1 / 60, kosong = 0) {
     const b = this.b.copy(arah).negate().normalize(), m = this.kulit; this.P.copy(pusat); this.Bh.copy(bahu); this.kuat = kuat; this.lebar = lebar; if (acuan) this.h.copy(acuan).normalize(); else this.h.set(0.1 * this.s, 1, 0.2).normalize();
     this.titik.set(0, 0, 0); this.balik.set(0, 0, 0, 0); this.rangka.forEach((e, i) => { const w = this.bobot[i], d = this.balik.dot(e.q) < 0 ? -w : w; this.titik.addScaledVector(e.t, w); this.balik.x += e.q.x * d; this.balik.y += e.q.y * d; this.balik.z += e.q.z * d; this.balik.w += e.q.w * d; }); this.balik.normalize(); this.B.makeRotationFromQuaternion(this.balik);
     const awal = !this.y0; if (awal) this.y0 = this.h.clone(); this.y0.addScaledVector(b, -this.y0.dot(b)); if (this.y0.lengthSq() < 1e-4) this.y0.set(0.3, 0.2, 1).addScaledVector(b, -b.dot(this._a.set(0.3, 0.2, 1))); this.y0.normalize(); this.z0.crossVectors(b, this.y0);
     // cari posisi ternyaman, mulai dari posisi sebelumnya; perubahannya dibatasi tiap frame supaya siku tidak meloncat
-    const bebas = awal || this.lompat, m1 = bebas ? 9 : 9 * dt, psi0 = this.psi; let phi = 0, psi = psi0, n = Infinity; if (bebas) { this.lompat = false; for (let i = 0; i < 36; i++) for (let j = -5; j <= 5; j++) { const v = this.nilai(i / 36 * 6.2832, j * 0.24); if (v < n) { n = v; phi = i / 36 * 6.2832; psi = j * 0.24; } } } else n = this.nilai(phi, psi);
-    for (let k = 0.16; k > 0.006; k *= 0.5) for (let i = 0; i < 6; i++) { let maju = false; for (const [x, y] of ARAH8) { if (!bebas && (Math.abs(phi + x * k) > m1 || Math.abs(psi + y * k - psi0) > m1)) continue; const v = this.nilai(phi + x * k, psi + y * k); if (v < n - 1e-6) { n = v; phi += x * k; psi += y * k; maju = true; break; } } if (!maju) break; }
+    const bebas = awal || this.lompat, m1 = bebas ? 9 : 9 * dt, m2 = bebas ? 9 : 5 * dt, psi0 = this.psi; let phi = 0, psi = psi0, n = Infinity; if (bebas) { this.lompat = false; for (let i = 0; i < 36; i++) for (let j = -5; j <= 5; j++) { const v = this.nilai(i / 36 * 6.2832, j * 0.24); if (v < n) { n = v; phi = i / 36 * 6.2832; psi = j * 0.24; } } } else n = this.nilai(phi, psi);
+    for (let k = 0.16; k > 0.003; k *= 0.5) for (let i = 0; i < 6; i++) { let maju = false; for (const [x, y] of ARAH8) { if (!bebas && (Math.abs(phi + x * k) > m1 || Math.abs(psi + y * k - psi0) > m2)) continue; const v = this.nilai(phi + x * k, psi + y * k); if (v < n - 1e-6) { n = v; phi += x * k; psi += y * k; maju = true; break; } } if (!maju) break; }
     // terjebak di posisi canggung (misalnya setelah melepas botol)? cari yang lebih nyaman, lalu putar ke sana sedikit demi sedikit
-    if (!bebas && n > 3) { let q = n - 1.5, a = 0, c = 0; for (let i = -9; i < 9; i++) for (let j = -2; j <= 2; j++) { const v = this.nilai(i / 9 * Math.PI, psi0 + j * 0.45); if (v < q) { q = v; a = i / 9 * Math.PI; c = j * 0.45; } } if (q < n - 1.5) { phi = jepit(a, -m1, m1); psi = psi0 + jepit(c, -m1, m1); } }
-    this.beban = this.nilai(phi, psi); this.psi = psi; const { X, Y, Z, W, f } = this; m.quaternion.setFromRotationMatrix(this._m.makeBasis(X, Y, Z)); m.position.copy(W); this.y0.multiplyScalar(Math.cos(phi)).addScaledVector(this.z0, Math.sin(phi)).normalize();
+    if (!bebas && n > 3) { let q = n - 1.5, a = 0, c = 0; for (let i = -9; i < 9; i++) for (let j = -2; j <= 2; j++) { const v = this.nilai(i / 9 * Math.PI, psi0 + j * 0.45); if (v < q) { q = v; a = i / 9 * Math.PI; c = j * 0.45; } } if (q < n - 1.5) { phi = jepit(a, -m1, m1); psi = psi0 + jepit(c, -m2, m2); } }
+    this.beban = this.nilai(phi, psi); this.psi = psi; if (kosong > 0) this.luruskan(kosong); const { X, Y, Z, W, f } = this; m.quaternion.setFromRotationMatrix(this._m.makeBasis(X, Y, Z)); m.position.copy(W); this.y0.multiplyScalar(Math.cos(phi)).addScaledVector(this.z0, Math.sin(phi)).normalize();
     // tulang di ruang tangan: ayun pergelangan, sebar puntiran, lalu engsel siku
     const lokal = this._a.set(f.dot(X), f.dot(Y), f.dot(Z)), ayun = this._q.setFromUnitVectors(this._c.set(0, 0, 1), lokal); this.tekuk = Math.acos(jepit(lokal.z, -1, 1)); this.puntir = this.putar;
     for (let k = 0; k < RUAS; k++) this.tulang[k + 1].quaternion.setFromAxisAngle(this._c.set(0, 0, 1), -this.putar * k / (RUAS - 1)).premultiply(ayun);

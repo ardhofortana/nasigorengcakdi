@@ -6,7 +6,8 @@ Butuh Python 3 dengan `numpy`, `Pillow`, dan `bpy` (Blender sebagai modul).
 - `tangan/`: lengan anatomi MakeHuman (CC0) dipose menggenggam gagang, dihaluskan, kulitnya dilukis, lalu diekspor.
   Data MakeHuman tidak ikut disimpan; tunjuk foldernya lewat variabel `MAKEHUMAN`.
   Lengannya satu bentuk utuh dari tangan sampai atas siku; tulang dan batas gerak sendinya diatur di `src/tampilan/tangan.js`.
-  Urutan: `pose_genggam.py` atau `ulang.py` (mencari genggaman) → `halus.py <nama> 1|2` → `kulit.py <nama> 2048` → `bake.py <nama> ao` → `jadi.py <nama> 2048` → `ekspor.py <nama>`.
+  Genggamannya ditulis di `pose.py` (tekukan tiap jari, letak gagang) dan dihitung oleh `pegang.py`: semua ruas jari menyentuh bendanya tanpa menembus. Hasilnya `genggaman_<nama>.json`.
+  Sesudah itu `susun.sh` menghaluskan semua pose dan mengekspornya, lalu `cat.sh kanan` dan `cat.sh kiri` melukis kulitnya. Nama yang dipakai game: `kanan` (sutil), `saji`, `botol`, `telur` (juga menjumput), `jepit`, `sendok`, `datar`, `buka`; untuk tangan kiri `kiri` (gagang wajan), `keran`, `buka`.
 - `pembeli/`: badan pembeli (leher ke bawah, tanpa kepala) dari MakeHuman (CC0). Bajunya dipotong dari permukaan badan, dilonggarkan, lalu disimulasikan jatuh di Blender.
   Siapkan `MAKEHUMAN`, `KERJA=<folder kerja>` untuk hasil sementaranya, dan `PYTHONPATH=alat/pembeli:alat/tangan`. Pose kuncinya ditulis di `orang.py`, gerak di antaranya disambung `src/tampilan/orang.js`.
   Urutan: `jahit.py kaus|hijab 46` → `kerudung.py 46` (hijab saja) → `ekspor.py <nama> public/assets/orang` → `rapikan_tepi.py hijab public/assets/orang` → `sambung_leher.py kaus public/assets/orang` → `halus_dada.py kaus public/assets/orang`.

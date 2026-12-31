@@ -50,6 +50,10 @@ export class Belajar {
   // kategori yang disentuh: hanya yang berisi bahan giliran ini, dan hanya kalau tangannya belum memegangnya
   bolehArea(a) { if (!this.aktif) return true; if (this.memegang) { this.pesan(this.kata('belajar.wajan')); return false; } if (KATEGORI[a].some((i) => this.perlu.includes(i))) return true; this.tolak(); return false; }
   get memegang() { const H = this.ambil.H.kanan; return !!H.item && this.perlu.includes(H.item.id) && ['letak', 'raih', 'cekal', 'bawa'].includes(H.tahap); }
+  // seberapa jauh badannya menoleh ke kanan (0..1) supaya benda giliran ini terlihat; selebihnya menghadap wajan
+  get toleh() {
+    if (this.jeda || !this.langkah) return 0; const L = this.langkah, id = L.bahan && this.perlu[0], x = id ? this.benda.D[id].bidik.x : L.bungkus && !this.bungkus.aktif ? (langkahMeja(this.bungkus, L.bungkus) === 'kresek' ? 1.1 : 0.46) : 0; return jepit((x - 0.3) / 0.32, 0, 1);
+  }
   tolak() { this.balon.goyang(); const L = this.langkah; this.pesan(L.bahan ? t('belajar.giliran', { nama: this.benda.D[this.perlu[0] ?? L.bahan[0]].nama.toLowerCase() }) : t('belajar.sekarang', { apa: this.ajakan(L).toLowerCase() })); }
   // kalimat dengan "Klik" atau "Sentuh" menurut cara bermainnya
   kata(kunci, isi) { return t(kunci, { s: t(this.k.sentuh ? 's.sentuh' : 's.klik'), ...isi }); }
@@ -72,6 +76,7 @@ export class Belajar {
       const B = this.bungkus, no = this.i - MASAK; teks = this.ajakan(L); u = B.capai > no ? 1 : L.bungkus === 'porsi' ? Math.min(0.99, B.bar) : 0; T = this.petaBungkus(B, u >= 1 || this.jeda ? null : L.bungkus); tampak = T.letak === 'meja' || !!T.geser; kunci += `${T.apa}${L.bungkus === 'porsi' && B.aktif ? Math.round(B.bar * 4) : ''}`; if (T.apa === 'porsi' && B.bar > 0.1) tunda = 1.1;
     } else if (L.api) { u = k.api === L.api ? 1 : 0; T = this.kotakIkon(document.querySelector(`[data-api="${L.api}"]`), 'api'); tampak = !ambil.aktif; }
     else { u = this.n / L.lempar; T = this.kotakIkon(this.lempar, 'lempar'); tampak = !ambil.aktif; teks = this.n ? t('belajar.lempar_lagi') : this.kata('belajar.cara_lempar'); kunci += `l${this.n}`; if (this.n) tunda = 1.3; }
+    if (this.badan.tenang && tampak) this.diamDi = kunci; else if (!L.aduk && this.diamDi !== kunci) tampak = false; // balonnya menunggu badan selesai menoleh
     area.hanya = this.perlu; if (!this.jeda && u >= 0.999) { this.jeda = L.bungkus ? 0.32 : 0.5; this.padaBeres(); }
     this.nyala = T.letak === 'wajan' && !this.jeda; document.body.dataset.sorot = T.letak; this.pendar = (!this.jeda && T.pendar) || null; this.sinariIkon(this.jeda ? null : T.ikon ?? null); this.sasaran = T;
     this.balon.maju(dt, this.jeda || !tampak || !teks ? null : { kunci, teks, tunda, ujung: this.ujung(T), jaga: () => this.jaga(T), ketuk: !L.aduk && !T.geser, bar: L.aduk && this.n ? jepit(u, 0, 1) : 0 });

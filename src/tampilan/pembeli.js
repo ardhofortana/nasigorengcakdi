@@ -30,7 +30,7 @@ function buatHp() {
 export class Pembeli {
   // `boleh()` = warung sedang menerima pembeli; `usir()` = pembeli yang menunggu harus pergi dulu (tutorial dimulai) dan kembali sesudahnya; `kresekJadi(slot)` = { no, isi } dari server untuk kresek di meja; `serahkan(p, slot)` memberi tahu server
   constructor({ ringan, adegan, kresek, bungkus, ambil, suara, kamera, ui, pesan, boleh, usir, serahkan }) {
-    Object.assign(this, { ringan, adegan, M: kresek, B: bungkus, ambil, suara, kamera, ui, tulis: pesan, boleh, usir, serahkan }); this.tahap = 'kosong'; this.t = 0; this.fase = 0; this.w = 0; this.pesanan = null; this.orang = null; this.D = {}; this.jejer = {}; this.slot = -1; this.pegang = null; this.jarak = 0; this.arah = 0; this.mundur = 0; this.kenaMundur = 0; this.dilayani = 0; this.uang = 0; this.uangKini = 0; this.tUang = 0; this.toleh = 0;
+    Object.assign(this, { ringan, adegan, M: kresek, B: bungkus, ambil, suara, kamera, ui, tulis: pesan, boleh, usir, serahkan }); this.tahap = 'kosong'; this.t = 0; this.fase = 0; this.w = 0; this.pesanan = null; this.orang = null; this.D = {}; this.jejer = {}; this.slot = -1; this.pegang = null; this.jarak = 0; this.arah = 0; this.mundur = 0; this.kenaMundur = 0; this.dilayani = 0; this.uang = 0; this.uangKini = 0; this.tUang = 0; this.sikap = this.raihan = null; // sikap badan penjual selama menyerahkan, dan benda yang diraihnya (badan.js)
     this.isiSlot = [null, null]; this.lembar = buatUang(); adegan.add(this.lembar); this.kotak = new THREE.Box3(); this._a = v(); this._b = v(); this._c = v(); this._d = v(); this._q = new Q4(); this._m = new THREE.Matrix4(); this.dulu = v(); this.duluQ = new Q4(); this.geser = 1; this.ayun = v();
   }
   // kedua badan dimuat di belakang layar, sesudah gamenya bisa dimainkan
@@ -43,6 +43,8 @@ export class Pembeli {
     o.grup.visible = false; this.adegan.add(o.grup); return o;
   }
   get ada() { return this.tahap !== 'kosong'; }
+  // Ke mana penjual sebaiknya melihat: kepalanya terangkat saat pembelinya datang dan memesan; begitu kresek pesanannya siap di ujung kanan meja, keduanya dibuat terlihat
+  get ajak() { if (this.tahap === 'tunggu' && this.pas >= 0) return { a: 1, depan: 'serah' }; return (this.tahap === 'datang' && PANJANG - this.jarak < 1.9) || (this.tahap === 'tunggu' && this.t < RINGKAS - 0.6) || (this.tahap === 'pergi' && this.t < 1.2 && !this.batal) ? { a: 1, depan: 'tamu' } : null; }
   get sibuk() { return this.tahap === 'serah'; } // tangan kanan pemain sedang dipakai
   get menanti() { return ['bersiap', 'datang', 'tunggu'].includes(this.tahap); } // pesanannya masih harus dibuat
   get dagu() { return this.orang ? this.orang.grup.position.y + this.orang.D.dagu * this.orang.grup.scale.y : 0; }
@@ -75,7 +77,7 @@ export class Pembeli {
 
   // ---------- tiap frame, sebelum tangan digerakkan
   maju(dt) {
-    this.t += dt; const { orang: o } = this, { tahap, t } = this, W = this.ambil.tambah;
+    this.t += dt; const { orang: o } = this, { tahap, t } = this;
     if (tahap === 'kosong') { if (this.pesanan && this.boleh() && this.D.hijab) { this.orang = this.buat(this.pesanan.no % GAYA.length); this.jarak = 0; this.mundur = this.kenaMundur = 0; this.ke('bersiap'); } }
     else if (tahap === 'bersiap') { if (t > 0.9) { o.lompat('jalan'); o.pegang = null; o.jalan = 1; if (o.hp) o.hp.visible = false; o.grup.visible = true; this.ke('datang'); } }
     else if (tahap === 'datang') {
@@ -88,8 +90,7 @@ export class Pembeli {
       if (this.jarak <= 0) { o.grup.visible = false; if (this.pegang) this.lepasKresek(); if (!this.batal) this.pesanan = null; this.batal = false; this.orang = null; this.ke('kosong'); }
     }
     if (this.orang?.grup.visible) { this.kenaMundur += (this.mundur - this.kenaMundur) * Math.min(1, dt * 7); this.orang.maju(dt); this.orang.grup.updateMatrixWorld(true); }
-    this.toleh += ((tahap === 'tunggu' && !this.B.aktif && this.pas >= 0 ? 1 : 0) - this.toleh) * Math.min(1, dt * 3); // kresek pesanannya siap di ujung kanan meja: kepala menoleh sedikit supaya terlihat
-    this.w = jepit(this.w + (this.ada ? dt : -dt) / 0.85, 0, 1); if (tahap !== 'serah') W.multiplyScalar(Math.exp(-dt * 8));
+    this.w = jepit(this.w + (this.ada ? dt : -dt) / 0.85, 0, 1); if (this.tahap !== 'serah') this.sikap = this.raihan = null;
     if (this.tUang > 0 && (this.tUang -= dt) <= 0) this.ui.tambah.classList.remove('tampil');
   }
   // `hadap` 0 = searah jalan, 1 = menghadap rombong; `arah` = +1 datang, -1 pulang
@@ -98,18 +99,18 @@ export class Pembeli {
   // ---------- serah terima
   // letak kepalan pemain di simpul kresek yang sedang berdiri di `j`
   diSimpul(g, j, atas = 0.006) { g.p.copy(SIMPUL).multiply(j.userData.badan.scale).applyQuaternion(j.quaternion).add(j.position); g.p.y += atas; this.lenganR(g, -0.9, -0.1, -0.42); }
-  lenganR(g, x, y, z) { g.a.set(x, y, z); g.h.set(0.45, 0.85, 0.3); g.b.copy(this.ambil.bahuBebas); g.b.x = Math.max(g.b.x, campur(0.6, 1.14, jepit((g.p.x - 0.6) / 0.5, 0, 1))); g.pose = 'sendok'; } // ke rak lengannya masuk dari kanan, supaya kreseknya tidak tertutup lengan baju
+  lenganR(g, x, y, z) { g.a.set(x, y, z); g.h.set(0.45, 0.85, 0.3); g.b.copy(this.B.bahu.kanan); g.pose = 'jepit'; }
   serahDi(o) { return this.orang.genggam('kanan', o); }
   menyerahkan(dt) {
-    const { B, M, ambil, orang: o, t, fase: f } = this, { R } = B, j = M.jadi[this.slot], W = ambil.tambah, condong = (x, y, z, k = 5) => W.lerp(this._d.set(x, y, z), 1 - Math.exp(-dt * k));
-    if (f === 0) { if (B.aktif) { if (B.tahap === 'pilih') B.keluar(); return; } if (B.w > 0.25 || !(ambil.lepas || ambil.H.kanan.tahap === 'siap')) return; B.ambilKanan(); R.ke((g) => this.diSimpul(g, j), 0.62, 0.05); this.lanjut(); }
-    else if (f === 1) { condong(0.44, 0, -0.02); if (R.sampai && t > 0.66) { this.pegang = 'pemain'; this.geser = 1; this.suara.main('kresek_isi', { volume: 0.5, laju: 0.9 }); R.ke((g) => { g.p.set(0.35, 0.445, -0.02); this.lenganR(g, -0.86, -0.05, -0.5); }, 0.62, 0.03); this.lanjut(); } }
-    else if (f === 2) { condong(0.04, 0, -0.2); if (t > 0.18 && o.G.kanan.pose !== 'terima') o.ke('terima', 0.8); if (t > 0.6) { R.ke((g) => { this.serahDi(g.p); g.p.z += 0.05; g.p.y += 0.012; this.lenganR(g, -0.7, 0, -0.7); }, 0.55, 0.015); this.lanjut(); } }
-    else if (f === 3) { condong(-0.02, 0, -0.4); if (R.sampai && t > 0.66) { this.pindahKe('kanan', 0.2); this.suara.main('kresek_isi', { volume: 0.65 }); this.serahkan(this.pesanan, this.slot); this.isiSlot[this.slot] = null; B.kr.lupakan(this.slot); this.lanjut(); } }
-    else if (f === 4) { condong(-0.02, 0, -0.34); if (t > 0.2 && !this._l) { this._l = true; this.mundur = 0.13; R.ke((g) => { g.p.copy(ambil.bahuBebas).add(this._d.set(0.05, -0.13, -0.46)); this.lenganR(g, -0.72, 0, -0.7); }, 0.45, 0.02); o.ke('pindah', 0.6); } if (t > 0.82) { this._l = false; this.pindahKe('kiri', 0.18); this.suara.main('kresek_isi', { volume: 0.35, laju: 1.08 }); this.lanjut(); } }
-    else if (f === 5) { condong(0, 0, -0.16); if (t > 0.16 && !this._l) { this._l = true; o.ke('saku', 0.5); } if (t > 0.72) { this._l = false; o.ke('bayar', 0.6); this.mundur = 0; this.lembar.visible = true; this.uangDi = 'pembeli'; this.lanjut(); } }
-    else if (f === 6) { condong(-0.04, 0, -0.34); if (t > 0.2 && !this._l) { this._l = true; R.ke((g) => { this.ujungUang(g.p); this.lenganR(g, -0.62, 0.05, -0.78); }, 0.6, 0.02); } if (R.sampai && t > 0.86) { this._l = false; this.uangDi = 'pemain'; this.tempelUang(); this.suara.main('kertas_ambil', { volume: 0.4, laju: 1.5 }); this.bayar(); o.ke('bawa', 0.6); R.ke((g) => B.sembunyi(g, 'kanan'), 0.55, 0.02); this.lanjut(); } }
-    else { condong(0, 0, 0); if (t > 0.5) { this.lembar.visible = false; this.uangDi = null; B.pulangkanKanan(); this.dilayani++; this.ke('pergi'); } }
+    const { B, M, ambil, orang: o, t, fase: f } = this, { R } = B, j = M.jadi[this.slot], maju = (con, pit = 25, x = 0.36) => { this.raihan = null; this.sikap = { x, z: 0.6, yaw: -0.06, pit: pit * Math.PI / 180, con, w: 5 }; }; // badan condong ke pembeli sejauh `con` meter
+    if (f === 0) { if (B.aktif) { if (B.tahap === 'pilih') B.keluar(); return; } if (B.w > 0.25 || !(ambil.lepas || ambil.H.kanan.tahap === 'siap')) return; B.ambilKanan(); this.raihan = (this._r ??= v()).copy(j.position).setY(0.3); R.ke((g) => this.diSimpul(g, j), 0.72, 0.05, true); this.lanjut(); }
+    else if (f === 1) { if (R.sampai && t > 0.76) { this.pegang = 'pemain'; this.geser = 1; this.suara.main('kresek_isi', { volume: 0.5, laju: 0.9 }); R.ke((g) => { g.p.set(0.5, 0.4, 0.06); this.lenganR(g, -0.86, -0.05, -0.5); }, 0.72, 0.03); this.lanjut(); } }
+    else if (f === 2) { maju(0.12, 27); if (t > 0.18 && o.G.kanan.pose !== 'terima') o.ke('terima', 0.8); if (t > 0.7) { R.ke((g) => { this.serahDi(g.p); g.p.z += 0.05; g.p.y += 0.012; this.lenganR(g, -0.7, 0, -0.7); }, 0.6, 0.015); this.lanjut(); } }
+    else if (f === 3) { maju(0.4); if (R.sampai && t > 0.7) { this.pindahKe('kanan', 0.2); this.suara.main('kresek_isi', { volume: 0.65 }); this.serahkan(this.pesanan, this.slot); this.isiSlot[this.slot] = null; B.kr.lupakan(this.slot); this.lanjut(); } }
+    else if (f === 4) { maju(0.34); if (t > 0.2 && !this._l) { this._l = true; this.mundur = 0.13; R.ke((g) => { g.p.copy(B.bahu.kanan).add(this._d.set(-0.02, -0.13, -0.46)); this.lenganR(g, -0.72, 0, -0.7); }, 0.45, 0.02); o.ke('pindah', 0.6); } if (t > 0.82) { this._l = false; this.pindahKe('kiri', 0.18); this.suara.main('kresek_isi', { volume: 0.35, laju: 1.08 }); this.lanjut(); } }
+    else if (f === 5) { maju(0.18); if (t > 0.16 && !this._l) { this._l = true; o.ke('saku', 0.5); } if (t > 0.72) { this._l = false; o.ke('bayar', 0.6); this.mundur = 0; this.lembar.visible = true; this.uangDi = 'pembeli'; this.lanjut(); } }
+    else if (f === 6) { maju(0.36); if (t > 0.2 && !this._l) { this._l = true; R.ke((g) => { this.ujungUang(g.p); this.lenganR(g, -0.62, 0.05, -0.78); }, 0.6, 0.02, true); } if (R.sampai && t > 0.86) { this._l = false; this.uangDi = 'pemain'; this.tempelUang(); this.suara.main('kertas_ambil', { volume: 0.4, laju: 1.5 }); this.bayar(); o.ke('bawa', 0.6); R.ke((g) => B.sembunyi(g, 'kanan'), 0.55, 0.02, true); this.lanjut(); } }
+    else { maju(0.06, 28, 0.3); if (t > 0.5) { this.lembar.visible = false; this.uangDi = null; B.pulangkanKanan(); this.dilayani++; this.ke('pergi'); } }
   }
   pindahKe(sisi, T) { const j = this.M.jadi[this.slot]; this.dulu.copy(j.position); this.duluQ.copy(j.quaternion); this.pegang = sisi; this.geser = 0; this.lamaGeser = T; }
   lepasKresek() { const j = this.M.jadi[this.slot]; j.visible = false; j.userData.bayang.material.uniforms.k.value = 1; j.rotation.set(0, 0, 0); this.pegang = null; }
@@ -136,10 +137,10 @@ export class Pembeli {
   bayar() { const n = this.pesanan.harga; this.uang += n; this.ui.tambah.textContent = `+${rupiah(n)}`; this.ui.tambah.classList.add('tampil'); this.tUang = 2.4; this.tulisUang(); }
   tulisUang() { this.ui.uang.textContent = rupiah(this.uang); this.ui.wadahUang.hidden = !this.uang; }
   tulisPesanan() { const e = this.ui.pesanan, ada = this.tahap === 'tunggu'; e.classList.toggle('tampil', ada); if (ada) { this.singkat = false; e.querySelector('b').textContent = this.kalimat(`pembeli.minta${this.pesanan.no % 3 + 1}`); e.classList.remove('singkat'); } }
-  // balon kecil di samping dadanya; saat membungkus pindah ke atas tengah supaya pesanannya tetap terbaca
+  // balon kecil di samping dadanya; saat membungkus, atau selagi orangnya di luar layar karena penjual menunduk, pindah ke atas tengah supaya pesanannya tetap terbaca
   balon() {
     const e = this.ui.pesanan; if (this.tahap !== 'tunggu') return; if (!this.singkat && this.t > RINGKAS) { this.singkat = true; e.classList.add('singkat'); e.querySelector('b').textContent = this.kalimat('pembeli.ringkas'); }
-    if (this.B.w > 0.3) { if (this._s !== '') { this._s = e.style.transform = ''; e.classList.add('atas'); } return; } const p = this._a.copy(this.orang.grup.position); p.x -= 0.25; p.y = 0.4; p.project(this.kamera); const s = `translate(${((p.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - p.y) / 2 * innerHeight).toFixed(1)}px)`; if (s !== this._s) { this._s = e.style.transform = s; e.classList.remove('atas'); }
+    const p = this._a.copy(this.orang.grup.position); p.x -= 0.25; p.y = 0.4; p.project(this.kamera); if (this.B.w > 0.3 || p.z > 1 || p.y > (this._s === '' ? 0.84 : 0.92) || p.x > 1 || p.x < -0.6) { if (this._s !== '') { this._s = e.style.transform = ''; e.classList.add('atas'); } return; } const s = `translate(${((p.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - p.y) / 2 * innerHeight).toFixed(1)}px)`; if (s !== this._s) { this._s = e.style.transform = s; e.classList.remove('atas'); }
   }
   // yang berpendar: kresek yang cocok, selama beberapa pembeli pertama
   get pendar() { const i = this.dilayani < AJARI ? this.pas : -1; return i >= 0 && !this.B.aktif ? `serah${i}` : null; }

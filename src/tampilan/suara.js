@@ -45,8 +45,8 @@ export class Suara {
   maju(dt, { api, besar, desis, basah, isi, tekan, kontak, vx, vz, x, z, kucur, letak, digeser = true }) {
     const kec = Math.hypot(vx, vz), gosok = tekan * jepit((kec - 0.03) / 0.55), penuh = jepit(kontak / 60);
     // ditekan tanpa menggeser penunjuknya = wajan dipukul; ditekan sambil digeser = sutil beradu, satu rekaman untuk tiap sapuan. Tekanan yang sedang turun = sudah dilepas, jadi tidak ada sapuan baru
-    { const kena = this._tekan !== undefined && this._tekan < 0.5 && tekan >= 0.5 && letak < 0.1, gerak = digeser && tekan > 0.5 && tekan > this._tekan - 0.004 && letak < 0.1 && kec > 0.16; let p = this.sapuan; if (p) p.t += dt; this.jam += dt; this.diam = gerak ? 0 : this.diam + dt;
-      if (kena && (!digeser || kec < 0.24)) this.ketuk(0.72 * (1 - 0.3 * penuh)); const a = Math.hypot(this.ax, this.az), balik = kec > 0.2 && a > 0.2 && vx * this.ax + vz * this.az < -0.25 * kec * a;
+    { const kena = this._tekan !== undefined && this._tekan < 0.5 && tekan >= 0.5 && letak < 0.1, gerak = digeser && tekan > 0.5 && tekan > this._tekan - 0.004 && letak < 0.1 && kec > 0.13; let p = this.sapuan; if (p) p.t += dt; this.jam += dt; this.diam = gerak ? 0 : this.diam + dt;
+      if (kena && (!digeser || kec < 0.24)) this.ketuk(0.72 * (1 - 0.3 * penuh)); const a = Math.hypot(this.ax, this.az), balik = kec > 0.16 && a > 0.16 && vx * this.ax + vz * this.az < -0.25 * kec * a;
       if (gerak && (!p || p.t > p.lama || (p.usai && p.t > 0.15) || (balik && p.t > 0.2))) this.adu(kec, penuh); else if (p && !p.usai && this.diam > 0.05 && p.t < p.lama) { p.usai = true; this.redam(p.g, 0.045); } } // sutilnya berhenti, gesekannya ikut berhenti
     this._tekan = tekan; const m = Math.min(1, dt * 14); this.ax += (vx - this.ax) * m; this.az += (vz - this.az) * m; this.motor -= dt; const lewat = this.motor < 0; if (lewat) this.motor = acak(13, 30); if (!this.siap || !this.nyala) return;
     const d = jepit(desis), bs = jepit(basah); this._v('kompor', [0.16, 0.3, 0.5][api], 0.86 + 0.22 * besar, 1500 + 7000 * besar, 0.12);

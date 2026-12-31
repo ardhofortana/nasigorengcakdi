@@ -22,33 +22,36 @@ const V = THREE.Vector3, Q4 = THREE.Quaternion, jepit = THREE.MathUtils.clamp, c
 export const LIPAT = ['bawah', 'atas', 'kanan', 'kiri', 'tutup'], ARAH = { bawah: [0, 1], atas: [0, -1], kanan: [1, 0], kiri: [-1, 0], tutup: [0, 1] };
 const KEBALIKAN = { bawah: 'atas', atas: 'bawah', kanan: 'kiri', kiri: 'kanan', tutup: 'atas' };
 const AWAL = 0.16; // tepi jauh kertas sudah sedikit terangkat saat menunggu lipatan pertama
-// pandangan tiap tahap: [letak mata, titik yang dilihat, sudut pandang], baris kedua untuk layar HP yang lebar
-const KAM = {
-  sendok: [[[0.47, 0.7, 0.73], [0.515, 0, 0.075], 54], [[0.47, 0.7, 0.73], [0.515, 0, 0.075], 49]],
-  lengkap: [[[0.52, 0.66, 0.5], [0.575, 0, -0.03], 48], [[0.52, 0.66, 0.5], [0.575, 0, -0.03], 43]],
-  raihL: [[[0.535, 0.6, 0.38], [0.59, 0, -0.09], 48], [[0.535, 0.6, 0.38], [0.59, 0, -0.09], 43]],
-  dekat: [[[0.5, 0.585, 0.63], [0.56, 0, 0.12], 45], [[0.5, 0.56, 0.62], [0.56, 0, 0.12], 41]],
-  rapat: [[[0.5, 0.52, 0.57], [0.56, 0, 0.09], 42], [[0.5, 0.5, 0.55], [0.56, 0, 0.09], 38]],
-  tegak: [[[0.52, 0.52, 0.68], [0.58, 0.1, 0.09], 40], [[0.52, 0.5, 0.66], [0.58, 0.1, 0.09], 36]],
-  berdiri: [[[0.5, 0.45, 0.7], [0.6, 0.075, 0.09], 41], [[0.5, 0.43, 0.68], [0.6, 0.075, 0.09], 36]],
-  hasil: [[[0.55, 0.37, 0.62], [0.562, 0.075, 0.12], 37], [[0.55, 0.36, 0.6], [0.562, 0.075, 0.12], 33]],
-  rak: [[[0.52, 0.92, 0.74], [0.74, 0.27, -0.04], 52], [[0.52, 0.92, 0.8], [0.74, 0.25, -0.02], 48]],
-  luas: [[[0.6, 0.92, 0.94], [0.78, 0.2, -0.04], 54], [[0.62, 0.92, 0.96], [0.8, 0.262, -0.04], 51]],
-  tarik: [[[0.58, 0.92, 0.84], [0.85, 0.36, 0.0], 52], [[0.58, 0.92, 0.84], [0.85, 0.36, 0.0], 48]],
-  isi: [[[0.72, 0.72, 0.82], [0.835, 0.08, 0.13], 52], [[0.72, 0.72, 0.82], [0.835, 0.09, 0.13], 46]],
-  ikat: [[[0.7, 0.68, 0.94], [0.79, 0.17, 0.16], 49], [[0.7, 0.68, 0.94], [0.79, 0.18, 0.16], 44]],
-  gelar: [[[0.52, 0.68, 0.76], [0.63, 0, 0.07], 47], [[0.52, 0.66, 0.74], [0.63, 0, 0.07], 42]],
+// Sikap badan tiap tahap: [letak mata, titik yang dilihat], baris kedua untuk layar HP yang lebar. Lensanya sama di semua tahap; supaya lebih dekat, badannya yang membungkuk
+export const KAM = {
+  sendok: [[[0.28, 0.61, 0.66], [0.285, 0, 0.03]], [[0.28, 0.63, 0.72], [0.285, 0, 0.05]]],
+  tuang: [[[0.38, 0.61, 0.74], [0.43, 0, 0.1]], [[0.38, 0.63, 0.78], [0.43, 0, 0.1]]],
+  lengkap: [[[0.49, 0.66, 0.51], [0.575, 0, -0.03]], [[0.485, 0.7, 0.56], [0.575, 0, -0.03]]],
+  iris: [[[0.52, 0.66, 0.68], [0.575, 0, 0.1]], [[0.51, 0.69, 0.72], [0.575, 0, 0.1]]],
+  raihL: [[[0.482, 0.605, 0.3], [0.61, 0, -0.21]], [[0.465, 0.63, 0.32], [0.61, 0, -0.2]]],
+  atas: [[[0.49, 0.58, 0.57], [0.56, 0, 0.128]], [[0.485, 0.6, 0.61], [0.56, 0, 0.128]]], // tengah layar harus di depan tepi lipatan pertama, supaya geseran dari tengah berarti melipat, bukan membuka
+  dekat: [[[0.5, 0.58, 0.62], [0.56, 0, 0.12]], [[0.495, 0.6, 0.66], [0.56, 0, 0.12]]],
+  raihC: [[[0.552, 0.605, 0.31], [0.58, 0, -0.2]], [[0.535, 0.63, 0.33], [0.58, 0, -0.19]]],
+  rapat: [[[0.505, 0.51, 0.55], [0.56, 0, 0.09]], [[0.5, 0.5, 0.55], [0.56, 0, 0.09]]],
+  tegak: [[[0.525, 0.5, 0.63], [0.58, 0.1, 0.09]], [[0.52, 0.48, 0.63], [0.58, 0.1, 0.09]]],
+  berdiri: [[[0.51, 0.44, 0.67], [0.6, 0.075, 0.09]], [[0.505, 0.43, 0.66], [0.6, 0.075, 0.09]]],
+  hasil: [[[0.55, 0.5, 0.6], [0.562, 0.06, 0.12]], [[0.55, 0.5, 0.6], [0.562, 0.06, 0.12]]],
+  gelar: [[[0.52, 0.69, 0.78], [0.63, 0, 0.07]], [[0.51, 0.71, 0.82], [0.63, 0, 0.07]]],
+  rak: [[[0.73, 0.77, 0.56], [0.85, 0.41, -0.08]], [[0.73, 0.79, 0.62], [0.85, 0.39, -0.07]]],
+  luas: [[[0.64, 0.74, 0.86], [0.78, 0.2, -0.04]], [[0.64, 0.78, 0.98], [0.79, 0.24, -0.04]]],
+  tarik: [[[0.73, 0.77, 0.6], [0.85, 0.39, -0.05]], [[0.73, 0.79, 0.66], [0.85, 0.37, -0.04]]],
+  isi: [[[0.72, 0.68, 0.76], [0.84, 0.08, 0.13]], [[0.72, 0.7, 0.8], [0.84, 0.09, 0.13]]],
+  ikat: [[[0.7, 0.64, 0.86], [0.79, 0.17, 0.16]], [[0.7, 0.66, 0.92], [0.79, 0.18, 0.16]]],
 };
-const BR = v(0.76, 0.24, 0.8), BL = v(0.26, 0.24, 0.8), BAWAH_R = v(0.95, -0.12, 0.8), BAWAH_L = v(0.12, -0.12, 0.8);
 
 // Satu tangan selama membungkus. `f` mengisi sasarannya tiap frame: p letak, a arah ibu jari, h punggung tangan, b bahu, pose
 class Gerak {
-  constructor(sisi) { this.sisi = sisi; this.L = null; for (const k of ['p', 'a', 'h', 'b']) this[k] = new V(); this.t = 1; this.T = 1; this.g = { p: new V(), a: new V(), h: new V(), b: new V(), pose: 'sendok' }; this.o = {}; this.f = null; this.lengkung = 0; }
-  ke(f, T, lengkung = 0.03) { for (const k of ['p', 'a', 'h', 'b']) (this.o[k] ??= new V()).copy(this[k]); this.f = f; this.t = 0; this.T = T; this.lengkung = lengkung; }
+  constructor(sisi) { this.sisi = sisi; this.L = null; for (const k of ['p', 'a', 'h', 'b']) this[k] = new V(); this.t = 1; this.T = 1; this.g = { p: new V(), a: new V(), h: new V(), b: new V(), pose: 'jepit' }; this.o = {}; this.f = null; this.lengkung = 0; }
+  ke(f, T, lengkung = 0.03, kosong = false) { this.kosong = kosong; /* berpindah tanpa memegang apa-apa: pergelangannya boleh lurus sendiri */ for (const k of ['p', 'a', 'h']) (this.o[k] ??= new V()).copy(this[k]); this.f = f; this.t = 0; this.T = T; this.lengkung = lengkung; }
   get sampai() { return this.t >= this.T; }
   maju(dt) {
-    if (!this.f) return; this.t += dt; const { g, o } = this, u = lunak(this.t / this.T); this.f(g); if (u < 1) { for (const k of ['p', 'a', 'h', 'b']) this[k].lerpVectors(o[k], g[k], u); this.p.y += this.lengkung * Math.sin(Math.PI * u); if (this.a.lengthSq() < 0.05) this.a.y += 0.3; } else for (const k of ['p', 'a', 'h', 'b']) this[k].copy(g[k]);
-    this.a.normalize(); this.h.normalize(); this.L.pose(g.pose, 1 - Math.exp(-dt * 14)); this.L.atur(this.p, this.a, this.b, this.h, 0.8, 0.45, dt);
+    if (!this.f) return; this.t += dt; const { g, o } = this, u = lunak(this.t / this.T); this.f(g); this.b.copy(g.b); if (u < 1) { for (const k of ['p', 'a', 'h']) this[k].lerpVectors(o[k], g[k], u); this.p.y += this.lengkung * Math.sin(Math.PI * u); if (this.a.lengthSq() < 0.05) this.a.y += 0.3; } else for (const k of ['p', 'a', 'h']) this[k].copy(g[k]);
+    this.a.normalize(); this.h.normalize(); this.L.pose(g.pose, 1 - Math.exp(-dt * 14)); this.L.atur(this.p, this.a, this.b, this.h, 0.8, 0.45, dt, g.pose === 'datar' ? 1 : this.kosong ? Math.min(1, 24 * u, 12 * (1 - u)) : 0);
   }
 }
 
@@ -56,7 +59,7 @@ export class Bungkus {
   constructor({ ringan, adegan, kertas, kresek, nasi, masak, alat, sutil, kanan, kiri, kiriB, bahu, ambil, k, suara, kamera, ui, pesan }) {
     Object.assign(this, { kertas, nasi, masak, alat, sutil, ambil, suara, kamera, ui, pesan, kanan, kiri, kiriB, bahu }); this.tahan = this.antreL = this.antreB = this.mundur = this.ingatB = false; this.tB = 0; this.kk = ambil.k; this.N = Math.round(165 * this.kk); this.tahap = 'luar'; this.t = 0; this.w = 0; this.isi = 0; this.butir = []; this.k = k; this.gundukan = new Gundukan(ringan); this.muatan = new Muatan(ringan); adegan.add(this.gundukan.grup, this.muatan.grup, kiriB.grup); kiriB.grup.visible = false;
     this.R = new Gerak('kanan'); this.R.L = kanan; this.L = new Gerak('kiri'); this.L.L = kiriB; this.ws = 0; this.sk = null; this.antre = 0; this.kiriW = 0; this.u = 0; this.uT = 0; this.auto = false; this.i = this.pk = this.capai = 0; this.catat = () => {}; this.paksa = false; this.nyala = 0; this.hanya = null;
-    this.kam = { p: v(...KAM.sendok[0][0]), l: v(...KAM.sendok[0][1]), f: 54, vp: v(), vl: v(), vf: 0, ke: 'sendok' }; this.fovDasar = 61; this._a = new V(); this._b = new V(); this._c = new V(); this._q = new Q4(); this._q2 = new Q4(); this._e = new THREE.Euler(0, 0, 0, 'YXZ'); this._m = new THREE.Matrix4(); this.saji = { p: new V(), q: new Q4() }; this.mulaiJari = null;
+    this.kam = 'sendok'; this._sikap = { x: 0, y: 0, z: 0, yaw: 0, pit: 0, w: 6 }; this._a = new V(); this._b = new V(); this._c = new V(); this._q = new Q4(); this._q2 = new Q4(); this._e = new THREE.Euler(0, 0, 0, 'YXZ'); this._m = new THREE.Matrix4(); this.saji = { p: new V(), q: new Q4() }; this.mulaiJari = null;
     this.titikKaret = Array.from({ length: 9 }, () => new V()); this.sinar = new THREE.Raycaster(); this.kotak = new THREE.Box3(v(P.x - 0.19, -0.01, P.z - 0.195), v(P.x + 0.19, 0.03, P.z + 0.195)); this.cek = 0; this.cukup = this.pas = false; this.catatan = new Isi(); this.kr = new IsiKresek(this, kresek, ui.angka); this.pelengkap = new Pelengkap(this, ringan, adegan); this.tunggu = null; this.wokB = new THREE.Box3(v(DASAR.x - 0.3, -0.1, DASAR.z - 0.3), v(DASAR.x + 0.3, DASAR.y + WAJAN.D + 0.02, DASAR.z + 0.3));
   }
   get aktif() { return this.tahap !== 'luar' && this.tahap !== 'keluar'; }
@@ -64,6 +67,8 @@ export class Bungkus {
   get siap() { return this.tahap === 'luar' && !this.tahan && !this.hanya && !this.ambil.aktif && (this.cukup || this.paksa || this.penuh) && this.lembarAda; }
   // masih ada nasi untuk satu bungkusan lagi, atau kertasnya sudah terisi penuh
   get bisaLagi() { return this.penuh || this.nasi.f.n >= 60 * this.kk; }
+  // tangan kiri masih mengecilkan api: badannya menunggu di dekat keran
+  get diKeran() { return this.ambil.keran.perlu || this.ambil.H.kiri.tahap.startsWith('kran'); }
   get lembarAda() { return this.kertas.lembar.mesh.visible; }
   get penuh() { return this.isi >= this.N * PORSI - 0.5; }
   // sudah sampai mana dalam satu bungkusan: 1 kertas disentuh, 2 porsi penuh, 3 timun, 4 cabai, 5..9 lipatan, 10 karet terpasang, 11 kresek diambil, 12 terisi, 13 diikat
@@ -77,16 +82,16 @@ export class Bungkus {
     const s = this.paksa || this.penuh ? '' : kalimatNilai(this.masak.nilai.sebab); this.ingat = !!s; if (s) this.pesan(s, 3.6); this.pasangUi();
   }
   // dari memasak ke meja: masukan pemain dialihkan ke sini dan apinya dikecilkan
-  buka(pandangan) { this.k.alih = this; this.k.lepaskan(); this.k.aturApi(0); document.body.classList.add('membungkus'); this.lihat(pandangan, true); this.ambil.H.kanan.antre = null; this.antre = 0; this.mulaiJari = null; this.kiriB.lompat = true; this.L.ke((g) => this.sembunyi(g, 'kiri'), 0.01, 0); }
+  buka(pandangan) { this.k.alih = this; this.k.lepaskan(); this.k.aturApi(0); document.body.classList.add('membungkus'); this.lihat(pandangan); this.ambil.H.kanan.antre = null; this.antre = 0; this.mulaiJari = null; this.kiriB.lompat = true; this.L.ke((g) => this.sembunyi(g, 'kiri'), 0.01, 0, true); }
   // panah kembali: selagi mengisi kresek berarti membatalkan kreseknya, selain itu kembali ke wajan
   // selagi melipat: membuka satu lipatan terakhir
   kembali() { if (this.tahap === 'krIsi') this.kr.batal(); else if (this.tahap === 'lipat' || this.tahap === 'karet') this.bukaSatu(); else if (!this.kr.sibuk) this.keluar(); }
-  // satu bungkusan atau satu kresek selesai: kertas dan tumpukan kresek terlihat bersama
-  memilih() { this.ke('pilih'); this.lihat('luas'); this.antre = 0; this.L.ke((g) => this.sembunyi(g, 'kiri'), 0.5, 0); this.pasangUi(); }
+  // satu bungkusan atau satu kresek selesai: kertas dan tumpukan kresek terlihat bersama, kedua tangan turun dari gambar
+  memilih() { this.ke('pilih'); this.lihat('luas'); this.antre = 0; this.L.ke((g) => this.sembunyi(g, 'kiri'), 0.55, 0.12, true); if (this.ambil.lepas) this.R.ke((g) => this.sembunyi(g, 'kanan'), 0.55, 0.12, true); this.pasangUi(); }
   // kertasnya disentuh saat memilih: sentuhan itu langsung dihitung sebagai sendokan pertama
-  lanjut() { if (this.hanya) return; if (!this.bisaLagi) { this.pesan(teks('bungkus.nasi_habis')); return; } this.padaMain?.(); this.ke('sendok'); this.lihat('sendok'); this.antre = this.penuh ? 0 : 1; this.peganganKiri(0.45); this.pasangUi(); }
+  lanjut() { if (this.hanya) return; if (!this.bisaLagi) { this.pesan(teks('bungkus.nasi_habis')); return; } this.padaMain?.(); this.ke('sendok'); this.lihat('sendok'); if (!this.penuh) this.pulangkanKanan(); this.antre = this.penuh ? 0 : 1; this.peganganKiri(0.45); this.pasangUi(); }
   keluar() {
-    if (!this.aktif) return; this.nanti = null; this.pelengkap.batal(); this.ke('keluar'); this.k.alih = null; this.k.lepaskan(); this.k.bidik.set(0.05, 0.03); this.antre = 0; document.body.classList.remove('membungkus'); this.pulangkanKanan(); this.L.ke((g) => this.sembunyi(g, 'kiri'), 0.4, 0); this.pasangUi();
+    if (!this.aktif) return; this.nanti = null; this.pelengkap.batal(); this.ke('keluar'); this.k.alih = null; this.k.lepaskan(); this.k.bidik.set(0.05, 0.03); this.antre = 0; document.body.classList.remove('membungkus'); this.pulangkanKanan(); this.L.ke((g) => this.sembunyi(g, 'kiri'), 0.4, 0, true); this.pasangUi();
     // wajan yang sudah kosong siap dipakai memasak lagi dari awal
     if (this.nasi.f.n < 45 * this.kk) { this.masak.kosongkan(); this.padaHabis?.(); }
   }
@@ -96,8 +101,12 @@ export class Bungkus {
   }
   kosongkanKertas() { const K = this.kertas; this.i = 0; this.u = this.uT = 0; this.auto = this.mundur = this.antreL = this.antreB = false; K.lipat(0, 0); K.bungkus.grup.visible = false; }
   ke(t) { this.tahap = t; this.t = 0; }
-  lihat(n, langsung = false) { const K = this.kam; K.ke = n; if (langsung) { const [p, l, f] = this.pandang(n); K.p.set(...p); K.l.set(...l); K.f = f; K.vp.set(0, 0, 0); K.vl.set(0, 0, 0); K.vf = 0; } }
-  pandang(n) { const a = this.kamera.aspect, [x, y] = KAM[n], r = a > 1.9 ? y : x; return a < 1.5 ? [r[0], r[1], r[2] * 1.18] : r; }
+  lihat(n) { this.kam = n; }
+  // sikap badan untuk tahap sekarang (badan.js), atau null selagi memasak. Selama menyendok, badannya ikut berputar dari wajan ke kertas
+  get sikap() {
+    if (!this.aktif || (this.diKeran && (this.tahap === 'masuk' || this.tahap === 'krAmbil'))) return null; const hp = this.kamera.aspect > 1.9 ? 1 : 0, q = this._sikap, A = KAM[this.kam][hp], u = this.kam === 'sendok' ? lunak(this.ws) : 0, B = KAM.tuang[hp], n = (i, k) => A[i][k] + (u ? (B[i][k] - A[i][k]) * u : 0), sempit = this.kamera.aspect < 1.5 ? 1.12 : 1;
+    q.x = n(0, 0); q.y = n(0, 1) * sempit; q.z = n(0, 2) * sempit; const dx = n(1, 0) - q.x, dz = q.z - n(1, 2); q.yaw = -Math.atan2(dx, dz); q.pit = Math.atan2(q.y - n(1, 1), Math.hypot(dx, dz)); q.w = this.mundur ? 10 : 6; /* membuka lipatan: badan tegak dulu, supaya lengan kiri tidak menyentuh tepi meja */ return q;
+  }
   pasangUi() { const { ui } = this, s = this.tahap, melipat = s === 'lipat' || s === 'karet'; ui.balik.hidden = !(this.aktif && (melipat || ['masuk', 'sendok', 'cukup', 'pilih', 'krIsi'].includes(s))); ui.balik.classList.toggle('ingat', (!!this.ingat && ['masuk', 'sendok'].includes(s)) || (this.ingatB && melipat)); ui.balik.title = teks(melipat ? 'tombol.buka_lipatan' : 'tombol.kembali'); ui.balik.setAttribute('aria-label', ui.balik.title); ui.porsi.hidden = !(this.aktif && ['masuk', 'sendok', 'cukup', 'lengkap'].includes(s)); ui.isi.style.width = `${Math.round(this.bar * 100)}%`; ui.porsi.classList.toggle('penuh', this.penuh); ui.porsi.setAttribute('aria-valuenow', Math.round(this.bar * 100)); }
 
   // ---------- masukan pemain
@@ -141,13 +150,13 @@ export class Bungkus {
   mintaLengkap(apa) { if (this.penuh && this.siap) { this.masuk(); this.nanti = apa; } else if (this.penuh && this.tahap === 'pilih') { this.lanjut(); this.nanti = apa; } else this.pesan(teks('bungkus.di_atas_nasi', { nama: teks(`pelengkap.${apa}`) })); }
   melengkapi(dt) {
     const Q = this.pelengkap; this.u += (0 - this.u) * (1 - Math.exp(-dt * 12)); this.kertas.lipat(this.u, 0); if (!Q.maju(dt)) return;
-    if (Q.antre.length) { Q.mulai(Q.antre.shift()); return; } Q.apa = null; this.ke('cukup'); this.lihat('lengkap'); this.uT = AWAL; this.keSudut(0.42, 0.42); this.pasangUi();
+    if (Q.antre.length) { Q.mulai(Q.antre.shift()); return; } Q.apa = null; this.ke('cukup'); this.lihat('lengkap'); this.uT = AWAL; this.keSudut(0.66, 0.46, 1); this.pasangUi();
   }
   sentuhSendok() { this.padaMain?.(); if (!this.penuh) this.antre = Math.min(1, this.antre + 1); }
   sentuhKaret(x, y) { const [a, b] = this.layar(this.kertas.pPaku, -0.022); if (Math.hypot(x - a, y - b) < Math.max(80, innerWidth * 0.11)) this.ambilKaret(); }
   // timun atau cabai di titik itu, kecuali titiknya lebih dekat ke karet di paku
   pelengkapDi(x, y) { const a = this.pelengkap.di(x, y); if (!a || this.tahap !== 'karet') return a; const j = (p, dy) => { const [u, w] = this.layar(p, dy); return Math.hypot(x - u, y - w); }; return j(this.pelengkap.bidik[a], 0) < j(this.kertas.pPaku, -0.022) ? a : null; }
-  ambilKaret() { if (this.tahap === 'karet') { this.ke('pasang'); this.pasangUi(); this.R.ke((g) => this.kePaku(g, 0), 0.2, 0); } }
+  ambilKaret() { if (this.tahap === 'karet') { this.ke('pasang'); this.pasangUi(); this.R.ke((g) => this.kePaku(g, 0), 0.2, 0, true); } }
   layar(p, dy = 0) { const a = this._a.copy(p); a.y += dy; a.project(this.kamera); return [(a.x + 1) / 2 * innerWidth, (1 - a.y) / 2 * innerHeight]; }
   get bisaLipat() { return (this.tahap === 'cukup' || this.tahap === 'lipat') && !this.auto && !this.mundur && !this.tunggu; }
   // sudah ada lipatan tapi belum dikaret, jadi masih bisa dibuka
@@ -220,7 +229,7 @@ export class Bungkus {
   // pose sutil: campuran antara pose di wajan (dari game) dan pose menyajikan di atas kertas
   sutilnya(dt) {
     const s = this.sk, { alat, saji } = this, tuang = s ? lunak(s.tuang * 1.6) : this.tuangLalu ?? 0; this.tuangLalu = s ? tuang : (this.tuangLalu ?? 0) * Math.exp(-dt * 6);
-    if (this.ws > 0) { const w = lunak(this.ws); saji.p.set(0.6 + 0.004 * Math.sin(tuang * 9), 0.135 - 0.012 * tuang, 0.075); saji.q.setFromEuler(this._e.set(0.25, 1.06, campur(0.02, 0.5, tuang))); alat.p.lerp(saji.p, w); alat.p.y += 0.075 * Math.sin(Math.PI * w); alat.q.slerp(saji.q, w); }
+    if (this.ws > 0) { const w = lunak(this.ws); saji.p.set(0.622 + 0.004 * Math.sin(tuang * 9), 0.135 - 0.012 * tuang, 0.1); saji.q.setFromEuler(this._e.set(0.25, 0.66, campur(0.02, 0.5, tuang))); alat.p.lerp(saji.p, w); alat.p.y += 0.075 * Math.sin(Math.PI * w); alat.q.slerp(saji.q, w); }
     if (this.muatan.aktif) { const u = this.muatan.maju(dt, alat, s?.muat ?? 1, s ? s.tuang : 1, this.gundukan); const k1 = this.sk?.k1 ?? this.bar; this.kM ??= this.gundukan.k; this.gundukan.susun(campur(this.kM, k1, lunak(u)), this.butir); if (!this.muatan.aktif) { this.kM = null; this.gundukan.susun(k1, this.butir); this.suara.main('jumput', { volume: 0.3 }); this.pasangUi(); this.catat('sutil'); if (this.penuh) this.catat('porsi'); } }
   }
   get sutilBebas() { return this.ws > 0.02; }
@@ -230,13 +239,13 @@ export class Bungkus {
     this.ke('cukup'); this.i = 0; this.u = 0; this.uT = AWAL; this.auto = false; this.lihat('lengkap'); this.antre = 0; this.ambilKanan(); this.keSudut(0.62, 0.5); this.pasangUi(); this.kertas.ambil(this.kertas.tempatBaru()); if (this.nanti) { const a = this.nanti; this.nanti = null; this.lengkapi(a); }
   }
   // kedua tangan memegang tepi jauh kertas, siap melipat
-  keSudut(TR, TL) {
-    const s = (x) => (g) => { this.kertas.dunia(0.12 * x, -0.183, g.p); g.a.set(x > 0 ? -0.75 : 0.83, x > 0 ? -0.09 : -0.24, x > 0 ? -0.66 : -0.51); g.h.set(0.3 * x, 0.9, 0.2); g.b.copy(x > 0 ? BR : BL).lerp(x > 0 ? this._b.set(0.74, 0.28, 0.6) : this._b.set(0.32, 0.28, 0.6), 1 - lunak(this.u * 1.6 - 0.2)); g.pose = 'sendok'; };
-    this.R.ke(s(1), TR, 0.09); this.L.ke(s(-1), TL, 0.05);
+  keSudut(TR, TL, lewat = 0) { // lewat: tangannya mundur dulu ke arah pemain, supaya lengan kanan tidak menyapu tiang rak
+    const s = (x) => (g) => { this.kertas.dunia(0.12 * x, -0.183, g.p); g.p.y += 0.01 + 0.014 * jepit((g.p.z - 0.18) / 0.1, 0, 1); if (lewat && x > 0) { const k = lewat * (1 - lunak(this.R.t / TR)); g.p.x -= 0.4 * k; g.p.z += 0.3 * k; } g.a.set(x > 0 ? -0.75 : 0.83, x > 0 ? -0.09 : -0.24, x > 0 ? -0.66 : -0.51); g.h.set(0.3 * x, 0.9, 0.2); g.b.copy(x > 0 ? this.bahu.kanan : this.bahu.kiri); g.pose = 'jepit'; };
+    this.R.ke(s(1), TR, 0.09, true); this.L.ke(s(-1), TL, 0.05, true);
   }
   // tangan kanan menaruh sutil di wajan lalu dipakai membungkus
   ambilKanan() { const h = this.ambil.H.kanan, { R } = this; if (this.ambil.lepas) return; this.ambil.lepas = true; this.suara.main('sutil_letak', { saat: 0.05 }); R.p.copy(h.p); R.a.copy(h.a); R.h.copy(h.h); R.b.copy(this.bahu.kanan); }
-  pulangkanKanan() { const h = this.ambil.H.kanan, { R } = this; if (!this.ambil.lepas) return; this.ambil.lepas = false; this.ambil.bAwal.copy(R.b); this.ambil.geserB = 1; h.p.copy(R.p); h.a.copy(R.a); h.h.copy(R.h); h.w = 0.8; h.l = 0.45; h.ke('pulang', 0.45, 0.06); }
+  pulangkanKanan() { const h = this.ambil.H.kanan, { R } = this; if (!this.ambil.lepas) return; this.ambil.lepas = false; h.p.copy(R.p); h.a.copy(R.a); h.h.copy(R.h); h.w = 0.8; h.l = 0.45; h.ke('pulang', jepit(0.3 + 0.5 * R.p.distanceTo(this.alat.p), 0.45, 0.8), 0.06); }
   melipat(dt) {
     const { kertas: K } = this, B = K.bungkus, j = this.mulaiJari;
     if (this.mundur) this.tB += dt; const halus = (x) => x * x * (3 - 2 * x) * 0.6 + 0.4 * (1 - (1 - x) ** 2);
@@ -264,34 +273,34 @@ export class Bungkus {
   siapkan(n) {
     const { kertas: K } = this, B = K.bungkus, g3 = (x, y, z, o) => B.grup.localToWorld(o.set(x, y, z)), ar = (x, y, z, o) => o.set(x, y, z).applyQuaternion(B.grup.quaternion);
     if (n === 'bawah') { this.lihat('dekat'); this.keSudut(0.32, 0.32); }
-    if (n === 'atas') { this.lihat('dekat'); B.grup.visible = false; K.lembar.mesh.visible = true; const s = (x) => (g) => { K.dunia(0.13 * x, 0.178, g.p); g.a.set(x > 0 ? -0.77 : 0.9, x > 0 ? 0.11 : 0.18, x > 0 ? -0.63 : -0.39); g.h.set(0.3 * x, 0.6 + 0.3 * this.u, 0.8 - 0.6 * this.u); g.b.copy(x > 0 ? BR : BL); g.pose = 'sendok'; }; this.R.ke(s(1), 0.34, 0.035); this.L.ke(s(-1), 0.34, 0.035); }
+    if (n === 'atas') { this.lihat('atas'); B.grup.visible = false; K.lembar.mesh.visible = true; const s = (x) => (g) => { K.dunia(0.13 * x, 0.178, g.p); g.p.y += 0.014 * jepit((g.p.z - 0.18) / 0.1, 0, 1); g.a.set(x > 0 ? -0.77 : 0.98, x > 0 ? 0.11 : -0.1, x > 0 ? -0.63 : 0.1); g.h.set(0.3 * x, 0.6 + 0.3 * this.u, 0.8 - 0.6 * this.u); g.b.copy(x > 0 ? this.bahu.kanan : this.bahu.kiri); g.pose = 'jepit'; }; this.R.ke(s(1), 0.34, 0.035, true); this.L.ke(s(-1), 0.34, 0.035, true); }
     if (n === 'kanan') {
       B.grup.visible = K.lembar.mesh.visible = true; B.belakang.mesh.visible = B.kanan.mesh.visible = false; B.kiri.mesh.visible = true; B.susun(this.u, 0, 0); K.lipat(1, 1, 0.079); this.lihat('rapat');
       // melipat: tepinya diseberangkan lalu ditekan dengan telapak. Membuka: tepinya dijepit dan ditarik kembali
-      this.L.ke((g) => { const x = this.mundur ? 0 : lunak((this.u - 0.55) / 0.4); B.dunia('kiri', campur(0.95, 0.62, x), campur(0.5, 0.42, x), g.p); if (x > 0) { g.p.y += 0.004 * x; } g.a.set(campur(0.86, 0.85, x), campur(-0.1, 0.4, x), campur(-0.5, 0.35, x)); g.h.set(campur(-0.3, 0, x), 0.95, 0.15); g.b.copy(BL).lerp(this._b.set(0.3, 0.24, 0.8), x); g.pose = this.u > 0.6 && !this.mundur ? 'datar' : 'sendok'; }, 0.32, 0.03);
-      this.R.ke((g) => { g.p.set(0.05, 0.05, -0.062).applyAxisAngle(this._a.set(0, 1, 0), LEMBAR.ry).add(P); g.p.y = 0.05; g.a.set(-0.81, -0.19, -0.55); g.h.set(0.5, 0.85, 0.1); g.b.copy(BR); g.pose = 'sendok'; }, 0.34, 0.03);
+      this.L.ke((g) => { const x = this.mundur ? 0 : lunak((this.u - 0.55) / 0.4); B.dunia('kiri', campur(0.95, 0.62, x), campur(0.5, 0.42, x), g.p); if (x > 0) { g.p.y += 0.004 * x; } g.a.set(campur(0.86, 0.85, x), campur(-0.1, 0.4, x), campur(-0.5, 0.35, x)); g.h.set(campur(-0.3, 0, x), 0.95, 0.15, true); g.b.copy(this.bahu.kiri); g.pose = this.u > 0.6 && !this.mundur ? 'datar' : 'jepit'; }, 0.32, 0.03, true);
+      this.R.ke((g) => { g.p.set(0.05, 0.05, -0.062).applyAxisAngle(this._a.set(0, 1, 0), LEMBAR.ry).add(P); g.p.y = 0.05; g.a.set(-0.81, -0.19, -0.55); g.h.set(0.5, 0.85, 0.1, true); g.b.copy(this.bahu.kanan); g.pose = 'jepit'; }, 0.34, 0.03, true);
     }
     if (n === 'kiri') {
       if (!this.u) B.kanan.mesh.visible = false; this.lihat('tegak');
-      this.L.ke((g) => { const e = lunak(this.u * 1.3), q = lunak(this.u * 1.9); B.kiri.titik(campur(0.5, 0.1, q), campur(0.42, 0.24, q), g.p); g3(g.p.x, g.p.y, g.p.z + campur(0.004, -0.012, q), g.p); g.a.set(0.85, 0.4, 0.35).lerp(this._b.set(0.43, 0.9, 0.09), e).normalize(); ar(-0.8, -0.35, 0.45, this._b); g.h.set(0, 0.95, 0.15).lerp(this._b, e); g.b.copy(BL).lerp(this._b.set(0.3, 0.24, 0.8), 1 - e); g.pose = this.u > 0.22 ? 'buka' : 'datar'; }, 0.2, 0.004);
-      this.R.ke((g) => { const x = this.mundur ? 0 : lunak((this.u - 0.62) / 0.36); if (this.u > 0.001) B.dunia('kanan', campur(0.05, 0.55, x), campur(0.5, 0.45, x), g.p); else g3(0.18, 0.07, 0.012, g.p); this._c.copy(g.p); g.a.set(campur(-0.88, -0.89, x), campur(0.05, 0.34, x), campur(-0.45, 0.31, x)); ar(0.1, 0.05, 1, g.h).lerp(this._b.set(0.4, 0.85, 0.3), 1 - x).normalize(); g.b.copy(BR); g.pose = this.u > 0.66 && !this.mundur ? 'datar' : 'sendok'; }, 0.36, 0.035);
+      this.L.ke((g) => { const e = lunak(this.u * 1.3), q = lunak(this.u * 1.9); B.kiri.titik(campur(0.5, 0.1, q), campur(0.42, 0.24, q), g.p); g3(g.p.x, g.p.y, g.p.z + campur(0.004, -0.012, q), g.p); g.a.set(0.85, 0.4, 0.35).lerp(this._b.set(0.43, 0.9, 0.09), e).normalize(); ar(-0.8, -0.35, 0.45, this._b); g.h.set(0, 0.95, 0.15).lerp(this._b, e); g.b.copy(this.bahu.kiri); g.pose = this.u > 0.22 ? 'buka' : 'datar'; }, 0.2, 0.004, true);
+      this.R.ke((g) => { const x = this.mundur ? 0 : lunak((this.u - 0.62) / 0.36); if (this.u > 0.001) B.dunia('kanan', campur(0.05, 0.55, x), campur(0.5, 0.45, x), g.p); else g3(0.18, 0.07, 0.012, g.p); this._c.copy(g.p); g.a.set(campur(-0.88, -0.89, x), campur(0.05, 0.34, x), campur(-0.45, 0.31, x)); ar(0.1, 0.05, 1, g.h).lerp(this._b.set(0.4, 0.85, 0.3), 1 - x).normalize(); g.b.copy(this.bahu.kanan); g.pose = this.u > 0.66 && !this.mundur ? 'datar' : 'jepit'; }, 0.36, 0.035, true);
     }
-    if (n === 'tutup') { B.grup.visible = true; this.lihat('berdiri'); const s = (x) => (g) => { B.dunia('belakang', x > 0 ? 0.95 : 0.05, 1, g.p); if (this.u < 0.6) { this._c.copy(g.p); B.dunia(x > 0 ? 'kanan' : 'kiri', x > 0 ? 0.95 : 0.05, 1, g.p); g.p.lerp(this._c, 0.5); } const e = lunak(this.u); if (x > 0) g.a.set(-0.91, -0.05, -0.4); else g.a.set(campur(0.85, 0.7, e), campur(-0.05, 0.3, e), campur(-0.4, 0, e)); g.h.set(0.45 * x, 0.85, 0.3); g.b.copy(x > 0 ? BR : BL); g.pose = 'sendok'; }; this.R.ke(s(1), 0.36, 0.03); this.L.ke(s(-1), 0.36, 0.03); }
+    if (n === 'tutup') { B.grup.visible = true; this.lihat('berdiri'); const s = (x) => (g) => { B.dunia('belakang', x > 0 ? 0.95 : 0.05, 1, g.p); if (this.u < 0.6) { this._c.copy(g.p); B.dunia(x > 0 ? 'kanan' : 'kiri', x > 0 ? 0.95 : 0.05, 1, g.p); g.p.lerp(this._c, 0.5); } const e = lunak(this.u); if (x > 0) g.a.set(-0.91, -0.05, -0.4); else g.a.set(campur(0.85, 0.7, e), campur(-0.05, 0.3, e), campur(-0.4, 0, e)); g.h.set(0.45 * x, 0.85, 0.3, true); g.b.copy(x > 0 ? this.bahu.kanan : this.bahu.kiri); g.pose = 'jepit'; }; this.R.ke(s(1), 0.36, 0.03, true); this.L.ke(s(-1), 0.36, 0.03, true); }
   }
 
   // ---------- karet
   mulaiKaret() {
     const K = this.kertas, T = K.bungkus.letak.tegak; this.ke('karet'); this.pasangUi(); K.bungkus.grup.visible = false; const k = K.kantong; k.visible = true; k.userData.karet.visible = false; k.position.copy(T.p); k.rotation.set(T.x, T.y, 0, 'YXZ'); k.updateMatrixWorld(true);
-    this.L.ke((g) => { k.localToWorld(g.p.copy(muka(-0.036, 0.112, -0.008))); g.a.set(0.5, 0.85, 0.13); g.h.set(-0.85, 0.1, 0.5); g.b.copy(BL); g.pose = 'buka'; }, 0.4, 0.025);
-    this.R.ke((g) => this.kePaku(g, 1), 0.45, 0.03);
+    this.L.ke((g) => { k.localToWorld(g.p.copy(muka(-0.036, 0.112, -0.008))); g.a.set(0.5, 0.85, 0.13, true); g.h.set(-0.85, 0.1, 0.5, true); g.b.copy(this.bahu.kiri); g.pose = 'buka'; }, 0.4, 0.025, true);
+    this.R.ke((g) => this.kePaku(g, 1), 0.45, 0.03, true);
   }
   // tangan kanan di bawah paku; `jauh` = menunggu sedikit menjauh
-  kePaku(g, jauh) { const n = this.kertas.pPaku; g.p.set(n.x - 0.004 - 0.035 * jauh, n.y - 0.058 + 0.012 * jauh, n.z + 0.045 + 0.05 * jauh); g.a.set(-0.86, 0.12, -0.5); g.h.set(0.5, 0.8, 0.3); g.b.set(0.8, 0.24, 0.72); g.pose = 'sendok'; }
+  kePaku(g, jauh) { const n = this.kertas.pPaku; g.p.set(n.x - 0.004 - 0.035 * jauh, n.y - 0.058 + 0.012 * jauh, n.z + 0.045 + 0.05 * jauh); g.a.set(-0.86, 0.12, -0.5); g.h.set(0.5, 0.8, 0.3); g.b.copy(this.bahu.kanan); g.pose = 'jepit'; }
   memasang() {
     const K = this.kertas, t = this.t, { R } = this, n = K.pPaku, c = K.kantong.position, T = this.titikKaret, p = R.p;
-    if (!this.pk) { if (t > 0.3) { this.pk = 1; this.suara.main('karet', { volume: 0.6 }); R.ke((g) => { g.p.set(c.x + 0.012, 0.212, c.z + 0.012); g.a.set(-0.9, 0, -0.43); g.h.set(0.5, 0.85, 0.25); g.b.copy(BR); g.pose = 'sendok'; }, 0.42, 0.03); } }
-    else if (this.pk === 1 && t > 0.76) { this.pk = 2; R.ke((g) => { g.p.set(c.x + 0.03, 0.03, c.z + 0.088); g.a.set(-0.9, 0, -0.43); g.h.set(0.5, 0.8, 0.3); g.b.copy(BR); g.pose = 'sendok'; }, 0.42, 0); }
-    else if (this.pk === 2 && t > 1.26) { this.pk = 3; K.karet.mesh.visible = false; K.kantong.userData.karet.visible = true; this.suara.main('karet', { laju: 0.85 }); this.catat('karet'); R.ke((g) => { g.p.set(c.x + 0.075, 0.05, c.z + 0.02); g.a.set(-0.16, 0.97, -0.17); g.h.set(1, 0.1, 0.1); g.b.copy(BR); g.pose = 'buka'; }, 0.4, 0.01); this.L.ke((g) => { g.p.set(c.x - 0.075, 0.05, c.z + 0.02); g.a.set(0.12, 0.98, -0.18); g.h.set(-1, 0.1, 0.1); g.b.copy(BL); g.pose = 'buka'; }, 0.4, 0.01); this.lihat('hasil'); }
+    if (!this.pk) { if (t > 0.3) { this.pk = 1; this.suara.main('karet', { volume: 0.6 }); R.ke((g) => { g.p.set(c.x + 0.012, 0.212, c.z + 0.012); g.a.set(-0.9, 0, -0.43); g.h.set(0.5, 0.85, 0.25); g.b.copy(this.bahu.kanan); g.pose = 'jepit'; }, 0.42, 0.03); } }
+    else if (this.pk === 1 && t > 0.76) { this.pk = 2; R.ke((g) => { g.p.set(c.x + 0.03, 0.03, c.z + 0.088); g.a.set(-0.9, 0, -0.43); g.h.set(0.5, 0.8, 0.3); g.b.copy(this.bahu.kanan); g.pose = 'jepit'; }, 0.42, 0); }
+    else if (this.pk === 2 && t > 1.26) { this.pk = 3; K.karet.mesh.visible = false; K.kantong.userData.karet.visible = true; this.suara.main('karet', { laju: 0.85 }); this.catat('karet'); R.ke((g) => { g.p.set(c.x + 0.075, 0.05, c.z + 0.02); g.a.set(-0.64, 0.77, 0); g.h.set(0.5, 0.8, 0); g.b.copy(this.bahu.kanan); g.pose = 'telur'; }, 0.4, 0.01, true); this.L.ke((g) => { g.p.set(c.x - 0.075, 0.05, c.z + 0.02); g.a.set(0.64, 0.77, 0); g.h.set(-0.5, 0.8, 0); g.b.copy(this.bahu.kiri); g.pose = 'telur'; }, 0.4, 0.01, true); this.lihat('hasil'); }
     if (this.pk === 1 || this.pk === 2 || (!this.pk && t > 0.18)) { // karet terulur dari paku, menggantung di tangan, lalu tersangkut di puncak bungkusan dan ditarik turun
       const l = this.pk ? jepit((t - 0.3) / 0.16, 0, 1) : 0, h = this.pk === 2 ? lunak((t - 0.76) / 0.12) : 0, tarik = jepit((c.y + 0.2 - p.y) / 0.16, 0, 1), x = c.x, z = c.z, a = this._a, b = this._b, sisi = [-1, -1, -1, -0.25, 0.3, 1, 1, 1, 0.3];
       for (let i = 0; i < 9; i++) {
@@ -309,40 +318,35 @@ export class Bungkus {
   // ---------- bungkusan ditaruh di kanan meja, lalu kertas baru dari rak
   mulaiTaruh() {
     const K = this.kertas, k = K.kantong, no = K.tempatBaru(), [x, z, ry] = TEMPAT[no]; this.ke('taruh'); this.tr = { no, p0: k.position.clone(), q0: k.quaternion.clone(), p1: v(x, 0.002, z), q1: new Q4().setFromEuler(new THREE.Euler(-0.08, ry, 0, 'YXZ')) }; this.lihat('gelar');
-    this.R.ke((g) => { k.localToWorld(g.p.set(0.072, 0.055, 0.012)); this._q.copy(k.quaternion); g.a.set(-0.16, 0.97, -0.17); g.h.set(1, 0.15, 0.1); g.b.copy(BR).lerp(this._b.set(0.98, 0.3, 0.74), jepit((k.position.x - 0.56) / 0.4, 0, 1)); g.pose = 'buka'; }, 0.12, 0); this.L.ke((g) => this.sembunyi(g, 'kiri'), 0.55, 0.01);
+    this.R.ke((g) => { k.localToWorld(g.p.set(0.072, 0.055, 0.012)); this._q.copy(k.quaternion); g.a.set(-0.16, 0.97, -0.17); g.h.set(1, 0.15, 0.1); g.b.copy(this.bahu.kanan); g.pose = 'buka'; }, 0.12, 0); this.L.ke((g) => this.sembunyi(g, 'kiri'), 0.6, 0.17, true);
   }
   menaruh() {
     const K = this.kertas, k = K.kantong, r = this.tr, u = lunak((this.t - 0.1) / 0.55); k.position.lerpVectors(r.p0, r.p1, u); k.position.y += 0.07 * Math.sin(Math.PI * u); k.quaternion.slerpQuaternions(r.q0, r.q1, u); k.updateMatrixWorld(true);
-    if (this.t > 0.7) { K.simpan(r.no, k.position, k.quaternion, this.catatan.catatan); k.visible = false; this.suara.main('jumput', { volume: 0.6 }); this.ke('kertas'); this.lihat('rak'); this.pk = 0; const [x0, , z0] = LETAK.minyakan; this.R.ke((g) => { g.p.set(x0 + 0.01, K.puncak + 0.004, z0 + 0.158); this.arahRak(g); }, 0.5, 0.05); }
+    if (this.t > 0.7) { K.simpan(r.no, k.position, k.quaternion, this.catatan.catatan); k.visible = false; this.suara.main('jumput', { volume: 0.6 }); this.ke('kertas'); this.lihat('rak'); this.pk = 0; const [x0, , z0] = LETAK.minyakan; this.R.ke((g) => { g.p.set(x0 + 0.01, K.puncak + 0.004, z0 + 0.158); this.arahRak(g); }, 0.5, 0.05, true); }
   }
-  arahRak(g) { g.a.set(-0.87, 0, -0.49); g.h.set(0.45, 0.85, 0.3); g.b.set(0.86, 0.26, 0.76); g.pose = 'sendok'; }
+  arahRak(g) { g.a.set(-0.87, 0, -0.49); g.h.set(0.45, 0.85, 0.3); g.b.copy(this.bahu.kanan); g.pose = 'jepit'; }
   mengambilKertas() {
     const K = this.kertas, t = this.t, { R, L } = this, m = K.terbang, o = this._c; if (!this.pk && t > 0.56) { this.pk = 1; this.suara.main('kertas_ambil'); R.ke((g) => { g.p.set(0.905, 0.565, 0.2); this.arahRak(g); }, 0.4, 0.015); }
     if (this.pk) { const tarik = jepit((t - 0.56) / 0.4, 0, 1), gelar = jepit((t - 0.98) / 0.76, 0, 1); K.tarik(o.copy(this.pk === 1 ? R.p : this.pT), tarik, gelar);
-      if (this.pk === 1 && t > 0.96) { this.pk = 2; this.pT = R.p.clone(); this.lihat('gelar'); const s = (x) => (g) => { m.titik(0.5 + 0.35 * x * (x > 0 ? lunak((this.t - 0.98) / 0.45) : 1), 1, g.p); g.a.set(x > 0 ? -0.93 : 0.89, x > 0 ? 0.1 : 0.37, x > 0 ? -0.37 : -0.27); g.h.set(0.3 * x, 0.7, 0.6); const y = jepit((g.p.y - 0.1) / 0.4, 0, 1); if (x > 0) g.b.copy(BR).lerp(this._b.set(0.9, 0.36, 0.72), y); else g.b.copy(BL).lerp(this._b.set(0.4, 0.34, 0.72), y); g.pose = 'sendok'; }; R.ke(s(1), 0.26, 0); L.ke(s(-1), 0.4, 0.02); } }
-    if (t > 1.8) { m.mesh.visible = false; this.kosongkanKertas(); K.lembar.mesh.visible = true; this.isi = 0; this.catatan = new Isi(); this.butir = []; this.gundukan.bersihkan(); this.pelengkap.kosongkan(); this.uG = 0.13; this.ke('baru'); this.catat('bungkus'); this.pk = 0; this.pasangUi(); const s = (x) => (g) => { K.dunia(0.13 * x, 0.183, g.p); g.a.set(x > 0 ? -0.93 : 0.89, x > 0 ? 0.1 : 0.37, x > 0 ? -0.37 : -0.27); g.h.set(0.3 * x, 0.7, 0.6); g.b.copy(x > 0 ? BR : BL); g.pose = 'sendok'; }; R.ke(s(1), 0.05, 0); L.ke(s(-1), 0.05, 0); }
+      if (this.pk === 1 && t > 0.96) { this.pk = 2; this.pT = R.p.clone(); this.lihat('gelar'); const s = (x) => (g) => { m.titik(0.5 + 0.35 * x * (x > 0 ? lunak((this.t - 0.98) / 0.45) : 1), 1, g.p); g.a.set(x > 0 ? -0.93 : 0.89, x > 0 ? 0.1 : 0.37, x > 0 ? -0.37 : -0.27); g.h.set(0.3 * x, 0.7, 0.6); g.b.copy(x > 0 ? this.bahu.kanan : this.bahu.kiri); g.pose = 'jepit'; }; R.ke(s(1), 0.26, 0); L.ke(s(-1), 0.4, 0.02); } }
+    if (t > 1.8) { m.mesh.visible = false; this.kosongkanKertas(); K.lembar.mesh.visible = true; this.isi = 0; this.catatan = new Isi(); this.butir = []; this.gundukan.bersihkan(); this.pelengkap.kosongkan(); this.uG = 0.13; this.ke('baru'); this.catat('bungkus'); this.pk = 0; this.pasangUi(); const s = (x) => (g) => { K.dunia(0.13 * x, 0.183, g.p); g.a.set(x > 0 ? -0.93 : 0.89, x > 0 ? 0.1 : 0.37, x > 0 ? -0.37 : -0.27); g.h.set(0.3 * x, 0.7, 0.6); g.b.copy(x > 0 ? this.bahu.kanan : this.bahu.kiri); g.pose = 'jepit'; }; R.ke(s(1), 0.05, 0); L.ke(s(-1), 0.05, 0); }
   }
-  sembunyi(g, sisi) { const x = sisi === 'kiri'; g.p.copy(x ? BAWAH_L : BAWAH_R); g.a.set(x ? 0.6 : -0.6, 0.2, -0.7); g.h.set(x ? -0.3 : 0.3, 0.9, 0.2); g.b.copy(x ? BL : BR); g.b.z += 0.35; g.b.y -= 0.12; g.pose = 'sendok'; }
+  // tangan yang tidak dipakai menggantung di samping badan, tepat di bawah tepi layar
+  sembunyi(g, sisi) { if (sisi === 'kiri') { g.b.copy(this.bahu.kiri); g.p.set(0.02, -0.43, -0.18); g.a.set(0.8, -0.52, -0.2); g.h.set(-0.4, 0.72, -0.5); } else { g.b.copy(this.bahu.kanan); g.p.set(-0.02, -0.43, -0.18); g.a.set(-0.84, -0.4, -0.3); g.h.set(0.4, 0.9, 0.05); } g.p.add(g.b); g.p.z = Math.max(g.p.z, 0.5); /* menggantung di depan meja, bukan di dalamnya */ g.pose = 'jepit'; }
 
   // ---------- tiap frame, setelah tangan yang lain
   tangan(dt) {
     const { ambil, kiri, kertas: K } = this, H = ambil.H.kiri; if (this.tahap === 'karet' && this.mulaiJari && this.t > 0.2 && this.arahJari(this.mulaiJari)[1] > 0.12) this.mulaiBuka(); if (this.tahap === 'cukup' || this.tahap === 'lipat') this.melipat(dt); else if (this.tahap === 'lengkap') this.melengkapi(dt); else if (this.tahap === 'pasang') this.memasang(); else if (this.tahap === 'taruh') this.menaruh(); else if (this.tahap === 'kertas') this.mengambilKertas(); else if (this.kr.sibuk) this.kr.maju(dt);
-    else if (this.tahap === 'baru') { this.uG = Math.max(0, this.uG - dt * 0.7); K.lipat(0, this.uG); if (this.t > 0.28) { this.pulangkanKanan(); this.memilih(); } }
+    else if (this.tahap === 'baru') { this.uG = Math.max(0, this.uG - dt * 0.7); K.lipat(0, this.uG); if (this.t > 0.28) this.memilih(); }
     // tangan kiri melepas gagang wajan setelah keran dikecilkan, lalu muncul lagi memegang kertas; tidak pernah ada dua tangan kiri
-    ambil.saji = lunak(this.ws); const bebas = this.aktif && !ambil.keran.perlu && ['siap', 'pulang'].includes(H.tahap); this.kiriW += jepit((bebas || (this.aktif && this.kiriW > 0.05) ? 1 : !this.aktif && this.kiriB.grup.visible ? this.kiriW : 0) - this.kiriW, -dt / 0.4, dt / 0.32); ambil.kiriW = lunak(this.kiriW); kiri.grup.visible = this.kiriW < 0.98;
-    if (this.aktif && this.kiriW >= 0.98 && !this.kiriB.grup.visible) { this.kiriB.grup.visible = true; this.kiriB.lompat = true; const g = this.L.g; this.sembunyi(g, 'kiri'); for (const k of ['p', 'a', 'h', 'b']) this.L[k].copy(g[k]); if (!this.L.f || this.tahap === 'masuk' || this.tahap === 'sendok') this.peganganKiri(0.45); else this.L.ke(this.L.f, 0.4, 0); }
+    const bebas = this.aktif && !ambil.keran.perlu && ['siap', 'pulang'].includes(H.tahap); this.kiriW += jepit((bebas || (this.aktif && this.kiriW > 0.05) ? 1 : !this.aktif && this.kiriB.grup.visible ? this.kiriW : 0) - this.kiriW, -dt / 0.5, dt / 0.32); kiri.grup.visible = this.kiriW < 0.98;
+    if (this.aktif && this.kiriW >= 0.98 && !this.kiriB.grup.visible) { this.kiriB.grup.visible = true; this.kiriB.lompat = true; const g = this.L.g; this.sembunyi(g, 'kiri'); for (const k of ['p', 'a', 'h', 'b']) this.L[k].copy(g[k]); if (!this.L.f || this.tahap === 'masuk' || this.tahap === 'sendok') this.peganganKiri(0.45); else this.L.ke(this.L.f, 0.4, 0, true); }
     if (this.kiriB.grup.visible) this.L.maju(dt); if (ambil.lepas) { this.R.maju(dt); const h = ambil.H.kanan; h.p.copy(this.R.p); h.a.copy(this.R.a); h.h.copy(this.R.h); } this.kr.susul(); this.pelengkap.susul(dt);
     if (this.tahap === 'keluar' && this.L.sampai) this.kiriB.grup.visible = false;
-    redamMeja(this.w ? lunak(this.w) : 0);
+    redamMeja(Math.max(this.w ? lunak(this.w) : 0, 1 - lunak((this.kamera.position.distanceTo(this._c.set(0.42, 0.25, -0.2)) - 0.5) / 0.3)));
   }
-  peganganKiri(T) { this.L.ke((g) => { this.kertas.dunia(-0.172, 0.176, g.p); g.a.set(0.89, 0.27, -0.36); g.h.set(-0.3, 0.9, 0.3); g.b.copy(BL); g.pose = 'sendok'; }, T, 0.02); }
+  peganganKiri(T) { this.L.ke((g) => { this.kertas.dunia(-0.172, 0.176, g.p); g.a.set(0.89, 0.27, -0.36); g.h.set(-0.3, 0.9, 0.3, true); g.b.copy(this.bahu.kiri); g.pose = 'jepit'; }, T, 0.02, true); }
 
-  // pandangan: dari pandangan memasak ke meja, lalu mengikuti tahapnya dengan pegas teredam
-  mata(dt) {
-    const K = this.kam, [p, l, f] = this.pandang(K.ke), { kamera } = this; if (this.w <= 0) { if (this.fovPakai) { this.fovPakai = false; kamera.fov = this.fovDasar; kamera.updateProjectionMatrix(); } return; }
-    const w = 6.6, r = 1 / (1 + 2 * w * dt + w * w * dt * dt), per = (x, v, t) => { v.addScaledVector(this._a.set(...t).sub(x), w * w * dt).multiplyScalar(r); x.addScaledVector(v, dt); }; per(K.p, K.vp, p); per(K.l, K.vl, l); K.vf = (K.vf + (f - K.f) * w * w * dt) * r; K.f += K.vf * dt;
-    const u = lunak(this.w); this._m.lookAt(K.p, K.l, this._a.set(0, 1, 0)); this._q.setFromRotationMatrix(this._m); kamera.position.lerp(K.p, u); kamera.quaternion.slerp(this._q, u); kamera.fov = campur(this.fovDasar, K.f, u); this.fovPakai = true; kamera.updateProjectionMatrix(); kamera.updateMatrixWorld();
-  }
   // petunjuk untuk belajar: panah geser atau titik yang harus disentuh, dalam piksel layar
   petunjuk(apa) {
     const s = (x, y, z) => this.layar(this._b.set(P.x + x, y, P.z + z)); if (apa === 'kertas' || apa === 'porsi') return { titik: s(0.1, 0, -0.035) }; /* sisi kanan atas: yang tidak tertutup lengan */ if (PELENGKAP[apa]) return { titik: this.layar(this.pelengkap.bidik[apa]) }; if (apa === 'kresek' || apa === 'isi' || apa === 'ikat') return { titik: this.kr.titik(apa) }; if (apa === 'karet') return { titik: this.layar(this.kertas.pPaku, -0.022) };

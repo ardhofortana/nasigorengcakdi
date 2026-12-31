@@ -6,11 +6,21 @@ aturan | node uji/rasa.mjs
 aturan | node uji/warung.mjs
 aturan | node uji/batas.mjs
 aturan | node uji/ketajaman.mjs
+main | TEMBUS=1 node uji/lengan.cjs aduk
+main | HP=1 TEMBUS=1 node uji/lengan.cjs aduk
+main | TEMBUS=1 node uji/lengan.cjs bahan
+main | HP=1 TEMBUS=1 node uji/lengan.cjs bahan
+main | TEMBUS=1 node uji/lengan.cjs botol
+main | HP=1 TEMBUS=1 node uji/lengan.cjs botol
+main | TEMBUS=1 node uji/lengan.cjs bungkus
+main | HP=1 TEMBUS=1 node uji/lengan.cjs bungkus
+main | TEMBUS=1 node uji/lengan.cjs buka
+main | HP=1 TEMBUS=1 node uji/lengan.cjs buka
+main | TEMBUS=1 node uji/lengan.cjs kresek
+main | HP=1 TEMBUS=1 node uji/lengan.cjs kresek
+main | TEMBUS=1 node uji/lengan.cjs serah
+main | HP=1 TEMBUS=1 node uji/lengan.cjs serah
 main | node uji/wajan.cjs
-main | node uji/lengan.cjs aduk
-main | node uji/lengan.cjs bahan
-main | node uji/lengan.cjs botol
-main | node uji/lengan.cjs bungkus
 main | node uji/ambil.cjs mouse
 main | node uji/ambil.cjs sentuh
 main | node uji/ambil.cjs acak
@@ -47,8 +57,6 @@ main | node uji/kresek.cjs mouse alur
 main | node uji/kresek.cjs mouse batal
 main | node uji/kresek.cjs sentuh alur
 main | node uji/kresek.cjs sentuh batal
-main | node uji/lengan.cjs kresek
-main | HP=1 node uji/lengan.cjs kresek
 main | node uji/nilai.cjs mouse pas
 main | node uji/nilai.cjs mouse salah
 main | node uji/nilai.cjs mouse gosong
@@ -63,13 +71,10 @@ main | node uji/kedip.cjs
 main | node uji/kedip.cjs ringan
 main | node uji/pelengkap.cjs mouse
 main | node uji/pelengkap.cjs sentuh
-main | HP=1 node uji/lengan.cjs bungkus
 main | node uji/buka.cjs mouse
 main | node uji/buka.cjs sentuh
 main | BAGIAN=belajar node uji/buka.cjs mouse
 main | BAGIAN=belajar node uji/buka.cjs sentuh
-main | node uji/lengan.cjs buka
-main | HP=1 node uji/lengan.cjs buka
 main | node uji/pintu.cjs uji-ringan
 main | node uji/pulih.cjs uji
 main | node uji/pulih.cjs uji-ringan

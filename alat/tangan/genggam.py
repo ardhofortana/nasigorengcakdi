@@ -7,7 +7,7 @@ def rot(ax,a):
     x,y,z=n1(ax);c,s=np.cos(a),np.sin(a);C=1-c
     return np.array([[c+x*x*C,x*y*C-z*s,x*z*C+y*s],[y*x*C+z*s,c+y*y*C,y*z*C-x*s],[z*x*C-y*s,z*y*C+x*s,c+z*z*C]])
 class Lengan:
-    def __init__(s,otot=.45):
+    def __init__(s,otot=.7):
         V,VT,F,J,rig,W=muat(otot);b=rig['bones'];H=lambda k:J[b[k]['head']];T=lambda k:J[b[k]['tail']]
         o=H('wrist.R');Z=n1(H('lowerarm01.R')-o);X=H('finger5-1.R')-H('finger2-1.R');X=n1(X-X@Z*Z);Y=np.cross(Z,X);s.B=np.stack([X,Y,Z])
         k=lambda p:(p-o)@s.B.T;s.V=k(V);s.VT=VT;s.J={a:(k(H(a)),k(T(a))) for a in b if a.endswith('.R')}

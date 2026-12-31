@@ -1,32 +1,48 @@
-// Mata penjual: lensa, letak, dan arah pandang saat memasak, serta kepala yang bisa diangkat untuk melihat jalan.
+// Ke mana penjual melihat. Lensanya tetap; yang bergerak badan dan kepalanya (badan.js). Selama memasak ada dua arah yang bisa dicampur:
+//   s 0..1  menoleh ke rak di kanan     a 0..1  mengangkat kepala ke jalan, atau ke pembeli kalau ada
 // Rombong dan jalan selalu dilihat dari satu kamera yang sama, jadi garisnya searah. Yang boleh disetel hanya angka di sini.
 import * as THREE from 'three';
 export const LENSA = 24; // mm, setara kamera full-frame (lebar bingkai 36 mm)
-const MEJA = 0.95, r = Math.PI / 180, { clamp: jepit } = THREE.MathUtils, lunak = (t) => t * t * (3 - 2 * t);
-export const ANGKAT = 16 * r; // sejauh ini kepala terangkat
-const KEDEPAN = -0.475; // papan depan rombong; di atas dan di luarnya jalan
+const r = Math.PI / 180, { clamp: jepit, lerp: campur } = THREE.MathUtils;
+const KEDEPAN = -0.475, SAMPING = 0.36; // papan depan rombong, dan batas kanan daerah wajan di meja
 
 // sudut pandang tegak (derajat) untuk lensa itu. Layar yang sangat lebar atau hampir persegi dibatasi supaya wajan tetap utuh
 export const sudutLensa = (aspek) => jepit(2 * Math.atan(18 / LENSA / aspek) / r, 38, 60);
-// Layar pendek (HP mendatar) melihat lebih sedikit ke bawah, jadi matanya sedikit mundur dan tidak semenunduk di laptop
-export function mataMasak(fov) { const s = (50 - fov) / 12; return { x: 0.2, y: 1.56 - MEJA + 0.01 * s, z: 1.08 + 0.1 * s, tunduk: (26.5 - 4.5 * s) * r, toleh: 9 * r, keran: jepit(0.02 + 0.13 * s, 0, 0.16) }; } // `keran` = tambahan menunduk selagi memutar keran LPG, karena di HP kerannya ada di bawah tepi layar
+// sikap badan: letak mata [x, z] dalam meter, menoleh ke kanan dan menunduk dalam derajat, lalu tambahan [z, tunduk] untuk layar HP yang pendek
+const SIKAP = {
+  wajan: [0.085, 0.62, -7, 45, 0.05, -4], rak: [0.62, 0.72, 14, 26, 0.04, -3], rakAtas: [0.62, 0.8, 14, 14, 0.04, 0],
+  jalan: [0.2, 0.82, 6, 13, 0.02, 0], tamu: [0.3, 0.8, 8, 29, 0, -4], serah: [0.52, 0.92, 13, 27, 0, -3],
+};
 
 export class Pandangan {
-  constructor(kamera) { this.kamera = kamera; this.dasar = mataMasak(50); this.tuju = 0; this.a = 0; this.laju = 0; this.diam = 0; this.krn = 0; this.seret = null; this._s = new THREE.Raycaster(); }
-  ubah(fov) { this.dasar = mataMasak(fov); }
-  get angkat() { return lunak(jepit(this.a, 0, 1)); }
-  // apakah titik di layar itu jalan: di atas papan depan dan di antara kedua tiang, atau di sebelah kiri rombong
-  jalan(ndc) { const { origin: o, direction: d } = (this._s.setFromCamera(ndc, this.kamera), this._s.ray); if (d.z > -1e-3) return false; const t = (KEDEPAN - o.z) / d.z, x = o.x + d.x * t, y = o.y + d.y * t; return x < 0.72 && (y > 0.09 || x < -0.44); }
-  // layar sentuh: jalannya digeser ke bawah untuk mengangkat kepala, ke atas untuk menunduk lagi. `dy` = bagian tinggi layar sejak jarinya menyentuh, null = dilepas
-  geser(dy) {
-    if (dy === null) { if (this.seret) { const naik = this.seret.a < 0.5; this.tuju = this.tuju > (naik ? 0.22 : 0.78) ? 1 : 0; } this.seret = null; return; }
-    this.seret ??= { a: this.a }; this.tuju = jepit(this.seret.a + dy * this.kamera.fov * r / ANGKAT, 0, 1);
+  constructor(kamera) { this.kamera = kamera; this.a = this.s = 0; this.hp = 0; this.diamA = this.diamS = 0; this.krn = 0; this.seret = null; this.siapS = this.siapA = true; this.sepi = 9; this.pernah = false; this.depan = 'jalan'; this.pose = { x: 0, z: 0, yaw: 0, pit: 0, w: 5.6 }; this._s = new THREE.Raycaster(); }
+  // apakah titik di layar itu di luar daerah wajan: jalan, atau meja dan rak di kanannya. Di situ jari menggeser pandangan, bukan mengaduk
+  luar(ndc) { const { origin: o, direction: d } = (this._s.setFromCamera(ndc, this.kamera), this._s.ray); if (d.y > -1e-3) return true; const t = -o.y / d.y, x = o.x + d.x * t, z = o.z + d.z * t; return x > SAMPING || z < KEDEPAN; }
+  // Layar sentuh: isi layar mengikuti jari. Digeser ke kiri = menoleh ke rak, ke bawah = mengangkat kepala, dan sebaliknya.
+  // `dx`, `dy` = bagian lebar dan tinggi layar sejak jarinya menyentuh; null = dilepas
+  geser(dx, dy) {
+    const q = this.seret; if (dx === null) { if (q) { const jadi = (v, v0) => (v > (v0 < 0.5 ? 0.22 : 0.78) ? 1 : 0); this.a = jadi(this.a, q.a); this.s = jadi(this.s, q.s); if (this.s && !q.s) this.pernah = true; } this.seret = null; return; }
+    if (!q) { this.seret = { a: this.a, s: this.s, arah: null }; return this.geser(dx, dy); } q.arah ??= Math.hypot(dx * this.kamera.aspect, dy) < 0.02 ? null : Math.abs(dx * this.kamera.aspect) > Math.abs(dy) ? 's' : 'a';
+    if (q.arah === 's') this.s = jepit(q.s - dx / 0.42, 0, 1); else if (q.arah === 'a') this.a = jepit(q.a + dy / 0.42, 0, 1);
   }
-  // mouse: berhenti sebentar di jalan dekat tepi atas layar mengangkat kepala; kembali ke wajan menundukkannya
-  maju(dt, { ndc, sentuh, boleh, tahan, kosong, diWajan, keran }) {
-    this.krn += ((keran ? 1 : 0) - this.krn) * Math.min(1, dt * 6);
-    if (!boleh) { this.tuju = 0; this.seret = null; this.diam = 0; } else if (!sentuh && !tahan) {
-      this.diam = ndc.y > 0.74 && kosong && this.jalan(ndc) ? this.diam + dt : 0; if (this.diam > 0.12) this.tuju = 1; else if (this.tuju && (diWajan || ndc.y < -0.5)) this.tuju = 0; }
-    const w = this.seret ? 22 : 7.5; this.laju = (this.laju + (this.tuju - this.a) * w * w * dt) / (1 + 2 * w * dt + w * w * dt * dt); this.a += this.laju * dt; return this.angkat;
+  // Mouse: berhenti sebentar di tepi kanan layar = menoleh ke rak, di tepi atas = mengangkat kepala; kembali ke wajan atau tepi kiri = kembali memasak.
+  // `boleh` = pemain bebas melihat ke mana saja, `tahan` = pandangan jangan berubah dulu, `ajak` = arah yang diminta permainan ({ s, a, depan }) atau null
+  maju(dt, { ndc, sentuh, boleh, tahan, kosong, diWajan, tekan, keran, ajak = null, depan = 'jalan', hp = 0 }) {
+    this.krn += ((keran ? 1 : 0) - this.krn) * Math.min(1, dt * 6); this.hp = hp; this.sepi = tekan ? 0 : this.sepi + dt; const { x, y } = ndc;
+    if (ajak) { this.a = ajak.a ?? 0; this.s = ajak.s ?? 0; this.seret = null; this.diajak = true; }
+    else if (!boleh || tekan || keran) { this.a = this.s = 0; this.seret = null; this.diamA = this.diamS = 0; this.diajak = this.siapS = this.siapA = false; }
+    else {
+      if (this.diajak) { this.diajak = false; this.a = this.s = 0; }
+      if (!sentuh && !tahan) { // sehabis mengambil sesuatu, kursor yang masih tertinggal di tepi layar belum berarti ingin menoleh lagi
+        if (x < 0.76 || x > 0.965) this.siapS = true; if (y < 0.82 || y > 0.975) this.siapA = true;
+        this.diamS = !this.s && this.siapS && x > (kosong ? 0.8 : 0.92) && y < 0.8 ? this.diamS + dt : 0; if (this.diamS > 0.12) { this.s = 1; this.pernah = true; } else if (this.s && (diWajan || x < -0.86)) this.s = 0;
+        this.diamA = !this.a && this.siapA && y > 0.86 && x < 0.8 && kosong ? this.diamA + dt : 0; if (this.diamA > 0.12) this.a = 1; else if (this.a && (diWajan || y < -0.5)) this.a = 0;
+      }
+    }
+    this.depan = ajak?.depan ?? depan; this.hitung(); return this.pose;
+  }
+  hitung() {
+    const { a, s, hp, pose: p } = this, A = SIKAP.wajan, B = SIKAP.rak, C = SIKAP[this.depan], D = SIKAP.rakAtas, n = (i) => campur(campur(A[i], B[i], s), campur(C[i], D[i], this.depan === 'jalan' ? s : 0), a);
+    p.w = this.seret ? 13 : 5.6; p.x = n(0); p.z = n(1) + hp * n(4); p.yaw = -n(2) * r; p.pit = (n(3) + hp * n(5)) * r; if (this.krn > 1e-3) { p.pit += 5 * r * this.krn; p.yaw += 7 * r * this.krn; } return p;
   }
 }

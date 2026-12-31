@@ -41,8 +41,8 @@ export class Area {
   pojok() { for (const s of ['#gear', '#belajar .lewati']) { const r = document.querySelector(s)?.getBoundingClientRect(); if (r?.width) return r; } return null; }
   // di layar pendek, daftar yang menyentuh ikon api dari atas digeser naik sedikit, asal masih muat
   naik(x, y, w, h) { const r = document.querySelector('.api')?.getBoundingClientRect(); return r?.width && x < r.right && x + w > r.left && y < r.top && y + h > r.top - 4 && r.top - 4 - h >= TEPI ? r.top - 4 - h : y; }
-  // badan yang masih condong ke rak menggeser pandangan; daftarnya ikut bendanya
-  maju() { if (this.terbuka) this.pasang(); }
+  // selama badan masih menoleh, daftarnya ikut bendanya; begitu berhenti, tempatnya dipilih lagi
+  maju(tenang) { if (!this.terbuka) return; if (!tenang) this.geser = true; else if (this.geser) { this.geser = false; this.tempatkan(this.terbuka); } this.pasang(); }
   pasang() {
     const K = this.kotak(this.terbuka), L = this.letak, G = this.pojok(); let y = jepit(L.y + (K[1] + K[3]) / 2 - L.cy, TEPI, innerHeight - L.h - TEPI); const x = jepit(L.x + (K[0] + K[2]) / 2 - L.cx, TEPI, innerWidth - L.w - TEPI);
     if (G && x + L.w > G.left - 6 && y < G.bottom + 6) y = Math.min(G.bottom + 6, innerHeight - L.h - TEPI); y = this.naik(x, y, L.w, L.h); this.e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
