@@ -4,7 +4,7 @@ import { WAJAN, BILAH, RASA } from './inti/fisika.js';
 import { buatWajan, buatKompor, buatSutil, DASAR } from './tampilan/wajan.js';
 import { buatRombong, buatLampu } from './tampilan/rombong.js';
 import { muatJalan, buatJalan } from './tampilan/jalan.js';
-import { Pandangan } from './tampilan/pandangan.js';
+import { Pandangan, pakaiLensa } from './tampilan/pandangan.js';
 import { Badan } from './tampilan/badan.js';
 import { Kertas } from './tampilan/kertas.js';
 import { Kresek } from './tampilan/kresek.js';
@@ -39,7 +39,8 @@ import { siapkanLuring } from './perangkat/luring.js';
 import { Pintu } from './jaringan/pintu.js';
 import { ServerLokal } from './jaringan/lokal.js';
 
-const V = THREE.Vector3, $ = (s) => document.querySelector(s), uji = location.hash.startsWith('#uji'), mengukur = new URLSearchParams(location.search).has('ukur'); // ?ukur selalu memakai detail tinggi
+const V = THREE.Vector3, $ = (s) => document.querySelector(s), uji = location.hash.startsWith('#uji'), minta = new URLSearchParams(location.search), mengukur = minta.has('ukur'); // ?ukur selalu memakai detail tinggi, ?lensa=24 mencoba lensa lain
+pakaiLensa(+minta.get('lensa'));
 pasangTeks(); const simpanan = await Simpanan.buka(wadahBrowser(), KUNCI);
 const kasar = matchMedia('(pointer: coarse)').matches;
 const ringan = location.hash === '#uji-ringan' || (mengukur ? 'tinggi' : simpanan.get('detail') ?? (kasar ? 'ringan' : 'tinggi')) === 'ringan';

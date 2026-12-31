@@ -2,15 +2,18 @@
 //   s 0..1  menoleh ke rak di kanan     a 0..1  mengangkat kepala ke jalan, atau ke pembeli kalau ada
 // Rombong dan jalan selalu dilihat dari satu kamera yang sama, jadi garisnya searah. Yang boleh disetel hanya angka di sini.
 import * as THREE from 'three';
-export const LENSA = 24; // mm, setara kamera full-frame (lebar bingkai 36 mm)
+export const LENSA = 18; // mm, setara kamera full-frame (lebar bingkai 36 mm)
+let lensa = LENSA; export const pakaiLensa = (mm) => { if (mm >= 12 && mm <= 50) lensa = mm; }; // alamat dengan ?lensa=24 untuk membandingkan
 const r = Math.PI / 180, { clamp: jepit, lerp: campur } = THREE.MathUtils;
 const KEDEPAN = -0.475, SAMPING = 0.36; // papan depan rombong, dan batas kanan daerah wajan di meja
 
 // sudut pandang tegak (derajat) untuk lensa itu. Layar yang sangat lebar atau hampir persegi dibatasi supaya wajan tetap utuh
-export const sudutLensa = (aspek) => jepit(2 * Math.atan(18 / LENSA / aspek) / r, 38, 60);
+export const sudutLensa = (aspek) => jepit(2 * Math.atan(18 / lensa / aspek) / r, 24, 68);
+// Sikap membungkus disetel di 24 mm. Lensa yang lebih lebar mendongak sebesar ini (radian): batas bawah layarnya tetap, yang bertambah pemandangan di atasnya, dan bahu tidak ikut masuk layar
+export const mendongak = (kamera) => (kamera.fov / 2) * r - Math.atan(18 / 24 / kamera.aspect);
 // sikap badan: letak mata [x, z] dalam meter, menoleh ke kanan dan menunduk dalam derajat, lalu tambahan [z, tunduk] untuk layar HP yang pendek
 const SIKAP = {
-  wajan: [0.085, 0.62, -7, 45, 0.05, -4], rak: [0.62, 0.72, 14, 26, 0.04, -3], rakAtas: [0.62, 0.8, 14, 14, 0.04, 0],
+  wajan: [0.085, 0.62, -7, 45, 0.05, -4], rak: [0.66, 0.7, 20, 26, 0.04, -3], rakAtas: [0.66, 0.78, 20, 14, 0.04, 0],
   jalan: [0.2, 0.82, 6, 13, 0.02, 0], tamu: [0.3, 0.8, 8, 29, 0, -4], serah: [0.52, 0.92, 13, 27, 0, -3],
 };
 
@@ -43,6 +46,6 @@ export class Pandangan {
   }
   hitung() {
     const { a, s, hp, pose: p } = this, A = SIKAP.wajan, B = SIKAP.rak, C = SIKAP[this.depan], D = SIKAP.rakAtas, n = (i) => campur(campur(A[i], B[i], s), campur(C[i], D[i], this.depan === 'jalan' ? s : 0), a);
-    p.w = this.seret ? 13 : 5.6; p.x = n(0); p.z = n(1) + hp * n(4); p.yaw = -n(2) * r; p.pit = (n(3) + hp * n(5)) * r; if (this.krn > 1e-3) { p.pit += 5 * r * this.krn; p.yaw += 7 * r * this.krn; } return p;
+    p.w = this.seret ? 13 : 5.6; p.x = n(0); p.z = n(1) + hp * n(4); p.yaw = -n(2) * r; p.pit = (n(3) + hp * n(5)) * r; if (this.krn > 1e-3) { p.pit += (hp ? 5 : 1) * r * this.krn; p.yaw += 7 * r * this.krn; } return p;
   }
 }

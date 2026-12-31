@@ -8,6 +8,7 @@ import { DASAR } from './wajan.js';
 import { WAJAN } from '../inti/fisika.js';
 import { Gundukan, Muatan } from './tabur.js';
 import { LEMBAR, TEMPAT, muka } from './kertas.js';
+import { mendongak } from './pandangan.js';
 import { LETAK } from './letak.js';
 import { redamMeja } from './bahan.js';
 import { IsiKresek } from './isikresek.js';
@@ -29,7 +30,7 @@ export const KAM = {
   lengkap: [[[0.49, 0.66, 0.51], [0.575, 0, -0.03]], [[0.485, 0.7, 0.56], [0.575, 0, -0.03]]],
   iris: [[[0.52, 0.66, 0.68], [0.575, 0, 0.1]], [[0.51, 0.69, 0.72], [0.575, 0, 0.1]]],
   raihL: [[[0.482, 0.605, 0.3], [0.61, 0, -0.21]], [[0.465, 0.63, 0.32], [0.61, 0, -0.2]]],
-  atas: [[[0.49, 0.58, 0.57], [0.56, 0, 0.128]], [[0.485, 0.6, 0.61], [0.56, 0, 0.128]]], // tengah layar harus di depan tepi lipatan pertama, supaya geseran dari tengah berarti melipat, bukan membuka
+  atas: [[[0.49, 0.58, 0.645], [0.56, 0, 0.246]], [[0.485, 0.6, 0.685], [0.56, 0, 0.246]]], // tengah layar harus di depan tepi lipatan pertama, supaya geseran dari tengah berarti melipat, bukan membuka
   dekat: [[[0.5, 0.58, 0.62], [0.56, 0, 0.12]], [[0.495, 0.6, 0.66], [0.56, 0, 0.12]]],
   raihC: [[[0.552, 0.605, 0.31], [0.58, 0, -0.2]], [[0.535, 0.63, 0.33], [0.58, 0, -0.19]]],
   rapat: [[[0.505, 0.51, 0.55], [0.56, 0, 0.09]], [[0.5, 0.5, 0.55], [0.56, 0, 0.09]]],
@@ -105,7 +106,7 @@ export class Bungkus {
   // sikap badan untuk tahap sekarang (badan.js), atau null selagi memasak. Selama menyendok, badannya ikut berputar dari wajan ke kertas
   get sikap() {
     if (!this.aktif || (this.diKeran && (this.tahap === 'masuk' || this.tahap === 'krAmbil'))) return null; const hp = this.kamera.aspect > 1.9 ? 1 : 0, q = this._sikap, A = KAM[this.kam][hp], u = this.kam === 'sendok' ? lunak(this.ws) : 0, B = KAM.tuang[hp], n = (i, k) => A[i][k] + (u ? (B[i][k] - A[i][k]) * u : 0), sempit = this.kamera.aspect < 1.5 ? 1.12 : 1;
-    q.x = n(0, 0); q.y = n(0, 1) * sempit; q.z = n(0, 2) * sempit; const dx = n(1, 0) - q.x, dz = q.z - n(1, 2); q.yaw = -Math.atan2(dx, dz); q.pit = Math.atan2(q.y - n(1, 1), Math.hypot(dx, dz)); q.w = this.mundur ? 10 : 6; /* membuka lipatan: badan tegak dulu, supaya lengan kiri tidak menyentuh tepi meja */ return q;
+    q.x = n(0, 0); q.y = n(0, 1) * sempit; q.z = n(0, 2) * sempit; const dx = n(1, 0) - q.x, dz = q.z - n(1, 2); q.yaw = -Math.atan2(dx, dz); q.pit = Math.atan2(q.y - n(1, 1), Math.hypot(dx, dz)) - mendongak(this.kamera); q.w = this.mundur ? 10 : 6; /* membuka lipatan: badan tegak dulu, supaya lengan kiri tidak menyentuh tepi meja */ return q;
   }
   pasangUi() { const { ui } = this, s = this.tahap, melipat = s === 'lipat' || s === 'karet'; ui.balik.hidden = !(this.aktif && (melipat || ['masuk', 'sendok', 'cukup', 'pilih', 'krIsi'].includes(s))); ui.balik.classList.toggle('ingat', (!!this.ingat && ['masuk', 'sendok'].includes(s)) || (this.ingatB && melipat)); ui.balik.title = teks(melipat ? 'tombol.buka_lipatan' : 'tombol.kembali'); ui.balik.setAttribute('aria-label', ui.balik.title); ui.porsi.hidden = !(this.aktif && ['masuk', 'sendok', 'cukup', 'lengkap'].includes(s)); ui.isi.style.width = `${Math.round(this.bar * 100)}%`; ui.porsi.classList.toggle('penuh', this.penuh); ui.porsi.setAttribute('aria-valuenow', Math.round(this.bar * 100)); }
 
